@@ -75,6 +75,11 @@ export const actors = sqliteTable(
 		groupId: text("group_id").references((): AnySQLiteColumn => actors.id, {
 			onDelete: "set null",
 		}),
+		// ハコのページがどこまで流れるか（src/lib/visibility.ts）。ハコだけが選ぶ（人と団体は public のまま）。
+		// 決めるのはハコ自身の載る所だけで、ここで開かれる会は、会の公開範囲どおりに出る
+		visibility: text("visibility", { enum: VISIBILITIES })
+			.notNull()
+			.default("public"),
 		// 運営が非表示にした時刻。入っている間は、ページも、そこで開かれる会も公開しない
 		hiddenAt: timestamp("hidden_at"),
 		// hidden_at を入れたのが、店・団体の本人（/takedown/{handle}、src/lib/server/takedown.ts）。

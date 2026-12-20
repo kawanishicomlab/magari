@@ -684,6 +684,7 @@ export async function getActorByHandle(
 			closedDays: actors.closedDays,
 			hostGuide: actors.hostGuide,
 			openDays: actors.openDays,
+			visibility: actors.visibility,
 			busyDays: actors.busyDays,
 			access: actors.access,
 			operator: actors.operator,
@@ -763,6 +764,7 @@ export async function listIndexable(db: Db): Promise<{
 			.where(
 				and(
 					isNull(actors.hiddenAt),
+					inArray(actors.visibility, visibilitiesWhere("index")),
 					or(
 						isNotNull(actors.userId),
 						inArray(

@@ -173,6 +173,14 @@ const KIND_WORD: Record<string, string> = {
 		<Field label="運営" hint="会社名・個人名など"><input name="operator" value={v.operator} maxlength="100" class="input" /></Field>
 
 		{#if data.kind === 'space'}
+		<h3 class="pt-4 text-base">誰に見せるか</h3>
+		<Field label="ハコの公開範囲" hint="決まるのは、このページがどこに並ぶかだけです。ここで開かれる会は、会の公開範囲どおりに出ます（会の行には、ハコの名前とこのページへのリンクが出ます）">
+			<select name="visibility" class="input">
+				<option value="public" selected={v.visibility === 'public'}>公開（ハコの一覧に出る）</option>
+				<option value="home" selected={v.visibility === 'home'}>ページだけ（一覧には出さない）</option>
+				<option value="unlisted" selected={v.visibility === 'unlisted'}>URL を知っている人だけ（検索にも載せない）</option>
+			</select>
+		</Field>
 		<h3 class="pt-4 text-base">ここで開けるには</h3>
 		<Field label="開け方の案内" hint="料金、持ち物、声のかけ方など。ページの「ここで開けたい人は」の下に出ます"><textarea name="hostGuide" rows="3" maxlength="1000" class="input">{v.hostGuide}</textarea></Field>
 		<div>

@@ -33,11 +33,14 @@ import { lead } from "#lib/text.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
 import { vacantDays } from "#lib/vacancy.ts";
 import { viewer } from "#lib/viewer.svelte.ts";
+import { reach } from "#lib/visibility.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 const actor = $derived(data.actor);
+// ハコの公開範囲で、検索とリンクカードに出すかが決まる（人と団体は public）
+const r = $derived(reach(actor.visibility));
 // 複数日にまたがる会は、今日から先を「これから」に、きのうまでを「これまで」に並べる
 const today = $derived(dayKey(new Date()));
 const yesterday = $derived(dayKey(pastBefore()));
@@ -223,11 +226,12 @@ async function printPoster(i: number) {
 
 <svelte:head>
 	<title>{actor.name} | イベントカレンダー◱</title>
-	{#if description}<meta name="description" content={description} />{/if}
-	<meta property="og:title" content={actor.name} />
-	{#if description}<meta property="og:description" content={description} />{/if}
+	<!-- URL を知っている人だけのハコは、貼られても名前と紹介がカードから広がらないよう、無地にする -->
+	{#if description && r.share}<meta name="description" content={description} />{/if}
+	<meta property="og:title" content={r.share ? actor.name : 'ハコ'} />
+	{#if description && r.share}<meta property="og:description" content={description} />{/if}
 	<!-- 非公式のページは、店の名前で検索した人に公式より先に見せない。引き取られたら載る -->
-	{#if unofficial}<meta name="robots" content="noindex" />{:else if ld}{@html jsonLdScript(ld)}{/if}
+	{#if unofficial || !r.index}<meta name="robots" content="noindex" />{:else if ld}{@html jsonLdScript(ld)}{/if}
 </svelte:head>
 
 <!-- 人・団体・ハコとも同じ名刺のカード（.profile-card）。上から、名前、紹介、リンクと設備、アクセス、声のかけ方。列には分けない（中身の量で左右の釣り合いが崩れるため） -->

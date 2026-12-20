@@ -90,6 +90,7 @@ function formValues(actor: ManagedActor, linked?: LinkedSns): SpaceFormValues {
 		closedDays: actor.closedDays ?? "",
 		hostGuide: actor.hostGuide ?? "",
 		openDays: actor.openDays ?? "",
+		visibility: actor.visibility,
 		operator: actor.operator ?? "",
 		url: actor.url ?? "",
 		xHandle: moveX ? "" : (actor.xHandle ?? ""),
@@ -222,9 +223,12 @@ export const actions: Actions = {
 		// 人のページの編集画面は、ハコ向けの欄（設備・アクセスなど）を出さない。来なかった欄は今の値を保つ
 		const current = formValues(actor, await linkedOf(locals.db, actor));
 		const values = readSpaceForm((k) =>
-			// 間取りと「ここで開けるには」はハコだけのもの。人・団体のページには、送られてきても付けない
+			// 間取り・「ここで開けるには」・公開範囲はハコだけのもの。人・団体のページには、送られてきても付けない
 			actor.kind !== "space" &&
-			(k === "floorPlan" || k === "hostGuide" || k === "openDays")
+			(k === "floorPlan" ||
+				k === "hostGuide" ||
+				k === "openDays" ||
+				k === "visibility")
 				? ""
 				: form.has(k)
 					? String(form.get(k))

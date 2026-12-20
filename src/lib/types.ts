@@ -118,6 +118,8 @@ export type ActorProfile = ActorRef & {
 	hostGuide: string | null;
 	// 空いている日を出す曜日（"0123456" の一部）。null なら出さない
 	openDays: string | null;
+	// ハコのページがどこまで流れるか（人と団体は public）
+	visibility: Visibility;
 	// 店が休み・貸切の日（JST の日付）。予定表から控えたもので、会としては載せない
 	busyDays: string[];
 	access: string | null;

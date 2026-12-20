@@ -548,6 +548,50 @@ check("間取りは、人のページには付かない", async () => {
 	assert.deepEqual(actor.rooms, []);
 });
 
+check("ハコは、一覧に出さないようにできる（ページは開ける）", async () => {
+	const listed = async () =>
+		(await json("/api/spaces")).some((x) => x.handle === "smoke_house");
+	const inSitemap = async () =>
+		(await (await get("/sitemap.xml")).text()).includes("/@smoke_house<");
+	const set = async (visibility) =>
+		assert.equal(
+			(
+				await post("/@smoke_house/edit?/profile", {
+					name: "煙の家",
+					visibility,
+				})
+			).status,
+			303,
+		);
+	assert.equal(await listed(), true);
+	assert.equal(await inSitemap(), true);
+	// ページだけ: ハコの一覧から外れる。ページは開けて、検索には載る
+	await set("home");
+	assert.equal(await listed(), false);
+	assert.equal(await inSitemap(), true);
+	const page = await get("/@smoke_house");
+	assert.equal(page.status, 200);
+	assert(!(await page.text()).includes('content="noindex"'));
+	// URL を知っている人だけ: 検索にも載せず、リンクカードに名前を出さない
+	await set("unlisted");
+	assert.equal(await listed(), false);
+	assert.equal(await inSitemap(), false);
+	const hidden = await (await get("/@smoke_house")).text();
+	assert(hidden.includes('content="noindex"'));
+	assert(!hidden.includes('property="og:title" content="煙の家"'));
+	// 人のページには付かない
+	await post("/@smoke_test/edit?/profile", {
+		name: "煙",
+		visibility: "unlisted",
+	});
+	assert.equal(
+		(await json("/api/actors/smoke_test")).actor.visibility,
+		"public",
+	);
+	await set("public");
+	assert.equal(await listed(), true);
+});
+
 const roof = {
 	title: "屋上の会",
 	date: day(2),

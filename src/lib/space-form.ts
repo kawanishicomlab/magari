@@ -3,6 +3,7 @@ import { parsePlan } from "./floor-plan";
 import { isValidHandle } from "./id";
 import { parseMisskeyHost } from "./misskey";
 import { parseOpenDays } from "./vacancy";
+import { VISIBILITIES, type Visibility } from "./visibility";
 
 const nullable = (s: string) => (s.trim() ? s.trim() : null);
 const isUrl = (s: string) => /^https?:\/\/\S+$/.test(s);
@@ -22,6 +23,7 @@ export type SpaceFormValues = {
 	closedDays: string;
 	hostGuide: string; // ここで開けるには
 	openDays: string; // 空きを出す曜日（0=日〜6=土）
+	visibility: string; // ハコがどこまで流れるか（src/lib/visibility.ts）。ハコだけ
 	operator: string;
 	url: string;
 	xHandle: string;
@@ -43,6 +45,7 @@ export const EMPTY_SPACE_FORM: SpaceFormValues = {
 	closedDays: "",
 	hostGuide: "",
 	openDays: "",
+	visibility: "public",
 	operator: "",
 	url: "",
 	xHandle: "",
@@ -64,6 +67,7 @@ export type ParsedSpace = {
 	closedDays: string | null;
 	hostGuide: string | null;
 	openDays: string | null;
+	visibility: Visibility;
 	operator: string | null;
 	url: string | null;
 	xHandle: string | null;
@@ -79,6 +83,8 @@ export function readSpaceForm(
 	const out = { ...EMPTY_SPACE_FORM };
 	for (const key of Object.keys(out) as (keyof SpaceFormValues)[])
 		out[key] = (get(key) ?? "").trim();
+	if (!(VISIBILITIES as readonly string[]).includes(out.visibility))
+		out.visibility = "public";
 	return out;
 }
 
@@ -183,6 +189,7 @@ export function parseSpaceForm(
 			closedDays: nullable(v.closedDays),
 			hostGuide: nullable(v.hostGuide),
 			openDays: parseOpenDays(v.openDays),
+			visibility: v.visibility as Visibility,
 			operator: nullable(v.operator),
 			url: nullable(v.url),
 			xHandle,

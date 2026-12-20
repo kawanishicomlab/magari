@@ -140,3 +140,21 @@ describe("ここで開けるには", () => {
 		).toBe(false);
 	});
 });
+
+describe("ハコの公開範囲", () => {
+	const read = (data: Record<string, string>) =>
+		readSpaceForm((k) => data[k] ?? null);
+	it("会と同じ 3 つから選ぶ。選ばなければ公開", () => {
+		expect(read({ visibility: "home" }).visibility).toBe("home");
+		expect(read({ visibility: "unlisted" }).visibility).toBe("unlisted");
+		expect(read({}).visibility).toBe("public");
+		expect(read({ visibility: "secret" }).visibility).toBe("public");
+	});
+	it("保存する値に入る", () => {
+		const r = parseSpaceForm({
+			...read({ visibility: "home" }),
+			name: "煙の家",
+		});
+		expect(r.ok && r.values.visibility).toBe("home");
+	});
+});

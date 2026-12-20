@@ -92,7 +92,14 @@ export async function listSpaces(
 			groups,
 			and(eq(groups.id, actors.groupId), isNull(groups.hiddenAt)),
 		)
-		.where(and(eq(actors.kind, "space"), isNull(actors.hiddenAt)));
+		.where(
+			and(
+				eq(actors.kind, "space"),
+				isNull(actors.hiddenAt),
+				// 一覧に出さないハコ（ページだけ・URL を知っている人だけ）は並べない
+				inArray(actors.visibility, visibilitiesWhere("lists")),
+			),
+		);
 	return rows
 		.map(
 			({ region, headerKey, managerId, upcoming, nextAt, createdAt, ...r }) =>
@@ -447,6 +454,7 @@ export async function listGroupSpaces(
 				eq(actors.groupId, groupId),
 				eq(actors.kind, "space"),
 				isNull(actors.hiddenAt),
+				inArray(actors.visibility, visibilitiesWhere("lists")),
 			),
 		);
 	return rows
