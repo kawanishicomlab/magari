@@ -34,7 +34,7 @@ import {
 	mediaUrl,
 	type ShareMention,
 } from "#lib/types.ts";
-import { visibilitiesWhere } from "#lib/visibility.ts";
+import { reach, visibilitiesWhere } from "#lib/visibility.ts";
 import { MAX_REMOVALS } from "./announce.ts";
 import type { Db } from "./db/index.ts";
 import {
@@ -612,14 +612,17 @@ export async function listTags(db: Db, now = new Date()): Promise<Tag[]> {
 	);
 }
 
+// loggedIn を渡さなければ、「ログインした人だけ」の会は返さない（公開の出口から呼んでも漏れない）
 export async function getEvent(
 	db: Db,
 	id: string,
+	loggedIn = false,
 ): Promise<EventDetail | null> {
 	const [row] = await selectEvents(db)
 		.where(and(eq(events.id, id), notHidden(db)))
 		.limit(1);
 	if (!row || row.status === "draft") return null;
+	if (!loggedIn && !reach(row.visibility).anyone) return null;
 	const hosts = await hostsByEvent(db, [row.id]);
 	const ownHosts = hosts.get(row.id) ?? [];
 	return toDetail(

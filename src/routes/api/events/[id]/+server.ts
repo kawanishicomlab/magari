@@ -5,6 +5,7 @@ import { getEvent, getEventForUser } from "#lib/server/events.ts";
 import { listManagedActorIds } from "#lib/server/me.ts";
 import { moreFlyers } from "#lib/server/media.ts";
 import { type EventDetail, mediaUrl } from "#lib/types.ts";
+import { reach } from "#lib/visibility.ts";
 import type { RequestHandler } from "./$types";
 
 // 2 枚目からのフライヤーを添える（1 枚目の R2 の控えから読む。上げた画像のある会だけ）
@@ -16,10 +17,15 @@ async function withMoreFlyers(event: EventDetail): Promise<EventDetail> {
 }
 
 export const GET: RequestHandler = async ({ locals, params }) => {
-	const event = await getEvent(locals.db, params.id);
+	const event = await getEvent(locals.db, params.id, !!locals.session);
 	if (event)
 		return json(await withMoreFlyers(event), {
-			headers: { "cache-control": CACHE_PUBLIC },
+			// 「ログインした人だけ」の会は、キャッシュに載せない
+			headers: {
+				"cache-control": reach(event.visibility).anyone
+					? CACHE_PUBLIC
+					: "private, no-store",
+			},
 		});
 	// 下書き・非公開は作成者と主催者にだけ見せる（キャッシュしない）
 	if (locals.session) {
@@ -40,5 +46,8 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 				headers: { "cache-control": "private, no-store" },
 			});
 	}
+	// 「ログインした人だけ」の会は、ログインへ送れるよう 401 で分ける（中身は返さない）
+	if (!locals.session && (await getEvent(locals.db, params.id, true)))
+		error(401, "ログインすると見られます");
 	error(404, "間が見つかりません");
 };

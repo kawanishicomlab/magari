@@ -214,6 +214,7 @@ function clearFile() {
 			<select name="visibility" bind:value={visibility} class="input">
 				<option value="public">公開（一覧に出る）</option>
 				<option value="home">ページだけ</option>
+				<option value="login">ログインした人だけ</option>
 				<option value="unlisted">URL を知っている人だけ</option>
 			</select>
 		</Field>
