@@ -11,7 +11,6 @@ const event = (over: Partial<EventDetail>) =>
 		allDay: false,
 		locationName: null,
 		locationAddress: null,
-		locationVisibility: "public",
 		onlineUrl: null,
 		space: null,
 		hosts: [],
@@ -91,16 +90,6 @@ describe("eventJsonLd", () => {
 				origin,
 			).location,
 		).toEqual({ "@type": "Place", name: "公園", address: "大阪市1-1" });
-		expect(
-			eventJsonLd(
-				event({
-					locationName: "誰かの家",
-					locationAddress: "大阪市1-1",
-					locationVisibility: "attendees",
-				}),
-				origin,
-			).location,
-		).toEqual({ "@type": "Place", name: "誰かの家" });
 		const online = eventJsonLd(
 			event({ onlineUrl: "https://example.com/room" }),
 			origin,

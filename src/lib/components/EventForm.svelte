@@ -112,7 +112,7 @@ const more = $derived(
 		values.description ||
 		values.feeText ||
 		values.url
-	) || values.locationVisibility !== "public",
+	),
 );
 // svelte-ignore state_referenced_locally -- 同上
 let repeatKind = $state(repeat ?? "");
@@ -297,12 +297,6 @@ function clearFile() {
 			{@render endDateField()}
 			{#if !inPost}
 			<Field label="住所"><input name="locationAddress" value={values.locationAddress} class="input" /></Field>
-			<Field label="場所の見せ方">
-				<select name="locationVisibility" class="input">
-					<option value="public" selected={values.locationVisibility === 'public'}>誰にでも見せる</option>
-					<option value="attendees" selected={values.locationVisibility === 'attendees'}>住所は載せず、主催に聞いてもらう（自助会・オフ会向け）</option>
-				</select>
-			</Field>
 			<Field label="オンラインの URL" hint="Zoom や Discord など。オンライン開催なら"><input name="onlineUrl" value={values.onlineUrl} class="input" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://" /></Field>
 
 			<Field label="説明"><textarea name="description" rows="8" class="input">{values.description}</textarea></Field>

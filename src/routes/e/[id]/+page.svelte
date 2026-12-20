@@ -195,30 +195,24 @@ const when = $derived.by(() => {
 });
 // どこ: 上にハコ（無ければ場所の名前）、下に区画と住所。詳しい場所を伏せている会は、住所の代わりにそう書く
 const where = $derived.by(() => {
-	const hush = event.locationVisibility === "attendees";
 	const address = event.locationAddress ?? event.spaceAddress;
 	const name =
 		event.space?.name ??
 		event.locationName ??
-		(event.onlineUrl ? "オンライン" : hush ? "場所" : null);
+		(event.onlineUrl ? "オンライン" : event.detailsInPost ? "場所" : null);
 	if (!name) return null;
 	const sub = [
 		event.space && event.room,
 		event.space && event.locationName,
-		event.detailsInPost
-			? "詳しい場所は告知のポストで"
-			: hush
-				? "詳しい場所は主催に聞いてください"
-				: address,
+		event.detailsInPost ? "詳しい場所は告知のポストで" : address,
 	].filter(Boolean);
 	return {
 		name,
 		sub: sub.join(" · ") || null,
 		// 行く人が最後に見るページなので、ここから地図を開けるようにする（API は使わずリンクだけ）
-		mapUrl:
-			!hush && address
-				? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-				: null,
+		mapUrl: address
+			? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+			: null,
 	};
 });
 

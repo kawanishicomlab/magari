@@ -53,7 +53,6 @@ export type EventDetail = EventSummary & {
 	locationAddress: string | null;
 	// ハコで開く会の、ハコの住所（都道府県から）
 	spaceAddress: string | null;
-	locationVisibility: "public" | "attendees";
 	feeText: string | null;
 	status: "draft" | "published" | "cancelled";
 	visibility: Visibility;

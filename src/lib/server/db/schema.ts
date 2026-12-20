@@ -162,12 +162,6 @@ export const events = sqliteTable(
 		locationAddress: text("location_address"),
 		// 絞り込み用のエリア。都道府県名（接尾辞なし）か「オンライン」
 		area: text("area"),
-		// attendees: 住所は載せず、主催に聞いてもらう（自助会・オフ会向け。参加者という概念は持たない）
-		locationVisibility: text("location_visibility", {
-			enum: ["public", "attendees"],
-		})
-			.notNull()
-			.default("public"),
 		onlineUrl: text("online_url"),
 		// 外部の告知ページ（こくちーず、X のポストなど）
 		url: text("url"),

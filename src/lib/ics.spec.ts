@@ -94,13 +94,6 @@ describe("toIcs", () => {
 		expect(place({ locationName: "公園", locationAddress: "東京都 1-2" })).toBe(
 			"公園 東京都 1-2",
 		);
-		expect(
-			place({
-				locationName: "公園",
-				locationAddress: "東京都 1-2",
-				locationVisibility: "attendees",
-			}),
-		).toBe("公園");
 		expect(place({ onlineUrl: "https://example.com/room" })).toBe(
 			"https://example.com/room",
 		);

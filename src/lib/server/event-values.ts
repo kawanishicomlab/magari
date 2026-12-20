@@ -19,7 +19,6 @@ export function toFormValues(e: {
 	room: string | null;
 	locationName: string | null;
 	locationAddress: string | null;
-	locationVisibility: "public" | "attendees";
 	onlineUrl: string | null;
 	description: string | null;
 	feeText: string | null;
@@ -48,7 +47,6 @@ export function toFormValues(e: {
 		room: e.room ?? "",
 		locationName: e.locationName ?? "",
 		locationAddress: e.locationAddress ?? "",
-		locationVisibility: e.locationVisibility,
 		onlineUrl: e.onlineUrl ?? "",
 		description: e.description ?? "",
 		feeText: e.feeText ?? "",

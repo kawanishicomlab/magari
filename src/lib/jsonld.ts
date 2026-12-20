@@ -21,9 +21,7 @@ function eventLocation(e: EventDetail, origin: string): JsonLd | undefined {
 			"@type": "Place",
 			name,
 			url: e.space ? `${origin}/@${e.space.handle}` : undefined,
-			// 「主催に聞いてください」の会は住所を出さない
-			address:
-				e.locationVisibility === "attendees" ? undefined : e.locationAddress,
+			address: e.locationAddress,
 		});
 	if (e.onlineUrl) return { "@type": "VirtualLocation", url: e.onlineUrl };
 }

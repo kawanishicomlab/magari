@@ -525,7 +525,6 @@ export async function makePostedBySpace(
 			postedBySpace: true,
 			locationName: null,
 			locationAddress: null,
-			locationVisibility: "public",
 			onlineUrl: null,
 			description: null,
 			feeText: null,

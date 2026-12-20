@@ -74,7 +74,6 @@ function selectEvents(db: Db) {
 			room: events.room,
 			locationName: events.locationName,
 			locationAddress: events.locationAddress,
-			locationVisibility: events.locationVisibility,
 			createdByUserId: events.createdByUserId,
 			onlineUrl: events.onlineUrl,
 			feeText: events.feeText,
@@ -242,15 +241,9 @@ function toDetail(
 		wall: row.wallClosed ? null : wallKey("event", row.id),
 		room: row.room,
 		locationName: row.locationName,
-		// 「主催に聞いてもらう」会の住所は API に出さない
-		locationAddress:
-			row.locationVisibility === "public" ? row.locationAddress : null,
-		locationVisibility: row.locationVisibility,
-		// ハコの住所（地図へのリンクに使う）。こちらも「主催に聞いてもらう」会には出さない
-		spaceAddress:
-			row.locationVisibility === "public"
-				? fullAddress(row.spaceRegion, row.spaceAddress)
-				: null,
+		locationAddress: row.locationAddress,
+		// ハコの住所（地図へのリンクに使う）
+		spaceAddress: fullAddress(row.spaceRegion, row.spaceAddress),
 		onlineUrl: row.onlineUrl,
 		feeText: row.feeText,
 		flyerUrl: mediaUrl(row.coverKey),

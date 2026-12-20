@@ -13,7 +13,6 @@ export type EventFormValues = {
 	room: string; // ハコの中の区画
 	locationName: string;
 	locationAddress: string;
-	locationVisibility: "public" | "attendees";
 	onlineUrl: string;
 	description: string;
 	feeText: string;
@@ -38,7 +37,6 @@ export const EMPTY_EVENT_FORM: EventFormValues = {
 	room: "",
 	locationName: "",
 	locationAddress: "",
-	locationVisibility: "public",
 	onlineUrl: "",
 	description: "",
 	feeText: "",
@@ -60,7 +58,6 @@ export type ParsedEvent = {
 	room: string | null;
 	locationName: string | null;
 	locationAddress: string | null;
-	locationVisibility: "public" | "attendees";
 	onlineUrl: string | null;
 	description: string | null;
 	feeText: string | null;
@@ -99,11 +96,6 @@ export function readEventForm(
 		room: s("room"),
 		locationName: s("locationName"),
 		locationAddress: s("locationAddress"),
-		locationVisibility: pick(
-			"locationVisibility",
-			["public", "attendees"],
-			"public",
-		),
 		onlineUrl: s("onlineUrl"),
 		description: s("description"),
 		feeText: s("feeText"),
@@ -212,7 +204,6 @@ export function parseEventForm(
 			room: nullable(v.room),
 			locationName: others ? null : nullable(v.locationName),
 			locationAddress: bare ? null : nullable(v.locationAddress),
-			locationVisibility: bare ? "public" : v.locationVisibility,
 			onlineUrl: bare ? null : nullable(v.onlineUrl),
 			description: bare ? null : nullable(v.description),
 			feeText: bare ? null : nullable(v.feeText),

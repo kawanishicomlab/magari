@@ -72,7 +72,6 @@ export function toExport(input: {
 			room: e.room ?? null,
 			locationName: e.locationName ?? null,
 			locationAddress: e.locationAddress ?? null,
-			locationVisibility: e.locationVisibility,
 			area: e.area ?? null,
 			onlineUrl: e.onlineUrl ?? null,
 			announceUrl: e.url ?? null,

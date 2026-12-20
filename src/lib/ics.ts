@@ -15,12 +15,7 @@ export type IcsSource = Pick<
 	| "space"
 > &
 	Partial<Pick<EventSummary, "room" | "hosts" | "flyerUrl">> &
-	Partial<
-		Pick<
-			EventDetail,
-			"description" | "locationAddress" | "locationVisibility" | "status"
-		>
-	>;
+	Partial<Pick<EventDetail, "description" | "locationAddress" | "status">>;
 
 const DAY_MS = 86_400_000;
 
@@ -62,11 +57,9 @@ function fold(line: string): string {
 
 function place(e: IcsSource): string | null {
 	const name = e.space?.name ?? e.locationName;
-	// 「主催に聞いてください」の会は住所を出さない
-	const address =
-		e.locationVisibility === "attendees" ? null : e.locationAddress;
 	return (
-		[name, e.space && e.room, address].filter(Boolean).join(" ") || e.onlineUrl
+		[name, e.space && e.room, e.locationAddress].filter(Boolean).join(" ") ||
+		e.onlineUrl
 	);
 }
 
