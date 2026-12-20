@@ -1,3 +1,4 @@
+import type { Visibility } from "../../visibility";
 import { googleIcal as gcal } from "./calendar-url";
 import type { StoreHours } from "./normalize";
 
@@ -19,6 +20,10 @@ export type SourceActor = {
 	instagram?: string;
 	// 住所。エリアの都道府県から書く（公式ページにあるもの）。場所を公開していない店は「非公開」（ADDRESS_HIDDEN）
 	address?: string;
+	// ハコのページがどこまで流れるか（src/lib/visibility.ts）。書かなければ公開。店自身の開き方に合わせる:
+	// 住所を自分で公開していない店と、人が住んでいる所は home（ハコの一覧に出さない）、
+	// 来る人を店が選んでいる所（招待制）は unlisted（検索にも載せない）。引き取った管理者は編集画面で選び直せる
+	visibility?: Visibility;
 	// 間取り（floor-plan.ts の記法）。店が公開している見取り図から起こす
 	floorPlan?: string;
 	// ハコ一覧のバナー（公式ページの og:image など）。取り込みのときに R2 へ写す。
@@ -443,6 +448,7 @@ export const SOURCES: Source[] = [
 		area: "大阪",
 		actor: {
 			handle: "kyobashi_ura",
+			visibility: "home",
 			kind: "space",
 			name: "京橋URA",
 			address: "非公開",
@@ -710,6 +716,7 @@ export const SOURCES: Source[] = [
 		area: "東京",
 		actor: {
 			handle: "hermit_crab58",
+			visibility: "unlisted",
 			kind: "space",
 			// X の表示名は「フルーツ×ウイスキーBar かみな秋葉原【招待制】」。池袋店の書き方にそろえる
 			name: "招待制Bar『かみな』秋葉原店",
@@ -731,6 +738,7 @@ export const SOURCES: Source[] = [
 		area: "東京",
 		actor: {
 			handle: "hermit_crab55",
+			visibility: "unlisted",
 			kind: "space",
 			name: "招待制Bar『かみな』池袋店",
 			address: "非公開",
@@ -799,6 +807,7 @@ export const SOURCES: Source[] = [
 		area: "京都",
 		actor: {
 			handle: "sakurasou_kyoto",
+			visibility: "home",
 			kind: "space",
 			name: "サクラ荘",
 			address: "非公開",
@@ -822,6 +831,7 @@ export const SOURCES: Source[] = [
 		area: "大阪",
 		actor: {
 			handle: "liverty_osaka",
+			visibility: "home",
 			kind: "space",
 			name: "リバ邸大阪",
 			address: "大阪府守口市南寺方中通1丁目10-3",

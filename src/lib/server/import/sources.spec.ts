@@ -22,6 +22,19 @@ describe("SOURCES", () => {
 		}
 	});
 
+	it("住所を公開していない店は、ハコの一覧に出さない", () => {
+		const hidden = SOURCES.filter((s) => s.actor.address === ADDRESS_HIDDEN);
+		expect(hidden.length).toBeGreaterThan(0);
+		for (const s of hidden)
+			expect(s.actor.visibility ?? "public").not.toBe("public");
+	});
+
+	it("招待制の店は、URL を知っている人だけ", () => {
+		const invite = SOURCES.filter((s) => s.actor.name.includes("招待制"));
+		expect(invite.length).toBeGreaterThan(0);
+		for (const s of invite) expect(s.actor.visibility).toBe("unlisted");
+	});
+
 	it("控えた界隈は、団体の控えを指す。ハコだけが入る", () => {
 		const joined = SOURCES.filter((s) => s.group);
 		expect(joined.length).toBeGreaterThan(0);
