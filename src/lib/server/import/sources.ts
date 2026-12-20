@@ -863,4 +863,22 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// Bar三代目赤坂店。1日店長が日替わりで会を開くイベントバー。名前は店の X の表示名から。
+	// 公式サイト（hiroshikikakushitu.com）は名前が引けなくなっていて、公開の予定表も見つからないので、会は写さない。
+	// 中身は食べログの店舗ページ（https://tabelog.com/tokyo/A1308/A130801/13242999/）から
+	{
+		id: "bar-3daime",
+		area: "東京",
+		actor: {
+			handle: "bar3daime",
+			kind: "space",
+			name: "Bar三代目赤坂店",
+			address: "東京都港区赤坂2-13-8 赤坂ロイヤルプラザ 2F",
+			summary:
+				"多彩なジャンルの日替わりイベントが開催されるBar。千代田線 赤坂駅から徒歩3分。17時〜23時、不定休（イベントのない日はお休み）。1日店長も募集中。",
+			xHandle: "Bar3daime",
+			instagram: "bar3daime",
+		},
+		role: "space",
+	},
 ];
