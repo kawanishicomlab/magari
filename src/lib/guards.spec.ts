@@ -85,8 +85,6 @@ describe("キャッシュ", () => {
 		const allowed = [
 			// 公開の間は CACHE_PUBLIC、下書きは本人にだけ private, no-store で返す
 			"/src/routes/api/events/[id]/+server.ts",
-			// 「ログインした人だけ」の間は、ログイン中の人にだけ private, no-store で返す
-			"/src/routes/e/[id]/event.ics/+server.ts",
 		];
 		expect(
 			violations(

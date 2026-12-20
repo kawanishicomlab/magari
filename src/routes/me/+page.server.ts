@@ -13,7 +13,6 @@ import { deleteMedia } from "#lib/server/media.ts";
 import { vapid } from "#lib/server/notify.ts";
 import { flyerInUse } from "#lib/server/series.ts";
 import { listManagedActors } from "#lib/server/spaces.ts";
-import { reach } from "#lib/visibility.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 const PROVIDER_LABEL: Record<string, string> = {
@@ -35,10 +34,10 @@ export const load: PageServerLoad = async ({ locals, request, url }) => {
 	const all = await listMyEvents(locals.db, session.user.id, actorIds);
 	const now = Date.now();
 	// 自分が主催の、公開か「ページだけ」の会は、自分のページ（/@handle）に並ぶので、ここでは繰り返さない。
-	// 出すのは、そこに並ばない会: 下書き、URL 限定、ログイン限定、管理しているハコ・団体の会（自分が主催に入っていないもの）
+	// 出すのは、そこに並ばない会: 下書き、URL 限定、管理しているハコ・団体の会（自分が主催に入っていないもの）
 	const rest = all.filter(
 		(e) =>
-			e.status !== "draft" && (!reach(e.visibility).pages || !mine?.has(e.id)),
+			e.status !== "draft" && (e.visibility === "unlisted" || !mine?.has(e.id)),
 	);
 	const toItem = (e: (typeof all)[number]) => ({
 		id: e.id,

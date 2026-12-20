@@ -1,4 +1,4 @@
-import { error, redirect } from "@sveltejs/kit";
+import { error } from "@sveltejs/kit";
 import { cacheLike } from "#lib/cache.ts";
 import { cardImagePath } from "#lib/card.ts";
 import type { EventDetail } from "#lib/types.ts";
@@ -7,9 +7,6 @@ import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async ({ fetch, params, setHeaders }) => {
 	const res = await fetch(`/api/events/${params.id}`);
-	// 「ログインした人だけ」の会は、ログインしてからここへ戻す
-	if (res.status === 401)
-		redirect(302, `/login?next=${encodeURIComponent(`/e/${params.id}`)}`);
 	if (!res.ok) error(res.status, "間が見つかりません");
 	cacheLike(res, setHeaders);
 	const event = (await res.json()) as EventDetail;

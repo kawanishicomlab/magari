@@ -173,9 +173,7 @@ const cardTitle = $derived(
 // リンクカードの説明: 日時と場所を先頭に、続けて説明文
 const cardDescription = $derived(
 	!r.share
-		? r.anyone
-			? "URL を知っている人にだけ見せている間です。"
-			: "ログインした人にだけ見せている間です。"
+		? "URL を知っている人にだけ見せている間です。"
 		: [
 				[formatWhen(event), eventPlace(event)].filter(Boolean).join(" · "),
 				event.description?.slice(0, 100),
@@ -283,7 +281,7 @@ async function printFlyer(i: number) {
 <article class="mt-4">
 	{#if opened}
 		<div class="panel mt-4 p-5">
-			<p class="font-serif text-lg font-bold">{r.share ? '開けました。あとは貼るだけ。' : r.anyone ? '開けました。URL を渡した人だけが見られます。' : '開けました。URL を渡した人が、ログインすると見られます。'}</p>
+			<p class="font-serif text-lg font-bold">{r.share ? '開けました。あとは貼るだけ。' : '開けました。URL を渡した人だけが見られます。'}</p>
 			<div class="mt-3 flex flex-wrap gap-3">
 				{#if r.share}
 					<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X に貼る"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>に貼る</a>
