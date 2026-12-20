@@ -26,6 +26,7 @@ export function toFormValues(e: {
 	url: string | null;
 	visibility: EventFormValues["visibility"];
 	postedBySpace: boolean;
+	detailsInPost: boolean;
 	status: string;
 }): EventFormValues {
 	const s = jstParts(e.startsAt);
@@ -54,6 +55,7 @@ export function toFormValues(e: {
 		url: e.url ?? "",
 		visibility: e.visibility,
 		postedBySpace: e.postedBySpace,
+		detailsInPost: e.detailsInPost,
 		status: e.status === "draft" ? "draft" : "published",
 	};
 }

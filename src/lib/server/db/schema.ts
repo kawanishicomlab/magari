@@ -202,6 +202,11 @@ export const events = sqliteTable(
 		postedBySpace: integer("posted_by_space", { mode: "boolean" })
 			.notNull()
 			.default(false),
+		// くわしい中身（住所・説明・料金）は告知のポスト（url）に置き、ここには入口だけ載せる。
+		// 誰が読めるかは、そのポストの公開範囲が決める（フォローの関係も鍵も、こちらでは持たない）
+		detailsInPost: integer("details_in_post", { mode: "boolean" })
+			.notNull()
+			.default(false),
 		// 会が入っている界隈（団体）。1 つまで。その団体のページに、ハコをまたいで並ぶ。
 		// 写した会は題の語で入り（sources.ts の titles）、本人の会は /e/{id}/group で入る
 		groupId: text("group_id").references(() => actors.id, {

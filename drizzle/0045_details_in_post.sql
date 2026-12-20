@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `details_in_post` integer DEFAULT false NOT NULL;

@@ -22,6 +22,8 @@ export type EventFormValues = {
 	visibility: Visibility;
 	// ハコの管理者が、主催本人でなく、ほかの人の会として載せる
 	postedBySpace: boolean;
+	// くわしい中身（住所・説明・料金）は告知のポストに置き、ここには入口だけ載せる
+	detailsInPost: boolean;
 	status: "published" | "draft";
 };
 
@@ -43,6 +45,7 @@ export const EMPTY_EVENT_FORM: EventFormValues = {
 	url: "",
 	visibility: "public",
 	postedBySpace: false,
+	detailsInPost: false,
 	status: "published",
 };
 
@@ -64,6 +67,7 @@ export type ParsedEvent = {
 	url: string | null;
 	visibility: EventFormValues["visibility"];
 	postedBySpace: boolean;
+	detailsInPost: boolean;
 	status: EventFormValues["status"];
 };
 
@@ -106,6 +110,7 @@ export function readEventForm(
 		url: s("url"),
 		visibility: pick("visibility", VISIBILITIES, "public"),
 		postedBySpace: get("postedBySpace") !== null,
+		detailsInPost: get("detailsInPost") !== null,
 		status: pick("status", ["published", "draft"], "published"),
 	};
 }
@@ -185,6 +190,16 @@ export function parseEventForm(
 			ok: false,
 			error: "ほかの人の会は、元の告知の URL を入れてください",
 		};
+	// くわしい中身を告知のポストに置く会は、住所・オンラインの URL・説明・料金を預からない。
+	// 誰が読めるかは、そのポストの公開範囲（X の鍵、Misskey のフォロワー限定）が決める
+	const inPost = !others && v.detailsInPost;
+	if (inPost && !v.url)
+		return {
+			ok: false,
+			error:
+				"くわしくは告知のポストで、にするなら、告知の URL を入れてください",
+		};
+	const bare = others || inPost;
 
 	return {
 		ok: true,
@@ -196,14 +211,15 @@ export function parseEventForm(
 			spaceHandle,
 			room: nullable(v.room),
 			locationName: others ? null : nullable(v.locationName),
-			locationAddress: others ? null : nullable(v.locationAddress),
-			locationVisibility: others ? "public" : v.locationVisibility,
-			onlineUrl: others ? null : nullable(v.onlineUrl),
-			description: others ? null : nullable(v.description),
-			feeText: others ? null : nullable(v.feeText),
+			locationAddress: bare ? null : nullable(v.locationAddress),
+			locationVisibility: bare ? "public" : v.locationVisibility,
+			onlineUrl: bare ? null : nullable(v.onlineUrl),
+			description: bare ? null : nullable(v.description),
+			feeText: bare ? null : nullable(v.feeText),
 			url: nullable(v.url),
 			visibility: v.visibility,
 			postedBySpace: others,
+			detailsInPost: inPost,
 			status: v.status,
 		},
 	};

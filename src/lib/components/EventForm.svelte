@@ -87,6 +87,8 @@ let v = $state({
 let others = $state(values.postedBySpace);
 // svelte-ignore state_referenced_locally -- 同上
 let visibility = $state(values.visibility);
+// svelte-ignore state_referenced_locally -- 同上
+let inPost = $state(values.detailsInPost);
 // ほかの人の会として載せるか。作るときは、管理しているハコを書いて印を付けたとき
 const canChoose = $derived(
 	!!spaces?.includes(v.space.replace(/^@/, "").toLowerCase()),
@@ -218,6 +220,16 @@ function clearFile() {
 			</select>
 		</Field>
 	</div>
+	<!-- フォロワーにだけ見せたい中身は、ここで預からず、告知のポストの公開範囲に任せる -->
+	{#if !posting}
+		<div class="space-y-4">
+			<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="detailsInPost" bind:checked={inPost} class="mt-1 accent-accent" /><span>くわしくは告知のポストで（住所・説明・料金は、ここに載せない）</span></label>
+			{#if inPost}
+				<p class="text-xs leading-relaxed text-dim">ここに載るのは、ひとこと・日時・場所の名前・告知へのリンクだけです。鍵のアカウントのポストや、フォロワー限定のノートなら、くわしい中身を読めるのはフォロワーだけになります。</p>
+				{@render urlField()}
+			{/if}
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet endDateField()}
@@ -279,10 +291,11 @@ function clearFile() {
 		{@render urlField()}
 	{:else}
 	<details open={more} class="border-t border-line pt-4">
-		<summary class="cursor-pointer text-sm text-muted hover:text-accent-ink">もっと書く（終わりの日・住所・説明・料金など）</summary>
+		<summary class="cursor-pointer text-sm text-muted hover:text-accent-ink">{inPost ? 'もっと書く（終わりの日など）' : 'もっと書く（終わりの日・住所・説明・料金など）'}</summary>
 		<div class="mt-6 space-y-6">
 			{#if !roomUp}{@render roomField()}{/if}
 			{@render endDateField()}
+			{#if !inPost}
 			<Field label="住所"><input name="locationAddress" value={values.locationAddress} class="input" /></Field>
 			<Field label="場所の見せ方">
 				<select name="locationVisibility" class="input">
@@ -296,6 +309,7 @@ function clearFile() {
 
 			<Field label="料金"><input name="feeText" value={values.feeText} class="input" placeholder="無料 / 500円 / 投げ銭" /></Field>
 			{@render urlField()}
+			{/if}
 		</div>
 	</details>
 	{/if}

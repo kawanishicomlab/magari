@@ -89,7 +89,8 @@ const canGroup = $derived(
 			(!!event.group && viewer.managed.includes(event.group.handle))),
 );
 // 告知の URL が X のポストか Misskey のノートなら、会のページに埋め込む（どの会でも）
-const embed = $derived(postEmbed(event.url));
+// くわしい中身を告知のポストに置いている会は、埋め込まない（読める人は、ポストの公開範囲が決める）
+const embed = $derived(event.detailsInPost ? null : postEmbed(event.url));
 // 写した、これからの会で、告知がまだポストでなければ、誰でも告知のポストを載せられる（/e/{id}/announce）
 const canAnnounce = $derived(
 	!!event.source &&
@@ -204,7 +205,11 @@ const where = $derived.by(() => {
 	const sub = [
 		event.space && event.room,
 		event.space && event.locationName,
-		hush ? "詳しい場所は主催に聞いてください" : address,
+		event.detailsInPost
+			? "詳しい場所は告知のポストで"
+			: hush
+				? "詳しい場所は主催に聞いてください"
+				: address,
 	].filter(Boolean);
 	return {
 		name,
@@ -438,6 +443,13 @@ async function printFlyer(i: number) {
 			{#if event.description}
 				<!-- 説明の中の URL は押せるようにする。載せた人や店が書いたリンクなので、検索エンジンには辿らせない -->
 				<div class="mt-8 whitespace-pre-line break-words text-md leading-[2]">{#each linkify(event.description) as part, i (i)}{#if part.url}<a href={part.url} class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow noopener ugc">{part.text}</a>{:else}{part.text}{/if}{/each}</div>
+			{/if}
+			{#if event.detailsInPost && event.url}
+				<!-- 中身はここで預かっていない。フォローも承認も、告知のポストのある X / Misskey の側で -->
+				<div class="panel mt-8 p-5">
+					<p class="text-sm leading-relaxed">くわしいことは、告知のポストにあります。フォロワーにだけ見せているポストなら、読めるのはフォロワーの方です。</p>
+					<p class="mt-3"><a href={event.url} class="btn btn-primary" rel="noopener">告知のポストを開く</a></p>
+				</div>
 			{/if}
 			{#if embed}
 				<!-- 本人が載せたものでないことと連絡先は、すぐ下の但し書きにまとめて書く -->

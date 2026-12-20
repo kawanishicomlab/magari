@@ -45,6 +45,7 @@ const full: ParsedEvent = {
 	url: "https://example.com/post/1",
 	visibility: "unlisted",
 	postedBySpace: false,
+	detailsInPost: false,
 	status: "draft",
 };
 

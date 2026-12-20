@@ -212,6 +212,52 @@ describe("ほかの人の会（ハコが載せる）", () => {
 	});
 });
 
+describe("くわしくは告知のポストで", () => {
+	const inPost = {
+		...base,
+		url: "https://x.com/someone/status/1",
+		detailsInPost: true,
+	};
+	it("告知の URL が要る（中身の置き場なので）", () => {
+		expect(parseEventForm({ ...inPost, url: "" }).ok).toBe(false);
+		const r = parseEventForm(inPost);
+		expect(r.ok && r.event.detailsInPost).toBe(true);
+	});
+	it("住所・オンラインの URL・説明・料金は預からない（読める人は、告知のポストの公開範囲が決める）", () => {
+		const r = parseEventForm({
+			...inPost,
+			space: "curry_shop",
+			locationName: "新宿のどこか",
+			locationAddress: "東京都新宿区 1-2-3",
+			locationVisibility: "attendees",
+			onlineUrl: "https://example.com/room",
+			description: "合言葉は山",
+			feeText: "500円",
+		});
+		expect(r.ok && r.event).toMatchObject({
+			spaceHandle: "curry_shop",
+			locationName: "新宿のどこか",
+			locationAddress: null,
+			locationVisibility: "public",
+			onlineUrl: null,
+			description: null,
+			feeText: null,
+			url: "https://x.com/someone/status/1",
+		});
+	});
+	it("印があるときだけ", () => {
+		const read = (data: Record<string, string>) =>
+			readEventForm((k) => data[k] ?? null).detailsInPost;
+		expect(read({ detailsInPost: "on" })).toBe(true);
+		expect(read({})).toBe(false);
+		const r = parseEventForm({ ...base, description: "書いた" });
+		expect(r.ok && r.event).toMatchObject({
+			detailsInPost: false,
+			description: "書いた",
+		});
+	});
+});
+
 describe("isSameSubmission", () => {
 	const parsed = parseEventForm({ ...base, startTime: "19:00" });
 	if (!parsed.ok) throw new Error("前提の解析に失敗");

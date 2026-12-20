@@ -59,6 +59,8 @@ export type EventDetail = EventSummary & {
 	visibility: Visibility;
 	// ハコの管理者が、主催本人でなく載せたほかの人の会（主催を持たない）
 	postedBySpace: boolean;
+	// くわしい中身は告知のポスト（url）にある。ここには入口だけ
+	detailsInPost: boolean;
 	// そのうち、管理者のいないハコに、運営が店の許しを得て代わりに載せた会
 	byOperator: boolean;
 	// 運営が非表示にしている（主催にだけ見える）
