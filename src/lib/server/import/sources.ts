@@ -339,7 +339,7 @@ export const SOURCES: Source[] = [
 			name: "イベントバーエデン福岡",
 			address: "福岡県福岡市博多区南本町1-3-11 松隈ビル2F",
 			summary: "誰でも1日店長になれるイベントバー。",
-			url: "https://eventbareden.com/bar-list/fukuoka/",
+			url: "https://sites.google.com/view/ebe-fukuoka/",
 			photo:
 				"https://eventbareden.com/wp-content/uploads/2022/12/fukuoka-min.png",
 			xHandle: "EBE_Fukuoka",
