@@ -61,7 +61,7 @@ const words = (name: string) =>
 	<nav class="pills mb-6" aria-label="タグで絞る">
 		{#each groups as g (g.handle)}
 			{@const on = g.handle === group}
-			<a href={tagHref('/spaces', g.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-noscroll>
+			<a href={tagHref('/spaces', g.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-reset="false">
 				{#if g.avatarUrl}<Picture src={faceSrc(g.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
 				{g.name}<span class="tabular-nums opacity-70">{g.count} 軒</span>
 			</a>

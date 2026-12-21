@@ -28,7 +28,7 @@ const current = $derived(tags.find((t) => t.handle === group));
 	<nav class="pills mt-4" aria-label="タグで絞る">
 		{#each tags as t (t.handle)}
 			{@const on = t.handle === group}
-			<a href={tagHref(page.url.pathname, t.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-noscroll>
+			<a href={tagHref(page.url.pathname, t.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-reset="false">
 				{#if t.avatarUrl}<Picture src={faceSrc(t.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
 				{t.name}<span class="tabular-nums opacity-70">{t.upcoming}</span>
 			</a>

@@ -401,7 +401,7 @@ async function printPoster(i: number) {
      タブは X や Misskey のプロフィールと同じ: 幅いっぱいに等分して、選んでいるタブの下に線を一本（.tabs。みんなの一覧の EventViews と同じ） -->
 <nav class="tabs mb-6" aria-label="見せ方">
 	{#each tabs as t (t.id)}
-		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{t.label}</a>
+		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
 	{/each}
 </nav>
 {#if tab === 'wall'}<div class="mb-6 flex justify-end"><FlyerFilter /></div>{/if}
