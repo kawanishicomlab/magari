@@ -397,12 +397,19 @@ export function titleBlocked(title: string, phrases: string[]): boolean {
 // 店が休みの日、貸切、仮押さえ（「仮4」）の予定。会ではないので載せないが、その日は埋まっている（run.ts が日だけを控える）。
 // 題に「休み」が入るだけの会（夏休みバー）は会なので、題の形で見分ける
 const CLOSED = [
-	/^(昼[\s:：]*)?(臨時)?(お休み|休み|店休日?|定休日?|休業|貸し?切り?)(かも|です|予定)?([\s(（[【].*)?$/,
+	/^(昼[\s:：]*)?(臨時|一時)?(お休み|おやすみ|休み|やすみ|店休日?|定休日?|休業日?|休館日?|休|仮押さ?え|貸し?切り?)(かも|です|予定)?([\s(（[【\p{Extended_Pictographic}].*)?$/u,
 	/(ので|のため|につき|により)お?休み(です|ます)?[。!！]*$/,
 	/^仮\s*\d+$/,
+	// 中身を出さない設定の予定表が、題の代わりに出す印
+	/^busy$/i,
 ];
-export const titleClosed = (title: string): boolean =>
-	CLOSED.some((r) => r.test(title.normalize("NFKC").trim()));
+// 題の前後の飾り（絵文字、記号）は外して見る（「☺️定休☺️」「おやすみ！」）
+export const titleClosed = (title: string): boolean => {
+	const t = title
+		.normalize("NFKC")
+		.replace(/^[^\p{L}\p{N}(（[【]+|[^\p{L}\p{N})）\]】]+$/gu, "");
+	return CLOSED.some((r) => r.test(t));
+};
 
 // 題に語が入っている最初の団体（sources.ts の titles）。照らし方は titleBlocked と同じ
 export const titleGroup = <T extends { titles: string[] }>(
