@@ -104,6 +104,11 @@ const step = (delta: number): Span =>
 const toWeek = () =>
 	weekSpan(thisMonth ? today : `${monthKey(span.year, span.month)}-01`);
 const toMonth = (): Span => ({ ...span, week: null });
+// 日付を選んで、その日を含む週（月）へ飛ぶ
+const jump = (day: string): Span | null => {
+	const ym = parseMonth(day.slice(0, 7));
+	return ym && (span.week ? weekSpan(day) : { week: null, ...ym });
+};
 async function move(to: Span | null) {
 	const { handle } = actor;
 	if (!to) {
@@ -427,7 +432,7 @@ async function printPoster(i: number) {
 	<section class="mb-12">
 		<div class="section-head">
 			<h2 class="section-sub">{span.week ? weekLabel(span.week) : `${span.year}年${span.month}月`}</h2>
-			<nav class="flex items-center gap-2 text-sm" aria-label="{span.week ? '週' : '月'}の移動">
+			<nav class="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="{span.week ? '週' : '月'}の移動">
 				<span class="views mr-2">
 					<button type="button" aria-pressed={!!span.week} onclick={() => span.week || move(toWeek())}>週</button>
 					<button type="button" aria-pressed={!span.week} onclick={() => span.week && move(toMonth())}>月</button>
@@ -435,6 +440,7 @@ async function printPoster(i: number) {
 				<button type="button" class="btn btn-sm" aria-label="前の{span.week ? '週' : '月'}" onclick={() => move(step(-1))}>‹</button>
 				<button type="button" class="btn btn-sm" onclick={() => move(span.week ? weekSpan(today) : null)}>今日</button>
 				<button type="button" class="btn btn-sm" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
+				<input type="date" value={span.week ? span.week[0] : `${monthKey(span.year, span.month)}-01`} onchange={(e) => e.currentTarget.value && move(jump(e.currentTarget.value))} class="input w-auto" aria-label="日付を選んで移動" />
 			</nav>
 		</div>
 		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled {vacant} vacantHref={actor.xHandle ? `https://x.com/${actor.xHandle}` : `/new?space=${actor.handle}`} />

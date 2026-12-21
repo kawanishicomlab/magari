@@ -1,6 +1,12 @@
 <script lang="ts">
 import { inArea, inQuery, inWish } from "#lib/area-filter.svelte.ts";
-import { monthKey, shiftDay, shiftMonth, weekLabel } from "#lib/calendar.ts";
+import {
+	monthKey,
+	parseDay,
+	shiftDay,
+	shiftMonth,
+	weekLabel,
+} from "#lib/calendar.ts";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import EventViews from "#lib/components/EventViews.svelte";
@@ -8,7 +14,9 @@ import MonthGrid from "#lib/components/MonthGrid.svelte";
 import { dayKey, eventDays } from "#lib/date.ts";
 import { eventText } from "#lib/search.ts";
 import { tagHref } from "#lib/tags.ts";
+import { goto } from "$app/navigation";
 import { page } from "$app/state";
+import { _warm } from "./+page.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
@@ -35,6 +43,24 @@ const next = $derived(
 		? shiftDay(data.week[0], 7)
 		: mk(shiftMonth(data.year, data.month, 1)),
 );
+// 前後の週（月）を先に読んでおく。送ったときに、待たずに切り替わる
+$effect(() => {
+	_warm(prev, data.group);
+	_warm(next, data.group);
+});
+// 日付の欄に出す日。URL で開いた日（無ければ今日）、月の表示ならその月の 1 日
+const picked = $derived(
+	data.week
+		? (parseDay(page.params.when ?? "") ?? dayKey(new Date()))
+		: `${ym}-01`,
+);
+// 日付を選んで、その日を含む週（月）へ飛ぶ
+function jump(day: string) {
+	if (!day) return;
+	goto(tagHref(`/calendar/${data.week ? day : day.slice(0, 7)}`, data.group), {
+		reset: false,
+	});
+}
 const weekHref = $derived(
 	dayKey(new Date()).startsWith(ym) ? "/calendar" : `/calendar/${ym}-01`,
 );
@@ -47,7 +73,7 @@ const weekHref = $derived(
 <!-- 題は切り替えの「カレンダー」が兼ねる。読み上げには残す -->
 <h1 class="sr-only">{data.week ? weekLabel(data.week) : `${data.year}年${data.month}月`}のカレンダー</h1>
 <EventViews>
-	<nav class="flex items-center gap-2 text-sm" aria-label="{span}の移動">
+	<nav class="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="{span}の移動" data-sveltekit-reset="false">
 		<span class="views mr-2">
 			<a href={tagHref(data.week ? page.url.pathname : weekHref, data.group)} aria-current={data.week ? 'page' : undefined}>週</a>
 			<a href={tagHref(`/calendar/${ym}`, data.group)} aria-current={data.week ? undefined : 'page'}>月</a>
@@ -55,6 +81,7 @@ const weekHref = $derived(
 		<a href={tagHref(`/calendar/${prev}`, data.group)} class="btn btn-sm" aria-label="前の{span}">‹</a>
 		<a href={tagHref(data.week ? '/calendar' : '/calendar/month', data.group)} class="btn btn-sm">今日</a>
 		<a href={tagHref(`/calendar/${next}`, data.group)} class="btn btn-sm" aria-label="次の{span}">›</a>
+		<input type="date" value={picked} onchange={(e) => jump(e.currentTarget.value)} class="input w-auto" aria-label="日付を選んで移動" />
 	</nav>
 </EventViews>
 <MonthGrid year={data.year} month={data.month} grid={data.grid} week={!!data.week} {events} {anchorDays} />
