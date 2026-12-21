@@ -697,6 +697,9 @@ async function copyPostFlyers(db: Db): Promise<void> {
 	}
 }
 
+// 予定表をはじめて写すときに、さかのぼる日数（20 年）。済んだ会も、元の予定表に残っているだけ写す
+const ALL_PAST_DAYS = 7300;
+
 const importRange = (opts: { pastDays?: number; futureDays?: number } = {}) => {
 	const now = Date.now();
 	return {
@@ -712,7 +715,7 @@ export async function connectCalendar(
 	actor: CalendarActor,
 	url: string,
 ): Promise<ImportResult> {
-	const { from, to } = importRange();
+	const { from, to } = importRange({ pastDays: ALL_PAST_DAYS });
 	const blockedTitles = (await listBlockedTitles(db)).map((b) => b.phrase);
 	const result = await importCalendar(
 		db,
@@ -810,6 +813,17 @@ export async function runImports(
 		})
 		.from(actors)
 		.where(isNotNull(actors.calendarUrl));
+	// まだ 1 つも写していない予定表（sources.ts に足したばかりのハコ）は、さかのぼってぜんぶ写す。
+	// 毎時ぜんぶの予定表をさかのぼると重いので、はじめの 1 度だけ
+	const copied = new Set(
+		(
+			await db
+				.selectDistinct({ source: events.source })
+				.from(events)
+				.where(isNotNull(events.source))
+		).map((r) => r.source),
+	);
+	const first = importRange({ ...opts, pastDays: ALL_PAST_DAYS });
 	const { REPORT_WEBHOOK_URL } = env as { REPORT_WEBHOOK_URL?: string };
 	for (const actor of connected) {
 		if (blocked.has(actor.handle) || !actor.calendarUrl) continue;
@@ -823,7 +837,7 @@ export async function runImports(
 					src,
 					actor.calendarUrl,
 					actor.id,
-					from,
+					copied.has(calendarSourceKey(src)) ? from : first.from,
 					to,
 					blockedTitles,
 					optOuts,
