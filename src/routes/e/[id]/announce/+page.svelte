@@ -32,6 +32,15 @@ let { data, form }: PageProps = $props();
 
 	<form method="POST" action="?/set" class="mt-8 space-y-4 border-t border-line pt-6">
 		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
+		<div class="text-sm text-muted">
+			<p>ポストを X で探す（上から順に、絞り込みが強い）:</p>
+			<ol class="mt-1 list-decimal space-y-1 pl-5">
+				{#if data.search.byDate}<li><a href={data.search.byDate} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener" target="_blank">日付から</a> <span class="text-xs text-dim">主催とお店のポストで、この日を書いたもの</span></li>{/if}
+				<li><a href={data.search.byTitle} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener" target="_blank">会の名前から</a> <span class="text-xs text-dim">誰のポストでも</span></li>
+				{#if data.search.byMedia}<li><a href={data.search.byMedia} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener" target="_blank">画像から</a> <span class="text-xs text-dim">主催とお店の、画像の付いたポストをぜんぶ</span></li>{/if}
+			</ol>
+			<p class="mt-1 text-xs text-dim">X の検索が開きます（X にログインしていると使えます）。見つけたポストの URL を、下に貼ってください。</p>
+		</div>
 		<label class="block text-sm">
 			<span class="text-muted">告知のポストの URL</span>
 			<input name="url" value={form?.url ?? ''} required class="input mt-1" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://x.com/…/status/…" />

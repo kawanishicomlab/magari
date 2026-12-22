@@ -50,6 +50,12 @@ export type EventDetail = EventSummary & {
 	urlUnverified: boolean;
 	// 告知が外され過ぎて、知らせを受け付けていない
 	announceClosed: boolean;
+	// 写した会の、告知のポストを X で探すリンク（絞り込みの強い順。src/lib/server/announce.ts の xSearchLinks）
+	announceSearch?: {
+		byDate: string | null;
+		byTitle: string;
+		byMedia: string | null;
+	};
 	locationAddress: string | null;
 	// ハコで開く会の、ハコの住所（都道府県から）
 	spaceAddress: string | null;

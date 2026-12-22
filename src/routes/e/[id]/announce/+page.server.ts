@@ -7,6 +7,7 @@ import {
 	isHostX,
 	judgeAnnounce,
 	MAX_REMOVALS,
+	xSearchLinks,
 } from "#lib/server/announce.ts";
 import { warmCard } from "#lib/server/card.ts";
 import { checkX } from "#lib/server/claim.ts";
@@ -68,6 +69,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		byHost: ev.byHost,
 		// いま載っている、確かめられていない告知（外せる）
 		unverified: ev.urlUnverified ? ev.urlOverride : null,
+		search: xSearchLinks(ev),
 	};
 };
 

@@ -17,6 +17,8 @@ export type AnnounceTarget = {
 };
 
 const JST_OFFSET_MS = 9 * 3_600_000;
+// 題の括弧の中（主催の名前や「昼」）
+const BRACKETED = /[([【][^)\]】]*[)\]】]/g;
 
 // ポストの文に、会の日付（JST）か題が出てくるか
 function about(target: AnnounceTarget, text: string): boolean {
@@ -27,10 +29,8 @@ function about(target: AnnounceTarget, text: string): boolean {
 	const dated = new RegExp(
 		`(?<!\\d)${m}\\s*[/.月]\\s*${d}(?!\\d)|(?<![\\d/.月])${d}日`,
 	).test(plain);
-	// 題のうち、括弧の中（主催の名前や「昼」）を除いた部分
-	const name = fold(
-		target.title.normalize("NFKC").replace(/[([【][^)\]】]*[)\]】]/g, ""),
-	);
+	// 題のうち、括弧の中を除いた部分
+	const name = fold(target.title.normalize("NFKC").replace(BRACKETED, ""));
 	return dated || (name.length >= 4 && fold(plain).includes(name));
 }
 
@@ -75,6 +75,48 @@ export function judgeAnnounce(
 	return about(target, `${post.text}\n${post.quoted?.text ?? ""}`)
 		? "accept"
 		: "unverified";
+}
+
+// 告知のポストを X で探すための検索。こちらでは探さず（運営は集めて回らない）、知らせる人が自分の X で開く。
+// 絞り込みの強い順に 3 つ。どれも新しい順（告知は開催の近くに出るので、上から見れば早い）
+// byDate: 主催とハコのポストと、ハコに宛てたポスト（予定表に名前の無い主催は、店を @ で呼んでいることが多い）のうち、会の日付を書いたもの
+// byTitle: 題を書いたポスト。誰のものでも（人が見つけた告知の 6 割は、予定表からは分からないアカウントが出していた）
+// byMedia: 主催とハコの、画像や動画の付いたポスト。日付を「明日」「今週土曜」と書いた告知は、上の 2 つに出ない
+// 開催のこの日数前から当日まで（写した会の告知の 9 割は、60 日前より後に出ていた）
+const SEARCH_BACK_DAYS = 90;
+export function xSearchLinks(target: AnnounceTarget): {
+	byDate: string | null;
+	byTitle: string;
+	byMedia: string | null;
+} {
+	const jst = target.startsAt.getTime() + JST_OFFSET_MS;
+	const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+	// until はその日を含まない
+	const span = `since:${day(jst - SEARCH_BACK_DAYS * 86_400_000)} until:${day(jst + 86_400_000)}`;
+	const link = (q: string) =>
+		`https://x.com/search?${new URLSearchParams({ q: `${q} ${span}`, f: "live" })}`;
+	const m = new Date(jst).getUTCMonth() + 1;
+	const d = new Date(jst).getUTCDate();
+	const hosts = [...new Set(hostsOf(target))];
+	const accounts =
+		target.spaceX && !hosts.includes(target.spaceX.toLowerCase())
+			? [...hosts, target.spaceX]
+			: hosts;
+	const from = accounts.map((a) => `from:${a}`);
+	const title = target.title.normalize("NFKC");
+	const name = title.replace(BRACKETED, "").trim();
+	const head = name.split(/\s+/)[0];
+	return {
+		byDate: accounts.length
+			? link(
+					`(${[...from, ...(target.spaceX ? [`@${target.spaceX}`] : [])].join(" OR ")}) ("${m}/${d}" OR "${m}月${d}日" OR "${d}日")`,
+				)
+			: null,
+		byTitle: link(head.length >= 4 ? head : name || title),
+		byMedia: accounts.length
+			? link(`(${from.join(" OR ")}) filter:media`)
+			: null,
+	};
 }
 
 // 確かめられなかった告知が、1 つの会でこの回数外されたら、知らせを受け付けなくなる（貼り替え合いを止めて、運営に知らせる）

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { announceState, isHostX, judgeAnnounce, optedOut } from "./announce";
+import {
+	announceState,
+	isHostX,
+	judgeAnnounce,
+	optedOut,
+	xSearchLinks,
+} from "./announce";
 
 const event = {
 	title: "漢検忘年会（昼）",
@@ -177,5 +183,80 @@ describe("optedOut", () => {
 		const out = new Set(["mio"]);
 		expect(optedOut(event, out)).toBe(false);
 		expect(optedOut(event, new Set())).toBe(false);
+	});
+});
+
+describe("xSearchLinks", () => {
+	const q = (url: string | null) => url && new URL(url).searchParams.get("q");
+	// 開催（JST 12/26）の 90 日前から、当日まで
+	const span = "since:2026-09-27 until:2026-12-27";
+	const date = '("12/26" OR "12月26日" OR "26日")';
+
+	it("日付から: 主催とハコのポストと、ハコに宛てたポストを、会の日付で絞る", () => {
+		const { byDate } = xSearchLinks(event);
+		expect(q(byDate)).toBe(
+			`(from:mio_myullkkr OR from:EBE_Nippori OR @EBE_Nippori) ${date} ${span}`,
+		);
+		const url = new URL(byDate ?? "");
+		expect(url.origin + url.pathname).toBe("https://x.com/search");
+		expect(url.searchParams.get("f")).toBe("live");
+	});
+
+	it("画像から: 主催とハコの、画像や動画の付いたポストを、日付の書き方によらず並べる", () => {
+		expect(q(xSearchLinks(event).byMedia)).toBe(
+			`(from:mio_myullkkr OR from:EBE_Nippori) filter:media ${span}`,
+		);
+	});
+
+	it("同じアカウントは 1 つにまとめる（題と URL の両方に書かれた主催、主催と同じハコ）", () => {
+		const { byDate, byMedia } = xSearchLinks({
+			...event,
+			spaceX: "Mio_Myullkkr",
+		});
+		expect(q(byDate)).toBe(
+			`(from:mio_myullkkr OR @Mio_Myullkkr) ${date} ${span}`,
+		);
+		expect(q(byMedia)).toBe(`(from:mio_myullkkr) filter:media ${span}`);
+	});
+
+	it("ハコの X が無ければ、主催のポストだけから探す", () => {
+		expect(q(xSearchLinks({ ...event, spaceX: null }).byDate)).toBe(
+			`(from:mio_myullkkr) ${date} ${span}`,
+		);
+	});
+
+	it("アカウントが 1 つも分からなければ、アカウントからは探せない", () => {
+		const links = xSearchLinks({
+			...event,
+			description: null,
+			url: "https://example.com/",
+			spaceX: null,
+		});
+		expect(links.byDate).toBeNull();
+		expect(links.byMedia).toBeNull();
+	});
+
+	it("題から: 括弧の中を除いた語で、誰のポストでも探す", () => {
+		expect(q(xSearchLinks(event).byTitle)).toBe(`漢検忘年会 ${span}`);
+	});
+
+	it("題に空白があれば、頭の語だけで探す（語が増えると、どれか 1 つ欠けたポストが落ちる）", () => {
+		expect(
+			q(
+				xSearchLinks({
+					...event,
+					title: "死にたいバー　presented byひるねちゃん",
+				}).byTitle,
+			),
+		).toBe(`死にたいバー ${span}`);
+	});
+
+	it("頭の語が短すぎる題と、括弧の中しか無い題は、そのまま探す", () => {
+		expect(q(xSearchLinks({ ...event, title: "昼 存在" }).byTitle)).toBe(
+			`昼 存在 ${span}`,
+		);
+		expect(q(xSearchLinks({ ...event, title: "[ルカさん]" }).byTitle)).toBe(
+			`[ルカさん] ${span}`,
+		);
 	});
 });

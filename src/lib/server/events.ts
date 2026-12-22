@@ -35,7 +35,7 @@ import {
 	type ShareMention,
 } from "#lib/types.ts";
 import { visibilitiesWhere } from "#lib/visibility.ts";
-import { MAX_REMOVALS } from "./announce.ts";
+import { MAX_REMOVALS, xSearchLinks } from "./announce.ts";
 import type { Db } from "./db/index.ts";
 import {
 	account,
@@ -85,6 +85,7 @@ function selectEvents(db: Db) {
 			seriesId: events.seriesId,
 			groupId: events.groupId,
 			spaceHandle: actors.handle,
+			spaceX: actors.xHandle,
 			spaceName: actors.name,
 			spaceKind: actors.kind,
 			spaceAvatarUrl: actors.avatarUrl,
@@ -209,6 +210,12 @@ async function seriesOf(db: Db, row: Row): Promise<EventSeriesInfo | null> {
 		next: next.map(occurrence),
 	};
 }
+
+// 写した会の、告知のポストを X で探すリンク（会のページが、知らせる入口の隣に出す）
+const announceSearchOf = (row: Row) =>
+	row.source && !row.source.endsWith("/manual")
+		? xSearchLinks({ ...row, spaceMisskey: null })
+		: undefined;
 
 function toDetail(
 	row: Row,
@@ -617,14 +624,17 @@ export async function getEvent(
 	if (!row || row.status === "draft") return null;
 	const hosts = await hostsByEvent(db, [row.id]);
 	const ownHosts = hosts.get(row.id) ?? [];
-	return toDetail(
-		row,
-		ownHosts,
-		await mentionsOf(db, row, ownHosts),
-		await seriesOf(db, row),
-		await planOf(db, row),
-		row.groupId ? await getGroupRef(db, row.groupId) : null,
-	);
+	return {
+		...toDetail(
+			row,
+			ownHosts,
+			await mentionsOf(db, row, ownHosts),
+			await seriesOf(db, row),
+			await planOf(db, row),
+			row.groupId ? await getGroupRef(db, row.groupId) : null,
+		),
+		announceSearch: announceSearchOf(row),
+	};
 }
 
 // 下書き・非公開も含めて、作成者か主催者（管理している Actor を含む）なら返す
@@ -644,14 +654,17 @@ export async function getEventForUser(
 	if (!canEditEvent(row, hostIds, userId, actorIds)) return null;
 	const hosts = await hostsByEvent(db, [row.id]);
 	const ownHosts = hosts.get(row.id) ?? [];
-	return toDetail(
-		row,
-		ownHosts,
-		await mentionsOf(db, row, ownHosts),
-		await seriesOf(db, row),
-		await planOf(db, row),
-		row.groupId ? await getGroupRef(db, row.groupId) : null,
-	);
+	return {
+		...toDetail(
+			row,
+			ownHosts,
+			await mentionsOf(db, row, ownHosts),
+			await seriesOf(db, row),
+			await planOf(db, row),
+			row.groupId ? await getGroupRef(db, row.groupId) : null,
+		),
+		announceSearch: announceSearchOf(row),
+	};
 }
 
 export async function getActorByHandle(

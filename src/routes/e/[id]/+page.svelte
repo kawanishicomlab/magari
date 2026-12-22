@@ -452,7 +452,23 @@ async function printFlyer(i: number) {
 			{#if canGroup}<p class="mt-4 text-sm"><a href="/e/{event.id}/group" class="text-accent-ink hover:underline">{event.group ? '界隈を変える・外す' : '界隈に入れる'}</a></p>{/if}
 			<!-- 写した会で、告知がまだポストでなければ、誰でも知らせられる。確かめられていないポストが載っていれば、誰でも外せる（埋め込みやフライヤーが出なくても見えるよう、埋め込みの外に置く） -->
 			{#if canAnnounce && embed}<p class="mt-4 text-xs leading-relaxed text-dim">告知とフライヤーは、誰かが知らせてくれたポストのものです（主催やお店のポストとは確かめられていません）。この会の告知でなければ、<a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">外せます</a>。</p>
-			{:else if canAnnounce}<p class="mt-4 text-sm"><a href="/e/{event.id}/announce" class="text-accent-ink hover:underline" rel="nofollow">告知のポストを知っていたら、教えてください ›</a></p>{/if}
+			{:else if canAnnounce}
+				<!-- 探す → 貼る → 送るを、この場で済ませる（/e/{id}/announce へ行かなくてよい。送り先は同じ） -->
+				<div class="mt-4 text-sm">
+					<p>告知のポストを知っていたら、教えてください。</p>
+					{#if event.announceSearch}
+						<p class="mt-1 text-xs text-muted">
+							X で探す:
+							{#if event.announceSearch.byDate}<a href={event.announceSearch.byDate} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener nofollow" target="_blank">日付から</a> ・ {/if}<a href={event.announceSearch.byTitle} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener nofollow" target="_blank">会の名前から</a>{#if event.announceSearch.byMedia} ・ <a href={event.announceSearch.byMedia} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener nofollow" target="_blank">画像から</a>{/if}
+						</p>
+					{/if}
+					<form method="POST" action="/e/{event.id}/announce?/set" class="mt-2 flex max-w-md gap-2">
+						<input name="url" required class="input min-w-0 flex-1" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://x.com/…/status/…" aria-label="告知のポストの URL" />
+						<button type="submit" class="btn shrink-0">知らせる</button>
+					</form>
+					<p class="mt-1 text-xs text-dim">主催かお店が、この会について出しているポストの URL を貼ってください。ログインは要らず、すぐ載ります。<a href="/e/{event.id}/announce" class="underline underline-offset-2 hover:text-accent-ink" rel="nofollow">くわしく</a></p>
+				</div>
+			{/if}
 			<!-- イベントカレンダー◱は載せる場所で、内容を確かめてはいない。行く前の確認先を必ず出す -->
 			<p class="mt-8 text-xs leading-relaxed text-dim">
 				{#if event.source?.endsWith('/manual')}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}の告知をもとに、イベントカレンダー◱が載せた情報です（ご本人の掲載ではありません）。{:else if event.source}{event.space?.name ?? event.hosts[0]?.name ?? '主催'}の公開の予定表から写した情報です（ご本人の掲載ではありません）。{:else if event.byOperator}イベントカレンダー◱が載せた情報です（ご本人の掲載ではありません）。{:else if event.postedBySpace}{event.space?.name ?? 'ハコ'}が載せた情報です。{:else}載せた人が書いた内容です。{/if}行く前に、{#if event.url}<a href={event.url} class="underline underline-offset-2 hover:text-accent-ink" rel="noopener">主催の告知</a>{:else}主催の告知{/if}で確かめてください。
