@@ -2,7 +2,7 @@
 import EventRow from "#lib/components/EventRow.svelte";
 import GroupRow from "#lib/components/GroupRow.svelte";
 import { dayKey, eventDays, formatDay } from "#lib/date.ts";
-import { collapseByActor } from "#lib/group.ts";
+import { collapseByActor, ownedBy } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
 
 // 複数日にまたがる会は、かかる日のそれぞれに並べる。from・to（JST の日付、その日を含む）を渡すと、その外の日には並べない
@@ -32,6 +32,8 @@ let {
 	level?: 2 | 3;
 } = $props();
 const today = dayKey(new Date());
+// 詰めた並びで、ほかの人の会（顔つき）が 1 件も混ざらないときだけ、顔を省く。混ざるときは、行の頭を揃えるためにどの行にも顔を出す
+const bare = $derived(compact && events.every((e) => ownedBy(e, page)));
 
 const days = $derived.by(() => {
 	const map = new Map<string, EventSummary[]>();
@@ -68,7 +70,7 @@ const days = $derived.by(() => {
 {#snippet rows(day: (typeof days)[number])}
 	{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
 		{#if item.kind === 'event'}
-			<EventRow event={item.event} {page} day={day.key} {compact} />
+			<EventRow event={item.event} {page} day={day.key} {bare} />
 		{:else}
 			<GroupRow actor={item.actor} events={item.events} day={day.key} />
 		{/if}

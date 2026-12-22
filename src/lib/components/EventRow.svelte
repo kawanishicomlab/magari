@@ -6,23 +6,23 @@ import type { EventSummary } from "#lib/types.ts";
 
 // page: この一覧が載っているページ（/@handle）の handle。そのページ自身の会は、名前と顔を省く
 // day: この行が並んでいる日（複数日にまたがる会は、日ごとに時刻の書き方が変わる）
-// compact: 日付を行の左に置く詰めた並び（DayList）。行の頭は日付が揃えるので、そのページ自身の会には顔を出さない
+// bare: 並んでいるのがどれもそのページ自身の会のとき（DayList の詰めた並び）。行の頭は日付が揃えるので、主催のいない会にもハコの顔を出さない
 let {
 	event,
 	page,
 	day,
-	compact = false,
+	bare = false,
 }: {
 	event: EventSummary;
 	page?: string;
 	day?: string;
-	compact?: boolean;
+	bare?: boolean;
 } = $props();
 const time = $derived(formatRowTime(event, day));
 const own = $derived(ownedBy(event, page));
 // ハコのページでも、主催のいない会にはハコの顔を出す（名前は繰り返さない）。
 // 顔を省くと、ほかの人がそこで開く会（顔つき）と並んだときに、行の頭が揃わない
-const faced = $derived(!own || (!compact && event.hosts.length === 0));
+const faced = $derived(!own || (!bare && event.hosts.length === 0));
 const hostNames = $derived(event.hosts.map((h) => h.name));
 // 顔と @ は先頭の主催（無ければ場）のもの。主催に画像が無ければハコのアイコンを出す
 const actor = $derived(primaryActor(event));
