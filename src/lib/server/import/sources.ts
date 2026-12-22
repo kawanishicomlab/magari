@@ -998,9 +998,9 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
-	// ロロココ。Instagram（@500ycurry）の表示名は「カレースペース ロロココ」で、名前はその屋号だけ。中身はプロフィールから。
-	// 住所は、プロフィールに貼ってある Google マップのもの。
-	// 公式サイトも公開の予定表も無いので、会は写さない。
+	// ロロココ。Instagram（@500ycurry）の表示名は「カレースペース ロロココ」で、名前はその屋号だけ。
+	// 中身は Instagram のプロフィールと公式サイト（500curry.space）から。住所は公式サイトのもの。
+	// 公開の予定表は無いので、会は写さない。
 	// アイコンは Instagram のプロフィール画像、バナーは Instagram の投稿（2026-04-23）のカレーの写真
 	{
 		id: "500ycurry",
@@ -1011,8 +1011,10 @@ export const SOURCES: Source[] = [
 			name: "ロロココ",
 			address: "大阪府池田市石橋1丁目13-5",
 			summary:
-				"石橋商店街のなか、改札から徒歩30秒。500円でスパイスカレーが食べられるカレースペース。2階もある。",
+				"阪大OBが石橋商店街で営む、500円のカレースペース。改札から徒歩30秒。7種のスパイスカレー。1階はカウンター6席、2階は10席。予約は Instagram の DM で。",
+			url: "https://500curry.space/",
 			photo: "/sources/500ycurry.jpg",
+			xHandle: "500curry",
 			instagram: "500ycurry",
 			icon: "/sources/500ycurry-icon.jpg",
 		},
