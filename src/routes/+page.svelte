@@ -140,8 +140,8 @@ const WORDS = [
 		<!-- 毎日ここを見に来なくても、受け取れるように -->
 		{#if follow.x || follow.misskey}
 			<p class="text-sm text-muted">毎日昼に、きょうの間をお知らせしています。フォローする:
-				{#if follow.x}<a href={follow.x.url} class="underline hover:text-accent-ink" rel="noopener">X ›</a>{/if}
-				{#if follow.misskey}<a href={follow.misskey.url} class="ml-2 underline hover:text-accent-ink" rel="noopener">Misskey ›</a>{/if}
+				{#if follow.x}<a href={follow.x.url} class="text-accent-ink hover:underline" rel="noopener">X ›</a>{/if}
+				{#if follow.misskey}<a href={follow.misskey.url} class="ml-2 text-accent-ink hover:underline" rel="noopener">Misskey ›</a>{/if}
 			</p>
 		{/if}
 	</section>
@@ -218,9 +218,9 @@ const WORDS = [
 	}
 	.stats dd {
 		font-family: var(--font-serif);
-		font-size: 1.6rem;
+		font-size: 2rem;
 		font-weight: 700;
-		line-height: 1.3;
+		line-height: 1.25;
 		font-variant-numeric: tabular-nums;
 	}
 	.two-col {

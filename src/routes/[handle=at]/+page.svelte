@@ -463,14 +463,14 @@ async function printPoster(i: number) {
 	{#if upcoming.length === 0}
 		<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
 	{/if}
-	<DayList events={upcoming} collapse={false} page={actor.handle} from={today} />
+	<DayList events={upcoming} collapse={false} compact page={actor.handle} from={today} />
 	</section>
 
 	<!-- どんな会を開いてきたか。新しいほうから数件だけ出し、続きは /@handle/past -->
 	{#if data.past.length}
 		<section class="mb-12">
 			<h2 class="sr-only">これまでの間</h2>
-			<DayList events={data.past} collapse={false} page={actor.handle} to={yesterday} />
+			<DayList events={data.past} collapse={false} compact page={actor.handle} to={yesterday} />
 			{#if data.morePast}<p class="text-right text-sm"><a href="/@{actor.handle}/past" class="more">これまでの間をすべて見る ›</a></p>{/if}
 		</section>
 	{/if}

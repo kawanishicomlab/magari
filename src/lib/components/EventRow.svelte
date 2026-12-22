@@ -6,13 +6,23 @@ import type { EventSummary } from "#lib/types.ts";
 
 // page: この一覧が載っているページ（/@handle）の handle。そのページ自身の会は、名前と顔を省く
 // day: この行が並んでいる日（複数日にまたがる会は、日ごとに時刻の書き方が変わる）
-let { event, page, day }: { event: EventSummary; page?: string; day?: string } =
-	$props();
+// compact: 日付を行の左に置く詰めた並び（DayList）。行の頭は日付が揃えるので、そのページ自身の会には顔を出さない
+let {
+	event,
+	page,
+	day,
+	compact = false,
+}: {
+	event: EventSummary;
+	page?: string;
+	day?: string;
+	compact?: boolean;
+} = $props();
 const time = $derived(formatRowTime(event, day));
 const own = $derived(ownedBy(event, page));
 // ハコのページでも、主催のいない会にはハコの顔を出す（名前は繰り返さない）。
 // 顔を省くと、ほかの人がそこで開く会（顔つき）と並んだときに、行の頭が揃わない
-const faced = $derived(!own || event.hosts.length === 0);
+const faced = $derived(!own || (!compact && event.hosts.length === 0));
 const hostNames = $derived(event.hosts.map((h) => h.name));
 // 顔と @ は先頭の主催（無ければ場）のもの。主催に画像が無ければハコのアイコンを出す
 const actor = $derived(primaryActor(event));
@@ -39,10 +49,10 @@ const place = $derived.by(() => {
 			<span>
 				<span class="whitespace-nowrap tabular-nums"><span class="font-bold text-text">{time[0]}</span>{time[1] ?? ''}</span>
 				{#if actor && !own}
-					<!-- 名前と @ はひとまとまりで折り返し、@ だけが次の行に落ちない（入りきらない @ は切る） -->
+					<!-- 名前と @ はひとまとまりで折り返し、@ だけが次の行に落ちない（入りきらない @ は切る。狭い画面では切れた @ しか残らないので、名前だけにする） -->
 					<span class="meta-dot flex max-w-full min-w-0 items-baseline gap-3">
 						<span class="max-w-full shrink-0 font-bold text-text">{who}</span>
-						<span class="truncate text-dim">@{actor.handle}</span>
+						<span class="truncate text-dim max-sm:hidden">@{actor.handle}</span>
 					</span>
 				{/if}
 			</span>

@@ -56,6 +56,8 @@ const byDay = $derived.by(() => {
 });
 const thisMonth = $derived(monthKey(year, month));
 const today = $derived(dayKey(new Date()));
+// 今日のある升目では、過ぎた日を一段沈めて、今日から先に目が行くようにする（過ぎた週や月を開いたときは、全部が沈むので沈めない）
+const hasToday = $derived(grid.some((row) => row.includes(today)));
 
 // マウスを載せた会のプレビュー（壁と同じビラ）。タッチの端末では出さず、押せば会のページへ
 let preview = $state<{ event: EventSummary; anchor: DOMRect } | null>(null);
@@ -106,7 +108,7 @@ $effect(() => {
 				{@const inMonth = week || day.startsWith(thisMonth)}
 				{@const count = byDay.get(day)?.length ?? 0}
 				<div
-					class="relative min-h-[3.5rem] border-r border-line p-1 last:border-r-0 sm:p-1.5 {week ? (compact ? 'sm:min-h-[12rem]' : 'sm:min-h-[22rem]') : compact ? 'sm:min-h-[5.5rem]' : 'sm:min-h-[7rem]'} {inMonth ? '' : 'opacity-40'}"
+					class="relative min-h-[3.5rem] border-r border-line p-1 last:border-r-0 sm:p-1.5 {week ? (compact ? 'sm:min-h-[12rem]' : 'sm:min-h-[22rem]') : compact ? 'sm:min-h-[5.5rem]' : 'sm:min-h-[7rem]'} {inMonth ? (hasToday && day < today ? 'opacity-55' : '') : 'opacity-40'}"
 				>
 					<p class="mb-1 text-xs {i === 0 ? 'text-accent-ink' : 'text-muted'}">
 						<span

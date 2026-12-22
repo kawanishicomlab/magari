@@ -7,10 +7,12 @@ import type { EventSummary } from "#lib/types.ts";
 
 // 複数日にまたがる会は、かかる日のそれぞれに並べる。from・to（JST の日付、その日を含む）を渡すと、その外の日には並べない
 // todayLabel: 今日の区切りを、日付の代わりにこの言葉で出す（これからの会だけを並べる一覧で「今日これから」）
+// compact: 1 枚に詰めて並べる（人・団体・ハコのページ）。日付は行の左に置き、日ごとの区切りとカードは作らない
 // openNow: いま開いている会の ID。上の「今開いている」に出ているので、今日の区切りには重ねない（あすからの日には並べる）
 let {
 	events,
 	collapse = true,
+	compact = false,
 	page,
 	from,
 	to,
@@ -20,6 +22,7 @@ let {
 }: {
 	events: EventSummary[];
 	collapse?: boolean;
+	compact?: boolean;
 	page?: string;
 	from?: string;
 	to?: string;
@@ -62,17 +65,31 @@ const days = $derived.by(() => {
 });
 </script>
 
-{#each days as day (day.key)}
+{#snippet rows(day: (typeof days)[number])}
+	{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
+		{#if item.kind === 'event'}
+			<EventRow event={item.event} {page} day={day.key} {compact} />
+		{:else}
+			<GroupRow actor={item.actor} events={item.events} day={day.key} />
+		{/if}
+	{/each}
+{/snippet}
+
+{#if compact && days.length}
+	<div class="rule-list day-lines mb-10">
+		{#each days as day (day.key)}
+			<section class="day-line" id="d-{day.key}">
+				<svelte:element this={`h${level}`} class="day-lead">{day.label?.[1]}<span class="day-week">{day.label?.[2]}曜日</span></svelte:element>
+				<div class="min-w-0">{@render rows(day)}</div>
+			</section>
+		{/each}
+	</div>
+{/if}
+{#each compact ? [] : days as day (day.key)}
 	<section class="day mb-10" id="d-{day.key}">
 		<svelte:element this={`h${level}`} class="day-rule mb-3">{#if todayLabel && day.key === today}{todayLabel}{:else}{day.label?.[1]}<span class="day-week">{day.label?.[2]}曜日</span>{/if}<span class="day-dash" aria-hidden="true"></span></svelte:element>
 		<div class="rule-list times">
-			{#each day.items as item, i (item.kind === 'event' ? item.event.id : `g-${item.actor.handle}-${i}`)}
-				{#if item.kind === 'event'}
-					<EventRow event={item.event} {page} day={day.key} />
-				{:else}
-					<GroupRow actor={item.actor} events={item.events} day={day.key} />
-				{/if}
-			{/each}
+			{@render rows(day)}
 		</div>
 	</section>
 {/each}
