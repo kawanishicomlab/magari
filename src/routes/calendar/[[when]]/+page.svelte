@@ -25,7 +25,10 @@ const events = $derived(inWish(inQuery(inArea(data.events), eventText)));
 const ym = $derived(monthKey(data.year, data.month));
 const from = $derived(data.week ? data.week[0] : `${ym}-01`);
 const to = $derived(data.week ? data.week[6] : `${ym}-31`);
-const shown = (d: string) => d >= from && d <= to;
+// 下の一覧は、今日のある週（月）では今日から並べる（過ぎた日を送らないと今日に着かない、とならないように）
+const today = dayKey(new Date());
+const listFrom = $derived(from <= today && today <= to ? today : from);
+const shown = (d: string) => d >= listFrom && d <= to;
 const monthEvents = $derived(events.filter((e) => eventDays(e).some(shown)));
 const anchorDays = $derived(
 	new Set(monthEvents.flatMap(eventDays).filter(shown)),
@@ -92,6 +95,6 @@ const weekHref = $derived(
 		<div class="mt-6"><Empty title="この{span}の間はまだありません。" hint="前後の{span}を見てみてください。" /></div>
 	{/if}
 	<div class="mt-6">
-		<DayList events={monthEvents} {from} {to} />
+		<DayList events={monthEvents} from={listFrom} {to} />
 	</div>
 </section>

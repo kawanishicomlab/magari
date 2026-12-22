@@ -104,7 +104,10 @@ $effect(() => {
 	{#each grid as row (row[0])}
 		<div class="grid grid-cols-7 border-b border-line last:border-b-0">
 			{#each row as day, i (day)}
-				{@const items = collapseByActor(byDay.get(day) ?? [], 3)}
+				<!-- 月の升に出るのは 2〜3 件。何日も続く会の 2 日目から先（週の頭を除く）は後ろへ回し、その日に始まる会を先に見せる -->
+				{@const dayEvents = byDay.get(day) ?? []}
+				{@const late = (e: EventSummary) => !week && i !== 0 && dayKey(e.startsAt) !== day}
+				{@const items = collapseByActor([...dayEvents.filter((e) => !late(e)), ...dayEvents.filter(late)], 3)}
 				{@const inMonth = week || day.startsWith(thisMonth)}
 				{@const count = byDay.get(day)?.length ?? 0}
 				<div

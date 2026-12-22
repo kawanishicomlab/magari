@@ -72,6 +72,8 @@
 
 html {
 	color-scheme: dark;
+	/* チェックボックスなど、ブラウザが描く部品の色もテープに揃える */
+	accent-color: var(--color-accent);
 	background-color: var(--color-bg);
 	font-family: var(--font-sans);
 	line-height: 1.75;

@@ -20,7 +20,7 @@
 
 	<h2>予定をくわしく出したいとき</h2>
 	<p>予定表の説明に、次の形で書いておくと、イベントカレンダー◱が読んで会のページの項目にします。どれも書かなくて構いません。書いたものだけが載ります。</p>
-	<pre class="whitespace-pre-wrap">主催：名前 @x_no_id
+	<pre class="panel mt-4 whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed">主催：名前 @x_no_id
 時間：18:00〜23:00
 正式名：会の正式な名前
 チャージ500円、ドリンク500円〜

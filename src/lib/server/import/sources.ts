@@ -898,4 +898,22 @@ export const SOURCES: Source[] = [
 		skipTitles: ["通常営業"],
 		storeHours: { hours: ["17:00", "23:00"] },
 	},
+	// 野毛でんでん（BAR でんでん）。名前は店の X から。中身は店の Instagram のプロフィールから。
+	// 公式サイトも公開の予定表も見つからないので、会は写さない。
+	// Instagram の画像は URL が期限で切れるので、バナーとアイコンは入れない
+	{
+		id: "bar-denden",
+		area: "神奈川",
+		actor: {
+			handle: "bar_denden",
+			kind: "space",
+			name: "野毛でんでん",
+			address: "神奈川県横浜市中区宮川町2丁目52-4 宮川TKビル 3F",
+			summary:
+				"知らない人同士がいつの間にか仲良くなれる野毛のかけこみ寺。京急本線 日ノ出町駅から徒歩4分、JR桜木町駅 新南口から徒歩7分。20時〜翌5時。",
+			xHandle: "bar_denden",
+			instagram: "bar__denden",
+		},
+		role: "space",
+	},
 ];

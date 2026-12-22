@@ -50,10 +50,10 @@ const words = (name: string) =>
 	{#if group}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
-<!-- イベントの「見せ方」と同じ段に、並べ替えを置く -->
-<div class="pills mt-4 mb-6" role="group" aria-label="並べ替え">
+<!-- イベントの「見せ方」と同じ段に、並べ替えを置く。絞り込み（エリア・タグのチップ）と違ってひとつを選ぶものなので、切り替えの形（.views）にする -->
+<div class="views mt-4 mb-6" role="group" aria-label="並べ替え">
 	{#each SPACE_SORTS as o (o.key)}
-		<button type="button" class="chip {sort === o.key ? 'chip-tape' : 'chip-plain'}" aria-pressed={sort === o.key} onclick={() => (spaceSort.value = o.key)}>{o.label}</button>
+		<button type="button" aria-pressed={sort === o.key} onclick={() => (spaceSort.value = o.key)}>{o.label}</button>
 	{/each}
 </div>
 {#if groups.length}
