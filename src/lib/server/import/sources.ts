@@ -918,4 +918,58 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// HACK.BAR の各店を束ねる団体。会は持たず、各店の会がこのページに並ぶ。
+	// 団体としての X や Instagram は無い（どれも各店のもの）
+	{
+		id: "hackbar",
+		actor: {
+			handle: "hackbar",
+			kind: "group",
+			name: "HACK.BAR",
+			summary:
+				"エンジニアが集まるバー。プログラミング言語をテーマにしたオリジナルカクテルと、技術の話ができる空間。",
+			url: "https://hack.bar/",
+		},
+		role: "host",
+	},
+	// HACK.BAR の各店。中身は各店のサイト（kobe.hack.bar、shinsaibashi.hack.bar）から。
+	// 公開の予定表は無く、会は各店の SNS で知らせているので、会は写さない。
+	// 京都店は準備中（2027年1月グランドオープン予定）なので、まだ入れない。
+	// アイコンは SVG のロゴしか無く、掲載にはブランドガイドラインがあるので、入れない
+	{
+		id: "hackbar-kobe",
+		group: "hackbar",
+		area: "兵庫",
+		actor: {
+			handle: "hackbar_kobe",
+			kind: "space",
+			name: "HACK.BAR 神戸本店",
+			address: "兵庫県神戸市中央区中山手通2丁目10 ほらふきビル4F",
+			summary:
+				"神戸・三宮のエンジニアバー。2022年5月にオープンしたHACK.BARの1号店。地下鉄 三宮駅から徒歩約5分。18時〜23時、毎日営業。",
+			url: "https://kobe.hack.bar/",
+			photo: "https://kobe.hack.bar/images/common/ogp-kobe.png",
+			xHandle: "HackBarKobe",
+			instagram: "hack.bar_kobe",
+		},
+		role: "space",
+	},
+	{
+		id: "hackbar-shinsaibashi",
+		group: "hackbar",
+		area: "大阪",
+		actor: {
+			handle: "hackbar_shinsaibashi",
+			kind: "space",
+			name: "HACK.BAR 心斎橋店",
+			address:
+				"大阪府大阪市中央区西心斎橋2丁目9-3 日宝サンフラワービル 3階 301",
+			summary:
+				"大阪・心斎橋のエンジニアバー。2026年7月にオープンしたHACK.BAR初のフランチャイズ店。大阪メトロ なんば駅から徒歩約5分。19時〜23時、日曜・月曜定休。",
+			url: "https://shinsaibashi.hack.bar/",
+			photo: "https://shinsaibashi.hack.bar/images/common/ogp-shinsaibashi.png",
+			xHandle: "HackBarOsaka",
+		},
+		role: "space",
+	},
 ];
