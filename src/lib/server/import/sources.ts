@@ -972,4 +972,46 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// ケプリ。Instagram（@500biryani）の表示名は「500円ビリヤニのケプリ」で、名前はその屋号だけ。中身はプロフィールから。
+	// 住所は、プロフィールに貼ってある Google マップのもの。
+	// 系列店がスパイスカレーミルズ（プロフィールの記載）なので、同じ界隈に入れる。
+	// 公式サイトも公開の予定表も無いので、会は写さない。
+	// アイコンは Instagram のプロフィール画像、バナーは Instagram の投稿（2025-05-31）のビリヤニの写真
+	{
+		id: "500biryani",
+		group: "miyakojimawonderland",
+		area: "兵庫",
+		actor: {
+			handle: "500biryani",
+			kind: "space",
+			name: "ケプリ",
+			address: "兵庫県川西市小花1丁目5-7",
+			summary:
+				"川西能勢口駅 東出口から徒歩1分の、500円ビリヤニのお店。2025年6月オープン。11時30分〜14時30分、月・火定休。系列店はスパイスカレーミルズ。",
+			photo: "/sources/500biryani.jpg",
+			instagram: "500biryani",
+			icon: "/sources/500biryani-icon.jpg",
+		},
+		role: "space",
+	},
+	// ロロココ。Instagram（@500ycurry）の表示名は「カレースペース ロロココ」で、名前はその屋号だけ。中身はプロフィールから。
+	// 住所は、プロフィールに貼ってある Google マップのもの。
+	// 公式サイトも公開の予定表も無いので、会は写さない。
+	// アイコンは Instagram のプロフィール画像、バナーは Instagram の投稿（2026-04-23）のカレーの写真
+	{
+		id: "500ycurry",
+		area: "大阪",
+		actor: {
+			handle: "500ycurry",
+			kind: "space",
+			name: "ロロココ",
+			address: "大阪府池田市石橋1丁目13-5",
+			summary:
+				"石橋商店街のなか、改札から徒歩30秒。500円でスパイスカレーが食べられるカレースペース。2階もある。",
+			photo: "/sources/500ycurry.jpg",
+			instagram: "500ycurry",
+			icon: "/sources/500ycurry-icon.jpg",
+		},
+		role: "space",
+	},
 ];
