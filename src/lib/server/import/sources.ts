@@ -929,13 +929,15 @@ export const SOURCES: Source[] = [
 			summary:
 				"エンジニアが集まるバー。プログラミング言語をテーマにしたオリジナルカクテルと、技術の話ができる空間。",
 			url: "https://hack.bar/",
+			// 神戸本店の X（@HackBarKobe）のアイコン
+			icon: "/sources/hackbar-kobe-icon.png",
 		},
 		role: "host",
 	},
 	// HACK.BAR の各店。中身は各店のサイト（kobe.hack.bar、shinsaibashi.hack.bar）から。
 	// 公開の予定表は無く、会は各店の SNS で知らせているので、会は写さない。
 	// 京都店は準備中（2027年1月グランドオープン予定）なので、まだ入れない。
-	// アイコンは SVG のロゴしか無く、掲載にはブランドガイドラインがあるので、入れない
+	// アイコンは各店の X のアイコン。バナーは各店のサイトの og:image
 	{
 		id: "hackbar-kobe",
 		group: "hackbar",
@@ -951,6 +953,7 @@ export const SOURCES: Source[] = [
 			photo: "https://kobe.hack.bar/images/common/ogp-kobe.png",
 			xHandle: "HackBarKobe",
 			instagram: "hack.bar_kobe",
+			icon: "/sources/hackbar-kobe-icon.png",
 		},
 		role: "space",
 	},
@@ -969,6 +972,7 @@ export const SOURCES: Source[] = [
 			url: "https://shinsaibashi.hack.bar/",
 			photo: "https://shinsaibashi.hack.bar/images/common/ogp-shinsaibashi.png",
 			xHandle: "HackBarOsaka",
+			icon: "/sources/hackbar-shinsaibashi-icon.jpg",
 		},
 		role: "space",
 	},
