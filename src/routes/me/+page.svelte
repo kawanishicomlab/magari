@@ -53,7 +53,7 @@ async function unlink(id: string) {
 <svelte:head><title>自分 | イベントカレンダー◱</title></svelte:head>
 
 <!-- 自分のページ（/@handle）と同じ名刺のカード（.profile-card）: 上辺にバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID -->
-<header class="profile-card mt-6 mb-8 p-5 sm:p-6">
+<header class="profile-card mt-6 mb-8 p-5 pb-12 sm:p-6 sm:pb-13" data-tape="自分">
 	<div class="kraft relative -mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">
 		{#if data.headerUrl}<Picture src={data.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" /><span class="profile-fade"></span>{/if}
 	</div>
@@ -76,7 +76,7 @@ async function unlink(id: string) {
 		</div>
 	</div>
 	<h1 class="mt-3 text-[clamp(1.5rem,3vw,2rem)] leading-tight">{name}</h1>
-	<p class="mt-1 text-sm text-muted">{#if data.actor}@{data.actor.handle} · {/if}自分</p>
+	{#if data.actor}<p class="mt-1 text-sm text-muted">@{data.actor.handle}</p>{/if}
 	{#if !data.actor}<p class="mt-4 text-xs text-dim">ハコや団体のページは、このまま下から編集できます。自分の名前で間を開けるときに、<a href="/welcome?next=/me" class="underline underline-offset-2 hover:text-accent-ink">自分のページ</a>を作ります。</p>{/if}
 </header>
 

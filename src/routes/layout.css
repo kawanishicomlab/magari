@@ -779,10 +779,41 @@ h4 {
 	}
 	/* 名刺のカード（人・団体・ハコのページの上部）。地と並びは X や Misskey のプロフィールと同じ暗いカードで、
 	   角の丸みと透け方は Misskey に寄せる（角は 12px、地は半透明で下のアスファルトをぼかして透かす）。
-	   物としての印は段ボールの小物だけ: 上辺をガムテープでアスファルトに貼る */
+	   その暗いカードを、黒い段ボールの箱（つや消しの黒い化粧箱）に見立てる。クラフト紙の茶や繊維のざらつきは使わず、色は足さない:
+	   中芯の波の筋を、山の明るみと谷の影だけで浮かせ、下に折り目（罫線）を 1 本、その下の帯（箱のふた）の左に箱の印（天地無用の矢印）を白で薄く刷る。
+	   帯には中身を置かない（下の余白を、帯のぶん広げてある）。印が字に重ならず、右下の落書きのボタンにも隠れない。
+	   上辺はガムテープでアスファルトに貼る */
 	.profile-card {
 		position: relative;
-		background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+		background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
+		background-image:
+			/* 箱に刷ってある「天地無用」の矢印（自動のビラの段ボールと同じ印） */
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 24' fill='none' stroke='%23f1efe9' stroke-opacity='0.2' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 19V6M2.500 10.500 7 5l4.500 5.500M23 19V6M18.500 10.500 23 5l4.500 5.500M1 23h28'/%3E%3C/svg%3E"),
+			/* 折り目: 押した溝の影と、その下の縁に当たる明かり */
+			linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.45)),
+			linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)),
+			/* 中芯の波の筋: 山の明るみと、谷の影 */
+			repeating-linear-gradient(
+				90deg,
+				transparent 0 6px,
+				rgb(255 255 255 / 0.035) 6px 8px,
+				transparent 8px 9px,
+				rgb(0 0 0 / 0.16) 9px 11px
+			),
+			linear-gradient(170deg, rgb(255 255 255 / 0.04), transparent 45%);
+		background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+		background-position:
+			left 1.25rem bottom 0.5rem,
+			left bottom 2rem,
+			left bottom calc(2rem - 1px),
+			0 0,
+			0 0;
+		background-size:
+			1.3rem auto,
+			100% 1px,
+			100% 1px,
+			auto,
+			auto;
 		backdrop-filter: blur(15px);
 		border-radius: var(--radius-lg);
 		box-shadow:
@@ -888,6 +919,19 @@ h4 {
 		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
 		transform: translateX(-50%) rotate(var(--tape-tilt, -1.5deg));
 		pointer-events: none;
+	}
+	/* テープにマジックで書く（何のページか: 場・人・団体・自分） */
+	.profile-card[data-tape]::before {
+		content: attr(data-tape);
+		display: grid;
+		place-items: center;
+		font-size: var(--text-meta);
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: 0.25em;
+		/* 字間のぶん右へずれるのを戻す */
+		text-indent: 0.25em;
+		color: rgb(42 30 19 / 0.88);
 	}
 	/* 壁に貼ったフライヤー。会ごとの傾き（--tilt）で貼り、上辺をガムテープで留める */
 	.flyer-pin {
