@@ -980,6 +980,21 @@ h4 {
 		transform: translateX(-50%) rotate(calc(var(--tilt, 0deg) * -1.6));
 		pointer-events: none;
 	}
+	/* フライヤーの壁では、テープに会の日付をマジックで書く（字が入るぶん、テープを少し太く長くする） */
+	.flyer-pin[data-tape]::before {
+		content: attr(data-tape);
+		display: grid;
+		place-items: center;
+		top: -11px;
+		height: 22px;
+		font-size: 0.72rem;
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		color: rgb(42 30 19 / 0.9);
+	}
 	@media (hover: hover) {
 		a.flyer-pin:hover {
 			transform: rotate(0deg) scale(1.03);

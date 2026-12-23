@@ -34,13 +34,18 @@ const items = $derived.by(() => {
 	);
 });
 const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
+// 留めているテープに書く日付（「12/23」）。壁には日の区切りが無いので、いつの会かをここで見分ける
+const tapeDay = (key: string) => {
+	const [, m, d] = key.split("-").map(Number);
+	return `${m}/${d}`;
+};
 </script>
 
 <div class="wall" style="--cols: {columns}">
 	{#each items as { key, item } (item.kind === 'event' ? item.event.id : `g-${key}-${item.actor.handle}`)}
 		{#if item.kind === 'event'}
 			{@const e = item.event}
-			<a href="/e/{e.id}" class="flyer-pin" style="--tilt: {flyerStyle(e.id).tilt}deg" aria-label="{e.title}（{formatWhen(e)}）">
+			<a href="/e/{e.id}" class="flyer-pin" data-tape={tapeDay(key)} style="--tilt: {flyerStyle(e.id).tilt}deg" aria-label="{e.title}（{formatWhen(e)}）">
 				{#if e.flyerUrl}
 					<Picture src={e.flyerUrl} alt="" sizes="(min-width: 48rem) 17rem, 180px" lazy />
 				{:else}
@@ -50,7 +55,7 @@ const place = (e: EventSummary) => e.space?.name ?? e.locationName ?? null;
 		{:else}
 			{@const first = item.events[0]}
 			{@const gid = `${key}-${item.actor.handle}`}
-			<a href="/@{item.actor.handle}?tab=timeline#d-{key}" class="flyer-pin" style="--tilt: {flyerStyle(gid).tilt}deg" aria-label="{item.actor.name}（{formatDay(first.startsAt)}の間 {item.events.length} 件）">
+			<a href="/@{item.actor.handle}?tab=timeline#d-{key}" class="flyer-pin" data-tape={tapeDay(key)} style="--tilt: {flyerStyle(gid).tilt}deg" aria-label="{item.actor.name}（{formatDay(first.startsAt)}の間 {item.events.length} 件）">
 				<Flyer id={gid} title={item.actor.name} startsAt={first.startsAt} endsAt={null} allDay count={item.events.length} />
 			</a>
 		{/if}
