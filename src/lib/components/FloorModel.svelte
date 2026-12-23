@@ -11,7 +11,21 @@ import {
 
 // 実寸の間取りを立体に描く（three.js）。平面図（FloorPlan.svelte）と同じ区画の並びから、床・壁・家具を箱と板で置く。
 // three.js は重い（gzip 140KB）ので、この部品が画面に出たときに初めて読み込む。WebGL が使えなければ onfail を呼ぶ
-let { rooms, onfail }: { rooms: Room[]; onfail?: () => void } = $props();
+let {
+	rooms,
+	onfail,
+	maxHeight = 28,
+}: {
+	rooms: Room[];
+	onfail?: () => void;
+	// 図の高さの上限（rem）。平面図（FloorPlan.svelte）と同じ値を渡す
+	maxHeight?: number;
+} = $props();
+
+// 平面図と同じ余白・同じ大きさの枠に出す（真上から見たとき、平面図とぴったり重なる）
+const PAD = 0.04;
+const w = $derived((rooms[0].site?.w ?? 0) + PAD * 2);
+const h = $derived((rooms[0].site?.h ?? 1) + PAD * 2);
 
 let box: HTMLDivElement;
 let ready = $state(false);
@@ -188,7 +202,6 @@ onMount(() => {
 		}
 
 		// はじめは真上から、平面図と同じ画角で見せる（遠近の付かない平行投影なので、平面図とぴったり重なる）。指で傾けて回せる
-		const PAD = 0.04;
 		const size = Math.max(site.w, site.h);
 		const camera = new THREE.OrthographicCamera(
 			-site.w / 2 - PAD,
@@ -271,7 +284,7 @@ onMount(() => {
 	bind:this={box}
 	class="model"
 	class:ready
-	style="max-width: {(rooms[0].site?.w ?? 0) * 3.2}rem; aspect-ratio: {rooms[0].site?.w ?? 1} / {rooms[0].site?.h ?? 1}"
+	style="max-width: {Math.min(w * 3.2, (w / h) * maxHeight)}rem; aspect-ratio: {w} / {h}"
 	role="img"
 	aria-label="間取りの立体: {rooms.map((r) => r.name).join('、')}"
 ></div>

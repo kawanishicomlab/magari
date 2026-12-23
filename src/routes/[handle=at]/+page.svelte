@@ -425,10 +425,10 @@ async function printPoster(i: number) {
 		</div>
 		{#if solid}
 			{#await import('#lib/components/FloorModel.svelte') then { default: FloorModel }}
-				<FloorModel rooms={actor.rooms} onfail={() => (solid = false)} />
+				<FloorModel rooms={actor.rooms} maxHeight={42} onfail={() => (solid = false)} />
 			{/await}
 		{:else}
-			<FloorPlan rooms={actor.rooms} />
+			<FloorPlan rooms={actor.rooms} maxHeight={42} />
 		{/if}
 	</section>
 {:else if tab === 'calendar'}
