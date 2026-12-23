@@ -214,7 +214,7 @@ export const readFirstPage = (form: FormData): FirstPage => ({
 	name: String(form.get("pageName") ?? ""),
 });
 
-// 自分のページ（人）がまだ無ければ、フォームの ID と名前で作る。/welcome と同じことを、その場でする
+// 自分のページ（人）がまだ無ければ、フォームの ID と名前で作る
 export async function ensureActor(
 	locals: App.Locals,
 	form: FormData,
@@ -284,25 +284,13 @@ export async function listManagedActorIds(
 	];
 }
 
-// next: ログイン（と初回登録）のあとに戻る先。ページの load が自分の URL を渡す
+// next: ログインのあとに戻る先。ページの load が自分の URL を渡す
 export function requireLogin(
 	locals: App.Locals,
 	next?: string,
 ): NonNullable<App.Locals["session"]> {
 	if (!locals.session) redirect(303, withNext("/login", next));
 	return locals.session;
-}
-
-export function requireActor(
-	locals: App.Locals,
-	next?: string,
-): {
-	session: NonNullable<App.Locals["session"]>;
-	actor: MyActor;
-} {
-	const session = requireLogin(locals, next);
-	if (!locals.actor) redirect(303, withNext("/welcome", next));
-	return { session, actor: locals.actor };
 }
 
 export type MyEvent = typeof events.$inferSelect & {

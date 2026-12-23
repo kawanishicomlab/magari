@@ -1,8 +1,23 @@
 <script lang="ts">
+import { authClient } from "#lib/auth-client.ts";
 import type { PageProps } from "./$types";
 
 let { data, form }: PageProps = $props();
+let busy = $state(false);
+
+// ログインの画面を挟まず、ここからそのまま X へ。決められるのは X の本人だけ
+async function x() {
+	busy = true;
+	await authClient.signIn.social({
+		provider: "twitter",
+		callbackURL: "/takedown",
+		errorCallbackURL: "/takedown",
+	});
+}
 </script>
+
+<!-- X の許可画面から「戻る」で帰ってきたときに、押せないままにしない -->
+<svelte:window onpageshow={() => (busy = false)} />
 
 <svelte:head>
 	<title>自分の会を載せない | イベントカレンダー◱</title>
@@ -25,7 +40,11 @@ let { data, form }: PageProps = $props();
 		{#if form?.stopped !== undefined}<p class="notice" role="status">載せないようにしました（消した会: {form.stopped} 件）。</p>{/if}
 		{#if form?.resumed}<p class="notice" role="status">元に戻しました。会は、次の取り込み（1 時間ほど）で戻ります。</p>{/if}
 		{#if !data.loggedIn}
-			<p class="text-sm"><a href="/login?next=%2Ftakedown" class="btn btn-primary" rel="nofollow">X でログインする</a></p>
+			{#if data.xEnabled}
+				<button type="button" class="btn btn-primary" onclick={x} disabled={busy}>X でログインする</button>
+			{:else}
+				<p class="text-sm"><a href="/login?next=%2Ftakedown" class="btn btn-primary" rel="nofollow">X でログインする</a></p>
+			{/if}
 		{:else if !data.x}
 			<p class="text-sm text-muted">X をつないでいません。<a href="/me" class="underline underline-offset-2 hover:text-accent-ink">「自分」のページ</a>で X をつないでください。</p>
 		{:else if data.out}

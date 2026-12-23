@@ -40,7 +40,7 @@ const isOperator = (actor: { handle: string } | null) =>
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	// ログインしていなくても開く。書いてから、ログインしてそのまま開ける（GuestSubmit.svelte）。
-	// はじめての人は、自分のページの ID と名前もこの画面で決める（/welcome を挟まない）
+	// はじめての人は、自分のページの ID と名前もこの画面で決める（別の画面を挟まない）
 	const { session, actor } = locals;
 	const first = actor
 		? null

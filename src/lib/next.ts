@@ -1,4 +1,4 @@
-// ログインや初回登録のあとに戻る先。サイト内のパスだけ通す（外のサイトへ飛ばす踏み台にしない）。
+// ログインのあとに戻る先。サイト内のパスだけ通す（外のサイトへ飛ばす踏み台にしない）。
 const FALLBACK = "/me";
 
 export function safeNext(next: string | null | undefined): string {

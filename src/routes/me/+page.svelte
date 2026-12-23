@@ -77,7 +77,7 @@ async function unlink(id: string) {
 	</div>
 	<h1 class="mt-3 text-[clamp(1.5rem,3vw,2rem)] leading-tight">{name}</h1>
 	{#if data.actor}<p class="mt-1 text-sm text-muted">@{data.actor.handle}</p>{/if}
-	{#if !data.actor}<p class="mt-4 text-xs text-dim">ハコや団体のページは、このまま下から編集できます。自分の名前で間を開けるときに、<a href="/welcome?next=/me" class="underline underline-offset-2 hover:text-accent-ink">自分のページ</a>を作ります。</p>{/if}
+	{#if !data.actor}<p class="mt-4 text-xs text-dim">ハコや団体のページは、このまま下から編集できます。自分のページは、自分の名前ではじめて間を開けるときに、その画面で作ります。いつもと違うアカウントで入ったときは、ログアウトして、いつものアカウントで入り直してください。下の「ログイン方法」で、このアカウントも同じ ID につなげます。</p>{/if}
 </header>
 
 {#snippet list(title: string, items: typeof data.drafts)}

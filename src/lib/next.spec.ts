@@ -24,6 +24,6 @@ describe("withNext", () => {
 	});
 	it("戻り先が無い・/me のときは付けない", () => {
 		expect(withNext("/login")).toBe("/login");
-		expect(withNext("/welcome", "/me")).toBe("/welcome");
+		expect(withNext("/login", "/me")).toBe("/login");
 	});
 });

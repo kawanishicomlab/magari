@@ -44,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		misskey,
 		manager,
 		loggedIn: !!locals.session,
+		xEnabled: !!env.X_CLIENT_ID,
 		closed: page.closedBySelf,
 		// 運営が非表示にしている（ここからは動かせない）
 		byOperator: !!page.hiddenAt && !page.closedBySelf,

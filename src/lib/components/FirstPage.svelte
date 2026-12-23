@@ -1,6 +1,6 @@
 <script lang="ts">
 // はじめての人が、間を開ける（引き取る）その画面で、自分のページの ID と名前も決める。
-// 別の画面（/welcome）を挟まないため。欄の名前は ensureActor（me.ts）が読む
+// 別の画面を挟まないため。欄の名前は ensureActor（me.ts）が読む
 import Field from "#lib/components/Field.svelte";
 
 let {

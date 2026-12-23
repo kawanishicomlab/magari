@@ -32,7 +32,7 @@ import {
 	listManagedActorIds,
 	makePostedBySpace,
 	removeEventHost,
-	requireActor,
+	requireLogin,
 	setEventStatus,
 	toEventValues,
 	updateEvent,
@@ -61,11 +61,11 @@ const isOperator = (locals: App.Locals) =>
 	!!env.ADMIN_HANDLE && locals.actor?.handle === env.ADMIN_HANDLE;
 
 async function editable(locals: App.Locals, id: string) {
-	const { session, actor } = requireActor(locals, `/e/${id}/edit`);
+	const session = requireLogin(locals, `/e/${id}/edit`);
 	const actorIds = await listManagedActorIds(
 		locals.db,
 		session.user.id,
-		actor,
+		locals.actor,
 		env.ADMIN_HANDLE,
 	);
 	const ev = await getEditableEvent(locals.db, id, session.user.id, actorIds);
@@ -79,11 +79,11 @@ async function canMakeOthers(
 	locals: App.Locals,
 	ev: { postedBySpace: boolean; spaceActorId: string | null },
 ) {
-	const { session, actor } = requireActor(locals);
+	const session = requireLogin(locals);
 	const actorIds = await listManagedActorIds(
 		locals.db,
 		session.user.id,
-		actor,
+		locals.actor,
 		env.ADMIN_HANDLE,
 	);
 	return (

@@ -12,6 +12,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const x = locals.session?.user.xUsername ?? null;
 	return {
 		loggedIn: !!locals.session,
+		xEnabled: !!env.X_CLIENT_ID,
 		x,
 		out: x ? await isOptedOut(locals.db, x) : false,
 	};
