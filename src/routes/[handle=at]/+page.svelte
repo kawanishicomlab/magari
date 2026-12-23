@@ -289,6 +289,8 @@ async function printPoster(i: number) {
 				{s.label}
 			</a>
 		{/each}
+		<!-- SNS のほかのリンク（予約のページ、通販など）も、ここに並べる。前はページのいちばん下に「リンク」の節で置いていて、一覧の下まで送らないと見つからなかった -->
+		{#each social.rest as l (l.url)}<a href={l.url} class="chip" rel="noopener">{l.label} ›</a>{/each}
 		{#if actor.kind === 'space' && !actor.address}<a href={reviewsUrl} class="chip" rel="noopener">Google マップの口コミ ›</a>{/if}
 	</div>
 	<!-- X のフォロー数の行にあたる所。これからの間の数と、予定表の購読 -->
@@ -478,12 +480,3 @@ async function printPoster(i: number) {
 	{/if}
 {/if}
 </div>
-
-{#if social.rest.length}
-	<section class="mb-12">
-		<div class="section-head"><h2 class="section-sub">リンク</h2></div>
-		<div class="pills">
-			{#each social.rest as l (l.url)}<a href={l.url} class="chip" rel="noopener">{l.label} ›</a>{/each}
-		</div>
-	</section>
-{/if}
