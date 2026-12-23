@@ -52,7 +52,7 @@ const place = $derived.by(() => {
 				{#if actor && !own}
 					<!-- 名前と @ はひとまとまりで折り返し、@ だけが次の行に落ちない（入りきらない @ は切る。狭い画面では切れた @ しか残らないので、名前だけにする） -->
 					<span class="meta-dot flex max-w-full min-w-0 items-baseline gap-3">
-						<span class="max-w-full shrink-0 font-bold text-text">{who}</span>
+						<span class="max-w-full shrink-0 font-medium">{who}</span>
 						<span class="truncate text-dim max-sm:hidden">@{actor.handle}</span>
 					</span>
 				{/if}
