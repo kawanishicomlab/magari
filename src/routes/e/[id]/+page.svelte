@@ -7,7 +7,7 @@ import Picture from "#lib/components/Picture.svelte";
 import PostEmbed from "#lib/components/PostEmbed.svelte";
 import { dayKey, eventDays, formatDay, formatWhen } from "#lib/date.ts";
 import { eventClaimX } from "#lib/event-claim.ts";
-import { flyerStyle } from "#lib/flyer.ts";
+import { flyerStyle, flyerTitleChunks } from "#lib/flyer.ts";
 import { eventJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { linkify } from "#lib/linkify.ts";
 import { postEmbed } from "#lib/post-embed.ts";
@@ -358,7 +358,7 @@ async function printFlyer(i: number) {
 			</dialog>
 		{/if}
 		<div class="min-w-0">
-			<h1 class="text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</h1>
+			<h1 class="title-chunks text-[clamp(1.7rem,3.5vw,2.4rem)]">{#each mentionParts(event.title, event.mentions) as part, i (i)}{#if part.href}<a href={part.href} class="text-accent-ink hover:underline" rel="noopener">{part.text}</a>{:else}{#each flyerTitleChunks(part.text) as c, j (j)}{#if j}<wbr />{/if}{c}{/each}{/if}{/each}</h1>
 			<div class="facts mt-5">
 				<div class="fact">
 					<span class="fact-tile fact-cal" aria-hidden="true"><span>{when.month}月</span><span>{when.date}</span></span>

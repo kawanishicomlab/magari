@@ -1,6 +1,7 @@
 <script lang="ts">
 import ActorFace from "#lib/components/ActorFace.svelte";
 import { formatRowTime } from "#lib/date.ts";
+import { flyerTitleChunks } from "#lib/flyer.ts";
 import { ownedBy, primaryActor } from "#lib/group.ts";
 import type { EventSummary } from "#lib/types.ts";
 
@@ -57,7 +58,7 @@ const place = $derived.by(() => {
 				{/if}
 			</span>
 		</span>
-		<span class="mt-0.5 block font-serif text-md font-bold leading-snug group-hover:text-accent-ink">{event.title}</span>
+		<span class="title-chunks mt-0.5 block font-serif text-md font-bold leading-snug group-hover:text-accent-ink">{#each flyerTitleChunks(event.title) as c, i (i)}{#if i}<wbr />{/if}{c}{/each}</span>
 		{#if place}<span class="mt-0.5 block text-sm text-muted">{place}</span>{/if}
 	</span>
 </a>

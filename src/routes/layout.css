@@ -158,6 +158,13 @@ h4 {
 	overflow-wrap: anywhere;
 }
 
+/* 会の名前は、折る所を <wbr> で渡す（flyerTitleChunks）。文節に任せると、1 行に入らない長い語の前で
+   「と / よなかリレーションハウスオープンデー」のように 1 字だけ残る */
+.title-chunks {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
 /* 小見出しはゴシック（明朝は、題と日付にだけ） */
 h3:not(.day-rule, .day-lead),
 h4,
