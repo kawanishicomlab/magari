@@ -212,6 +212,12 @@ const WORDS = [
 		margin-right: 0;
 		padding-right: 0;
 	}
+	/* 狭い画面では、幅いっぱいに 3 等分する（左に寄せると、右が空いて見える） */
+	@media (max-width: 47.99rem) {
+		.stats > div {
+			flex: 1;
+		}
+	}
 	.stats dt {
 		font-size: var(--text-xs);
 		color: var(--color-muted);
