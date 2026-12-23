@@ -94,6 +94,14 @@ const shapes = $derived(
 	}),
 );
 
+// 家具の塗りは、チョークを寝かせて塗った薄い面（べたの上に粉の粒が載る）。カウンターは濃く、長椅子と机は薄く。棚（浮いた台）は塗らない
+const HATCH: Record<string, string> = {
+	counter: "rgb(241 239 233 / 0.34)",
+	sofa: "rgb(241 239 233 / 0.14)",
+	table: "rgb(241 239 233 / 0.1)",
+	shelf: "none",
+};
+
 // 区画に貼るガムテープ。ロゴと同じく、両端を手でちぎったぎざぎざにして、少し傾ける
 function tape(r: Box) {
 	const w = r.w * 0.84;
@@ -122,29 +130,31 @@ function tape(r: Box) {
 
 {#snippet shape(sh: (typeof shapes)[number], on: boolean)}
 	{@const r = sh.room}
+	<g filter="url(#plan-chalk)">
 	<path d={sh.floor} class="floor" class:edge={r.poly} />
 	<path d={sh.wall} class="wall" />
 	{#each r.solids ?? [] as s, n (n)}
 		{#if s.kind === 'seat'}
-			<circle cx={s.pts[0][0]} cy={s.pts[0][1]} r={SEAT_R} class="item" />
+			<circle cx={s.pts[0][0]} cy={s.pts[0][1]} r={SEAT_R} class="item" fill="none" />
 		{:else}
-			<path d={polygon(s.pts)} class="solid {s.kind}" />
+			<path d={polygon(s.pts)} class="solid {s.kind}" fill={HATCH[s.kind]} />
 			{#each s.kind === 'sofa' ? sofaSeats(s) : [] as [cx, cy], m (m)}
-				<circle {cx} {cy} r={SEAT_R * 0.8} class="item" />
+				<circle {cx} {cy} r={SEAT_R * 0.8} class="item" fill="none" />
 			{/each}
 		{/if}
 	{/each}
 	{#each sh.fixtures as f (f.kind)}
-		<path d={f.fill} class="fixture {f.kind}" />
+		<path d={f.fill} class="fixture {f.kind}" fill={HATCH[f.kind]} />
 		<path d={f.line} class="fixture-line" />
 	{/each}
 	{#each r.items ?? [] as i (`${i.x},${i.y}`)}
 		{#if i.kind === 'seat' || i.kind === 'bench'}
-			<circle cx={i.x + 0.5} cy={i.y + 0.5} r="0.2" class="item" />
+			<circle cx={i.x + 0.5} cy={i.y + 0.5} r="0.2" class="item" fill="none" />
 		{:else if i.kind === 'table'}
-			<rect x={i.x + 0.14} y={i.y + 0.14} width="0.72" height="0.72" rx="0.06" class="item table" />
+			<rect x={i.x + 0.14} y={i.y + 0.14} width="0.72" height="0.72" rx="0.06" class="item" fill={HATCH.table} />
 		{/if}
 	{/each}
+	</g>
 	{#if on}
 		{@const t = tape(innerBox(r))}
 		<g transform={t.rotate} filter="url(#plan-shadow)">
@@ -157,7 +167,9 @@ function tape(r: Box) {
 	<text x={at.x + at.w / 2} y={at.y + at.h / 2} font-size={on ? labelSize(r.name, at) : sh.size} class:on>{r.name}</text>
 {/snippet}
 
-<!-- ロゴ（◱）と同じ描き方の見取り図: クリーム色の外枠と、それより細い仕切り。借りる一角にガムテープを貼る -->
+<!-- ロゴ（◱）と同じ形の見取り図: クリーム色の外枠と、それより細い仕切り。借りる一角にガムテープを貼る。
+     線と塗りは、アスファルトにチョークで引いたように見せる（地面の落書きと同じ材料）: 形は定規で引いたまま、粉の粒のかすれだけを載せる。
+     名前の字とテープには掛けない（字は読めるまま、テープは貼った物のまま） -->
 <svg
 	viewBox="{box.x - PAD} {box.y - PAD} {box.w + PAD * 2} {box.h + PAD * 2}"
 	class="plan"
@@ -175,6 +187,12 @@ function tape(r: Box) {
 			<path d="M0 0.06h0.12" stroke="#000" stroke-opacity="0.1" stroke-width="0.02" />
 			<path d="M0.06 0v0.12" stroke="#fff" stroke-opacity="0.12" stroke-width="0.02" />
 		</pattern>
+		<!-- チョークの粉: 線と塗りに、細かい粒のかすれだけを載せる。線は揺らさない（定規で引いた線のまま。揺らすと手作りの感じが出すぎた） -->
+		<filter id="plan-chalk" x="-6%" y="-6%" width="112%" height="112%">
+			<feTurbulence type="fractalNoise" baseFrequency="9" numOctaves="2" seed="7" result="dust" />
+			<feColorMatrix in="dust" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.45" result="grain" />
+			<feComposite in="SourceGraphic" in2="grain" operator="in" />
+		</filter>
 		<filter id="plan-shadow" x="-20%" y="-20%" width="140%" height="150%">
 			<feDropShadow dx="0" dy="0.06" stdDeviation="0.06" flood-color="#000" flood-opacity="0.5" />
 		</filter>
@@ -203,8 +221,10 @@ function tape(r: Box) {
 			{@render shape(sh, on)}
 		{/if}
 	{/each}
-	{#if site}<path d={site.walls} class="wall" />{/if}
-	<path d={outline} class="frame" />
+	<g filter="url(#plan-chalk)">
+		{#if site}<path d={site.walls} class="wall" />{/if}
+		<path d={outline} class="frame" />
+	</g>
 </svg>
 
 <style>
@@ -229,15 +249,6 @@ function tape(r: Box) {
 	.fixture {
 		pointer-events: none;
 	}
-	.fixture.sofa {
-		fill: rgb(241 239 233 / 0.2);
-		/* 升ごとの座面の継ぎ目 */
-		stroke: rgb(241 239 233 / 0.25);
-		stroke-width: 0.025;
-	}
-	.fixture.counter {
-		fill: rgb(241 239 233 / 0.5);
-	}
 	/* 実寸の区画の境目。壁の無い所（ホールとバーのあいだなど）だけ、この点線が見える */
 	.floor.edge {
 		stroke: var(--color-text);
@@ -245,7 +256,7 @@ function tape(r: Box) {
 		stroke-width: 0.03;
 		stroke-dasharray: 0.12 0.12;
 	}
-	/* 実寸の家具。塗りは升目の長椅子・カウンター・机と同じ。棚（浮いた台）は点線だけ */
+	/* 実寸の家具。塗りは升目の長椅子・カウンター・机と同じチョークの薄い面（fill は要素に書く）。棚（浮いた台）は点線だけ */
 	.solid {
 		stroke: var(--color-text);
 		stroke-opacity: 0.7;
@@ -253,17 +264,7 @@ function tape(r: Box) {
 		stroke-linejoin: round;
 		pointer-events: none;
 	}
-	.solid.counter {
-		fill: rgb(241 239 233 / 0.5);
-	}
-	.solid.sofa {
-		fill: rgb(241 239 233 / 0.2);
-	}
-	.solid.table {
-		fill: rgb(241 239 233 / 0.14);
-	}
 	.solid.shelf {
-		fill: none;
 		stroke-opacity: 0.45;
 		stroke-dasharray: 0.12 0.12;
 	}
@@ -284,14 +285,10 @@ function tape(r: Box) {
 	}
 	/* 椅子は丸、机は四角。区画の名前より控えめに */
 	.item {
-		fill: none;
 		stroke: var(--color-text);
 		stroke-opacity: 0.6;
 		stroke-width: 0.045;
 		pointer-events: none;
-	}
-	.item.table {
-		fill: rgb(241 239 233 / 0.14);
 	}
 	text {
 		fill: #f1efe9;

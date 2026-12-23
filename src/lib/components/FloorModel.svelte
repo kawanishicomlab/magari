@@ -59,8 +59,9 @@ onMount(() => {
 		const X = (x: number) => x - site.w / 2;
 		const Z = (y: number) => y - site.h / 2;
 		const scene = new THREE.Scene();
-		scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a2a, 2.2));
-		const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+		// 明かりは、街灯の暖かい色（アスファルトの地に落とす明かりと同じ向き）
+		scene.add(new THREE.HemisphereLight(0xfff7ee, 0x2a2928, 2.2));
+		const sun = new THREE.DirectionalLight(0xfff1e0, 1.6);
 		sun.position.set(-site.w, site.w, site.h);
 		scene.add(sun);
 
@@ -135,13 +136,14 @@ onMount(() => {
 		};
 
 		// 床は区画ごとの薄い板
-		const floor = paint(0x18191b);
+		// 床はアスファルトの色で、下の地面が少し透ける（平面図と同じく、地面に引いた図に見せる）
+		const floor = paint(0x141312, { transparent: true, opacity: 0.72 });
 		for (const r of rooms) if (r.poly) add(prism(r.poly, -6, 0), floor);
 
 		// 外枠の壁は、中を向いた片面の板。手前の壁は裏から見ることになるので透けて、中が見える
 		const outer = lines(site.frame);
 		const shell = outer.flat();
-		const wall = paint(0x2b2c2f);
+		const wall = paint(0x302d29);
 		for (const l of outer)
 			for (let i = 0; i + 1 < l.length; i++) {
 				const [a, b] = [l[i], l[i + 1]];
@@ -153,10 +155,10 @@ onMount(() => {
 				add(panel(a, b, !inPoly(mid, shell)), wall);
 			}
 		// 中の仕切りは、向こうが透ける薄い板（背の高い仕切りが、奥の区画を隠さないように）
-		const screen = paint(0x6a6b6e, {
+		const screen = paint(0xf1efe9, {
 			side: THREE.DoubleSide,
 			transparent: true,
-			opacity: 0.28,
+			opacity: 0.12,
 			depthWrite: false,
 		});
 		for (const l of lines(site.walls))
@@ -165,11 +167,12 @@ onMount(() => {
 
 		// 家具
 		const mats: Record<Solid["kind"], import("three").Material> = {
-			counter: paint(0x8a8985),
-			shelf: paint(0x8a8985, { transparent: true, opacity: 0.35 }),
-			table: paint(0x4a4a49),
-			sofa: paint(0x3a3a3b),
-			seat: paint(0x2c2c2e),
+			// 平面図のチョークの面と同じ濃さの順（カウンターが明るく、長椅子と机は沈む）。色は灰ではなく、チョークのクリームを暗くした色
+			counter: paint(0x6f6c66),
+			shelf: paint(0x6f6c66, { transparent: true, opacity: 0.35 }),
+			table: paint(0x3d3b37),
+			sofa: paint(0x34322f),
+			seat: paint(0x2b2927),
 		};
 		for (const s of rooms.flatMap((r) => r.solids ?? [])) {
 			const [bottom, top] = s.z ?? [0, HEIGHT[s.kind]];
