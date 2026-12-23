@@ -123,7 +123,7 @@ const words = (name: string) =>
 		{/if}
 	{:else}
 		<!-- 店の前の路上に出す立て看板（木枠の黒板を開いて立てる A 型の看板）を並べる。木の枠の中に黒板、下に脚が 2 本、足もとに影。
-		     黒板には上から、チョークで書いたエリア、貼った写真（あれば）、名前と一言、線の下に「これからの間の数」と「非公式」の札。
+		     黒板には上から、マグネットの札のエリア、貼った写真（あれば）、名前と一言、線の下に「これからの間の数」と「非公式」の札。
 		     狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。同じ段の看板は高さを揃え、下端の行を底に寄せる（店名の行数で段が揺れない） -->
 		<div class="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
 			{#each spaces as s (s.handle)}
@@ -227,17 +227,45 @@ const words = (name: string) =>
 			padding: 0.75rem;
 		}
 	}
-	/* エリアは、黄色いチョークで上に書く */
+	/* エリアは、黒板に付けたマグネットの札: ヘアライン仕上げの金属の小さな板に、刻んだ黒い字。
+	   樹脂のつやは使わない。横の細い筋（ヘアライン）、斜めに走る鈍い照り返し、面取りした縁、黒板に落ちる影で、薄い金属の板に見せる。
+	   字が載る小さな物なので傾けない */
 	.sign-area {
-		padding-bottom: 0.5rem;
-		color: #ecd98a;
+		align-self: center;
+		margin-bottom: 0.6rem;
+		padding: 0.34rem 0.6rem;
+		border-radius: 2px;
+		background-color: #b9bcbd;
+		background-image:
+			linear-gradient(
+				105deg,
+				transparent 30%,
+				rgb(255 255 255 / 0.5) 46%,
+				transparent 60%
+			),
+			repeating-linear-gradient(
+				0deg,
+				rgb(255 255 255 / 0.1) 0 1px,
+				rgb(0 0 0 / 0.07) 1px 2px
+			),
+			linear-gradient(#cfd2d3, #8e9294);
+		color: #17181a;
 		font-size: var(--text-meta);
-		font-weight: 700;
+		font-weight: 800;
 		line-height: 1;
-		letter-spacing: 0.3em;
-		text-align: center;
+		letter-spacing: 0.24em;
 		/* 字間のぶん右へずれるのを戻す */
-		text-indent: 0.3em;
+		text-indent: 0.24em;
+		/* 刻んだ字: 下の縁に明かりが当たる */
+		text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.75),
+			inset 0 -1px 0 rgb(0 0 0 / 0.4),
+			inset 1px 0 0 rgb(255 255 255 / 0.25),
+			inset -1px 0 0 rgb(0 0 0 / 0.2),
+			0 1px 0 #4a4d4f,
+			0 2px 2px rgb(0 0 0 / 0.6),
+			0 5px 7px rgb(0 0 0 / 0.5);
 	}
 	/* 黒板に貼ったプリント: 白い縁と、紙の厚みの影 */
 	/* img は Picture の中にあるので :global で当てる */
