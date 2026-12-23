@@ -20,12 +20,15 @@ let {
 	rooms,
 	highlight = null,
 	onpick,
+	maxHeight = 28,
 }: {
 	rooms: Room[];
 	// ガムテープを貼って見せる区画（会が開かれる所）
 	highlight?: string | null;
 	// 渡すと、区画を押して選べる（もう一度押すと外す）
 	onpick?: (name: string | null) => void;
+	// 図の高さの上限（rem）。幅いっぱいに広げると、縦に長い店（間口が狭く奥に深い）は画面何枚ぶんにもなる
+	maxHeight?: number;
 } = $props();
 
 const box = $derived(planBox(rooms));
@@ -158,7 +161,7 @@ function tape(r: Box) {
 <svg
 	viewBox="{box.x - PAD} {box.y - PAD} {box.w + PAD * 2} {box.h + PAD * 2}"
 	class="plan"
-	style="max-width: {(box.w + PAD * 2) * 3.2}rem"
+	style="max-width: {Math.min((box.w + PAD * 2) * 3.2, ((box.w + PAD * 2) / (box.h + PAD * 2)) * maxHeight)}rem"
 	role={onpick ? 'group' : 'img'}
 	aria-label="間取り: {rooms.map((r) => r.name).join('、')}{seats ? `。${seats} 席` : ''}"
 >
