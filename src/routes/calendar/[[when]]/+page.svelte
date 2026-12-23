@@ -7,6 +7,7 @@ import {
 	shiftMonth,
 	weekLabel,
 } from "#lib/calendar.ts";
+import DateJump from "#lib/components/DateJump.svelte";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import EventViews from "#lib/components/EventViews.svelte";
@@ -84,7 +85,7 @@ const weekHref = $derived(
 		<a href={tagHref(`/calendar/${prev}`, data.group)} class="btn btn-sm" aria-label="前の{span}">‹</a>
 		<a href={tagHref(data.week ? '/calendar' : '/calendar/month', data.group)} class="btn btn-sm">今日</a>
 		<a href={tagHref(`/calendar/${next}`, data.group)} class="btn btn-sm" aria-label="次の{span}">›</a>
-		<input type="date" value={picked} onchange={(e) => jump(e.currentTarget.value)} class="input w-auto" aria-label="日付を選んで移動" />
+		<DateJump value={picked} onpick={jump} />
 	</nav>
 </EventViews>
 <MonthGrid year={data.year} month={data.month} grid={data.grid} week={!!data.week} {events} {anchorDays} />

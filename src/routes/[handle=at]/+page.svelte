@@ -14,6 +14,7 @@ import {
 	weekRange,
 } from "#lib/calendar.ts";
 import Blocks from "#lib/components/Blocks.svelte";
+import DateJump from "#lib/components/DateJump.svelte";
 import DayList from "#lib/components/DayList.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
@@ -440,7 +441,7 @@ async function printPoster(i: number) {
 				<button type="button" class="btn btn-sm" aria-label="前の{span.week ? '週' : '月'}" onclick={() => move(step(-1))}>‹</button>
 				<button type="button" class="btn btn-sm" onclick={() => move(span.week ? weekSpan(today) : null)}>今日</button>
 				<button type="button" class="btn btn-sm" aria-label="次の{span.week ? '週' : '月'}" onclick={() => move(step(1))}>›</button>
-				<input type="date" value={span.week ? span.week[0] : `${monthKey(span.year, span.month)}-01`} onchange={(e) => e.currentTarget.value && move(jump(e.currentTarget.value))} class="input w-auto" aria-label="日付を選んで移動" />
+				<DateJump value={span.week ? span.week[0] : `${monthKey(span.year, span.month)}-01`} onpick={(d) => d && move(jump(d))} />
 			</nav>
 		</div>
 		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled {vacant} vacantHref={actor.xHandle ? `https://x.com/${actor.xHandle}` : `/new?space=${actor.handle}`} />
