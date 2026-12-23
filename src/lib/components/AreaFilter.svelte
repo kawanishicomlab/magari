@@ -1,15 +1,21 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { PRIMARY_AREAS } from "#lib/area.ts";
 
 // items は会でもハコでも、エリアを持つものなら何でも。value は選んだエリアの配列。空なら絞らない
+// lead・children: 同じ行の頭と後ろに並べる物（探すボタン、タグ）。絞り込みを 1 行にまとめて、一覧を上へ寄せる
 let {
 	items,
 	value = $bindable([]),
 	center = false,
+	lead,
+	children,
 }: {
 	items: { area: string | null }[];
 	value: string[];
 	center?: boolean;
+	lead?: Snippet;
+	children?: Snippet;
 } = $props();
 
 // 件数のあるエリアだけ。主要都市を先に、残りは件数順。
@@ -53,19 +59,25 @@ function clear() {
 }
 </script>
 
-{#if areas.length > 1}
-	<div class="pills {center ? 'pills-center' : ''}" role="group" aria-label="エリアで絞る">
-		<button type="button" class="chip {value.length === 0 ? 'chip-tape' : 'chip-plain'}" aria-pressed={value.length === 0} onclick={clear}>すべて</button>
-		{#each visible as a (a.area)}
-			{@const on = value.includes(a.area)}
-			<button type="button" class="chip {on ? 'chip-tape' : 'chip-plain'}" aria-pressed={on} onclick={() => toggle(a.area)}>
-				{a.area} <span class="ml-1 opacity-70">{a.count}</span>
-			</button>
-		{/each}
-		{#if hiddenCount > 0 || expanded}
-			<button type="button" class="chip chip-plain" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
-				{expanded ? '閉じる' : `ほか ${hiddenCount} エリア ›`}
-			</button>
+{#if areas.length > 1 || lead || children}
+	<div class="pills {center ? 'pills-center' : ''}">
+		{@render lead?.()}
+		{#if areas.length > 1}
+			<div class="contents" role="group" aria-label="エリアで絞る">
+				<button type="button" class="chip {value.length === 0 ? 'chip-tape' : 'chip-plain'}" aria-pressed={value.length === 0} onclick={clear}>すべて</button>
+				{#each visible as a (a.area)}
+					{@const on = value.includes(a.area)}
+					<button type="button" class="chip {on ? 'chip-tape' : 'chip-plain'}" aria-pressed={on} onclick={() => toggle(a.area)}>
+						{a.area} <span class="ml-1 opacity-70">{a.count}</span>
+					</button>
+				{/each}
+				{#if hiddenCount > 0 || expanded}
+					<button type="button" class="chip chip-plain" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+						{expanded ? '閉じる' : `ほか ${hiddenCount} エリア ›`}
+					</button>
+				{/if}
+			</div>
 		{/if}
+		{@render children?.()}
 	</div>
 {/if}

@@ -7,12 +7,11 @@ import {
 	spaceSort,
 } from "#lib/area-filter.svelte.ts";
 import Empty from "#lib/components/Empty.svelte";
+import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Picture from "#lib/components/Picture.svelte";
-import { faceSrc } from "#lib/media.ts";
+import { planRooms, planSeats } from "#lib/floor-plan.ts";
 import { spaceText } from "#lib/search.ts";
-import { spaceGroups } from "#lib/space-groups.ts";
-import { SPACE_SORTS, sortSpaces } from "#lib/space-sort.ts";
-import { tagHref } from "#lib/tags.ts";
+import { sortSpaces } from "#lib/space-sort.ts";
 import { lead } from "#lib/text.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
@@ -20,7 +19,7 @@ import type { PageProps } from "./$types";
 let { data }: PageProps = $props();
 const area = $derived(areaFilter.value);
 const sort = $derived(spaceSort.value);
-// タグ（団体）。選んだタグは URL の ?group= に持つ
+// タグ（団体）。選んだタグは URL の ?group= に持つ（チップは、エリアと同じ行に +layout.svelte が出す）
 const group = $derived(page.url.searchParams.get("group"));
 const spaces = $derived(
 	sortSpaces(
@@ -30,13 +29,27 @@ const spaces = $derived(
 		sort,
 	),
 );
-// 界隈の帯。選んだエリアにハコのある団体だけ（探す欄の語では絞らない）
-// 選んでいるタグは、エリアにハコが無くても残す（押して外せるように）
-const groups = $derived(
-	spaceGroups(data.spaces, [
-		...inArea(data.spaces),
-		...data.spaces.filter((s) => group && s.group?.handle === group),
-	]),
+// 見せ方。指定が無ければ看板
+const TABS = [
+	{ id: "board", label: "看板" },
+	{ id: "plan", label: "間取り" },
+] as const;
+const tab = $derived(
+	page.url.searchParams.get("tab") === "plan" ? "plan" : "board",
+);
+// タグ（?group=）は持ち越す
+function tabHref(id: (typeof TABS)[number]["id"]) {
+	const q = new URLSearchParams(page.url.search);
+	if (id === "board") q.delete("tab");
+	else q.set("tab", id);
+	return q.size ? `?${q}` : page.url.pathname;
+}
+// 間取りを載せているハコ（読めない記法は、無いものとして扱う）
+const planned = $derived(
+	spaces
+		.map((s) => ({ ...s, rooms: planRooms(s.floorPlan) }))
+		.filter((s) => s.rooms.length)
+		.map((s) => ({ ...s, seats: planSeats(s.rooms) })),
 );
 // 店名は語の切れ目でだけ折り返す（「エデン本/店」のように語の途中で切れない）
 const segmenter = new Intl.Segmenter("ja", { granularity: "word" });
@@ -50,37 +63,45 @@ const words = (name: string) =>
 	{#if group}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
-<!-- イベントの「見せ方」と同じ段に、並べ替えを置く。絞り込み（エリア・タグのチップ）と違ってひとつを選ぶものなので、切り替えの形（.views）にする -->
-<div class="views mt-4 mb-6" role="group" aria-label="並べ替え">
-	{#each SPACE_SORTS as o (o.key)}
-		<button type="button" aria-pressed={sort === o.key} onclick={() => (spaceSort.value = o.key)}>{o.label}</button>
+<!-- 一覧の上は、イベントと同じ並び: 絞り込みの行（+layout.svelte。虫めがね・並べ替え・エリア・タグ）、その下に見せ方のタブ、タブの下の行の右に添えるリンク。
+     見せ方は「看板」と「間取り」。いまの見せ方は URL の ?tab= に持つ（ハコのページのタブと同じ）。見出しは出さない（ナビの「ハコ」が兼ねる。読み上げには残す） -->
+<nav class="tabs mt-5 mb-6" aria-label="見せ方">
+	{#each TABS as t (t.id)}
+		<a href={tabHref(t.id)} aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
 	{/each}
-</div>
-{#if groups.length}
-	<!-- タグ: ハコを束ねている団体（界隈・系列）。札の升目には混ぜず、1 行の帯に並べる。押すと絞り、もう一度押すと外れる -->
-	<nav class="pills mb-6" aria-label="タグで絞る">
-		{#each groups as g (g.handle)}
-			{@const on = g.handle === group}
-			<a href={tagHref('/spaces', g.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-reset="false">
-				{#if g.avatarUrl}<Picture src={faceSrc(g.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
-				{g.name}<span class="tabular-nums opacity-70">{g.count} 軒</span>
-			</a>
-		{/each}
-	</nav>
-{/if}
+</nav>
 <section>
-	<div class="section-head">
+	{#if group}
 		<!-- タグで絞っているあいだは、その団体を見出しにして、右から団体のページへ -->
-		{#if group}
-			<h1 class="section-title">{data.spaces.find((s) => s.group?.handle === group)?.group?.name ?? `@${group}`} のハコ</h1>
+		<div class="section-head">
+			<h1 class="section-sub">{data.spaces.find((s) => s.group?.handle === group)?.group?.name ?? `@${group}`} のハコ</h1>
 			<a href="/@{group}" class="more text-sm">ページを見る ›</a>
-		{:else}
-			<h1 class="section-title">ハコ</h1>
-			<a href="/spaces/new" class="more text-sm">自分のハコを載せる ›</a>
-		{/if}
-	</div>
+		</div>
+	{:else}
+		<h1 class="sr-only">ハコ</h1>
+		<p class="mb-6 text-right text-sm"><a href="/spaces/new" class="more">自分のハコを載せる ›</a></p>
+	{/if}
 	{#if spaces.length === 0}
 		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} hint={group && area.length ? 'このタグのハコは、選んだエリアにはありません。エリアを変えるか、上のタグをもう一度押して外してください。' : undefined} />
+	{:else if tab === 'plan'}
+		<!-- 間取り: 見取り図を載せているハコだけ。中の広さと席の並びで見比べる -->
+		{#if planned.length === 0}
+			<Empty title="間取りを載せているハコは、まだありません。" hint={area.length || group ? 'エリアやタグを変えてみてください。' : undefined} />
+		{:else}
+			<div class="grid gap-6 sm:grid-cols-2">
+				{#each planned as s (s.handle)}
+					<a href="/@{s.handle}?tab=plan" class="panel group block p-4 transition-colors hover:border-line-strong">
+						<span class="flex items-baseline gap-3">
+							<span class="min-w-0 truncate text-md font-bold group-hover:text-accent-ink">{s.name}</span>
+							{#if s.area}<span class="text-sm text-muted">{s.area}</span>{/if}
+							{#if s.seats}<span class="ml-auto text-sm whitespace-nowrap text-muted tabular-nums">{s.seats} 席</span>{/if}
+						</span>
+						<span class="mt-4 block"><FloorPlan rooms={s.rooms} /></span>
+					</a>
+				{/each}
+			</div>
+			{#if planned.length < spaces.length}<p class="mt-6 text-sm text-muted">間取りを載せているのは、{spaces.length} 軒のうち {planned.length} 軒です。</p>{/if}
+		{/if}
 	{:else}
 		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。同じ段の看板は高さを揃え、下端の行を底に寄せる（店名の行数で段が揺れない） -->
 		<div class="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">

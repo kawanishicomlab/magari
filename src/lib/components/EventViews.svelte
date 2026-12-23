@@ -1,7 +1,5 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import Picture from "#lib/components/Picture.svelte";
-import { faceSrc } from "#lib/media.ts";
 import { type Tag, tagHref } from "#lib/tags.ts";
 import { page } from "$app/state";
 
@@ -15,7 +13,7 @@ const views = [
 	{ href: "/wall", label: "フライヤー" },
 	{ href: "/calendar", label: "カレンダー" },
 ];
-// タグ（団体）。選んだタグは URL の ?group= に持ち、見せ方を替えても引き継ぐ
+// タグ（団体）。選んだタグは URL の ?group= に持ち、見せ方を替えても引き継ぐ（タグのチップは、エリアと同じ行に +layout.svelte が出す）
 const tags = $derived((page.data.tags ?? []) as Tag[]);
 const group = $derived((page.data.group ?? null) as string | null);
 const current = $derived(tags.find((t) => t.handle === group));
@@ -23,18 +21,6 @@ const current = $derived(tags.find((t) => t.handle === group));
 
 <!-- タグで絞った一覧は、絞らない一覧と中身が重なるので検索に載せない -->
 <svelte:head>{#if group}<meta name="robots" content="noindex" />{/if}</svelte:head>
-{#if tags.length || group}
-	<!-- タグ: 団体（界隈）で絞る。押すと絞り、もう一度押すと外れる -->
-	<nav class="pills mt-4" aria-label="タグで絞る">
-		{#each tags as t (t.handle)}
-			{@const on = t.handle === group}
-			<a href={tagHref(page.url.pathname, t.handle, group)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-reset="false">
-				{#if t.avatarUrl}<Picture src={faceSrc(t.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
-				{t.name}<span class="tabular-nums opacity-70">{t.upcoming}</span>
-			</a>
-		{/each}
-	</nav>
-{/if}
 <!-- 絞り込み（エリアのチップ）とは別の物なので、形を変える。X や Misskey のタブと同じく、幅いっぱいに等分して、いまいる所の下に線を一本（.tabs）。
      その見せ方だけのボタンは、タブの下の行の右に置く（何も無ければ行ごと消す） -->
 <nav class="tabs mt-5 mb-6" aria-label="見せ方">

@@ -184,6 +184,8 @@ export type SpaceSummary = {
 	createdAt: string;
 	// 入っている界隈（団体のページ）。一覧の上の帯に使う
 	group: { handle: string; name: string; avatarUrl: string | null } | null;
+	// 間取り（floor-plan.ts の記法のまま。一覧の「間取り」で描く）。無ければ null
+	floorPlan: string | null;
 };
 
 // R2 に置いた画像の公開 URL

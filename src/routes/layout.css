@@ -2,7 +2,7 @@
 
 /* 生の値はここにだけ書く（liblib の tokens.css と同じ方針） */
 @theme {
-	/* 本文と UI はゴシック、見出しと名前は明朝。Web フォントは使わない。
+	/* 画面の字はゴシック 1 書体（見出しも会の名前も）。明朝は、刷った物と書いた物（ビラ、段ボールの看板）にだけ使う。Web フォントは使わない。
 	   ゴシック: Hiragino Sans を先に（Kaku Gothic ProN は W3 と W6 しか無く、テープのボタンの 800 が出ない）。
 	   明朝: 見出しはどれも太字なので、太字の字形を持つ書体を先に（BIZ UDP 明朝は 1 ウェイトだけで、太字が機械的に太らせた字になる） */
 	--font-sans:
@@ -163,7 +163,6 @@ h1,
 h2,
 h3,
 h4 {
-	font-family: var(--font-serif);
 	font-weight: 700;
 	line-height: 1.35;
 	letter-spacing: 0.01em;
@@ -181,15 +180,8 @@ h4 {
 	overflow-wrap: anywhere;
 }
 
-/* 小見出しはゴシック（明朝は、題と日付にだけ） */
-h3:not(.day-rule, .day-lead),
-h4,
-.section-sub {
-	font-family: var(--font-sans);
-}
 /* 顔になる大見出し（トップのヒーロー、エラー）は、テープの字と同じマジックの太いゴシック */
 .headline {
-	font-family: var(--font-sans);
 	font-weight: 800;
 }
 
@@ -355,7 +347,6 @@ h4,
 		position: relative;
 	}
 	.day-rule {
-		font-family: var(--font-serif);
 		font-size: var(--text-md);
 		font-weight: 700;
 		letter-spacing: 0.04em;
@@ -502,7 +493,6 @@ h4,
 	}
 	.day-lead {
 		padding-left: 1rem;
-		font-family: var(--font-serif);
 		font-size: 0.95rem;
 		font-weight: 700;
 		line-height: 1.4;
@@ -529,10 +519,32 @@ h4,
 		background: color-mix(in srgb, var(--color-text) 5%, transparent);
 	}
 
-	/* 会の一覧（DayList）は、X や Misskey のタイムラインと同じく、1 件ずつのカードにせず、
-	   日ごとの 1 枚に流す。行は 2 列に分けず、つぶやきの形（上に時刻と名前、下に題） */
+	/* 会の一覧（DayList）は、1 件を 1 枚にして、あいだを空けて並べる（Luma の型。2026-12-23 までは、日ごとの 1 枚に罫線で流していた）。
+	   行は 2 列に分けず、つぶやきの形（上に時刻と名前、下に題）。
+	   何十枚も並ぶので、1 枚ずつにはぼかしをかけない（地を濃くして、ぼかした面と同じ濃さに見せる） */
+	.rule-list.times {
+		display: grid;
+		gap: 0.75rem;
+		overflow: visible;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		backdrop-filter: none;
+	}
 	.rule-list.times > .row {
 		display: block;
+		padding: 1rem 1.1rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+	}
+	.rule-list.times > .row:last-child {
+		border-bottom: 1px solid var(--color-line);
+	}
+	@media (hover: hover) {
+		.rule-list.times > a.row:hover {
+			border-color: var(--color-line-strong);
+		}
 	}
 	/* カレンダーやまとめの行から飛んできた日は、区切りの字をテープの色にして着いた先を示す */
 	:target > .day-lead,
@@ -828,7 +840,7 @@ h4,
 		font-size: 0.95rem;
 		font-weight: 700;
 	}
-	.tabs > a {
+	.tabs > :is(a, button) {
 		position: relative;
 		flex: 1;
 		padding: 0.5rem 0;
@@ -839,14 +851,14 @@ h4,
 			color 0.15s,
 			background-color 0.15s;
 	}
-	.tabs > a:hover {
+	.tabs > :is(a, button):hover {
 		color: var(--color-text);
 		background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
 	}
-	.tabs > a[aria-current] {
+	.tabs > :is([aria-current], [aria-pressed="true"]) {
 		color: var(--color-text);
 	}
-	.tabs > a[aria-current]::after {
+	.tabs > :is([aria-current], [aria-pressed="true"])::after {
 		content: "";
 		position: absolute;
 		bottom: -1px;
@@ -1115,7 +1127,6 @@ h4,
 		backdrop-filter: blur(15px);
 	}
 	.empty-title {
-		font-family: var(--font-serif);
 		font-weight: 700;
 		font-size: var(--text-md);
 	}
@@ -1330,7 +1341,6 @@ h4,
 	}
 	.fact-cal > :last-child {
 		align-self: center;
-		font-family: var(--font-serif);
 		font-size: 1.2rem;
 		font-weight: 700;
 		line-height: 1;
@@ -1338,7 +1348,6 @@ h4,
 	}
 	.fact-main {
 		display: block;
-		font-family: var(--font-serif);
 		font-size: var(--text-md);
 		font-weight: 700;
 		line-height: 1.4;
@@ -1405,6 +1414,20 @@ h4,
 		background-repeat: no-repeat;
 		background-position: right 0.75rem center;
 		background-size: 0.9rem;
+	}
+	/* チップの形の選ぶ欄（ハコの並べ替え）。右に下向きの線 */
+	select.sort-chip {
+		appearance: none;
+		padding-right: 1.5rem;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a49c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 0.45rem center;
+		background-size: 0.75rem;
+		font-family: inherit;
+	}
+	select.sort-chip option {
+		background: var(--color-surface);
+		color: var(--color-text);
 	}
 	/* 探す欄は、左に虫めがね */
 	input[type="search"].input {

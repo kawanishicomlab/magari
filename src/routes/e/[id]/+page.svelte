@@ -280,7 +280,7 @@ async function printFlyer(i: number) {
 <article class="mt-4">
 	{#if opened}
 		<div class="panel mt-4 p-5">
-			<p class="font-serif text-lg font-bold">{r.share ? '開けました。あとは貼るだけ。' : '開けました。URL を渡した人だけが見られます。'}</p>
+			<p class="text-lg font-bold">{r.share ? '開けました。あとは貼るだけ。' : '開けました。URL を渡した人だけが見られます。'}</p>
 			<div class="mt-3 flex flex-wrap gap-3">
 				{#if r.share}
 					<a href={shareUrl} class="btn btn-primary" rel="noopener" onclick={warmCard} aria-label="X に貼る"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>に貼る</a>
@@ -390,7 +390,7 @@ async function printFlyer(i: number) {
 				{#if event.hosts.length}
 					<!-- 主語は人。主催は顔と一緒に並べる -->
 					<dt class="pt-[1.35rem]">主催</dt>
-					<dd class="flex flex-wrap gap-x-5 gap-y-2">{#each event.hosts as h (h.handle)}<a href="/@{h.handle}" class="relative flex min-h-9 items-center pl-11 font-serif font-bold transition-colors hover:text-accent-ink"><ActorFace actor={h} />{h.name}</a>{/each}</dd>
+					<dd class="flex flex-wrap gap-x-5 gap-y-2">{#each event.hosts as h (h.handle)}<a href="/@{h.handle}" class="relative flex min-h-9 items-center pl-11 font-bold transition-colors hover:text-accent-ink"><ActorFace actor={h} />{h.name}</a>{/each}</dd>
 				{/if}
 				{#if event.series}
 					{@const s = event.series}

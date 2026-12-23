@@ -62,7 +62,7 @@ async function unlink(id: string) {
 			{#if face}
 				<img src={face} alt="" class="h-20 w-20 rounded-full object-cover sm:h-28 sm:w-28" />
 			{:else}
-				<span class="grid h-20 w-20 place-items-center rounded-full bg-surface font-serif text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...name][0] ?? ''}</span>
+				<span class="grid h-20 w-20 place-items-center rounded-full bg-surface text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...name][0] ?? ''}</span>
 			{/if}
 		</div>
 		<div class="mt-3 flex flex-wrap justify-end gap-2">
@@ -89,7 +89,7 @@ async function unlink(id: string) {
 					<div class="row">
 						<span class="block text-sm tabular-nums leading-snug text-muted">{formatWhen(e)}</span>
 						<span class="block min-w-0">
-							<a href="/e/{e.id}/edit" class="mt-0.5 block font-serif text-md font-bold leading-snug hover:text-accent-ink">{e.title}</a>
+							<a href="/e/{e.id}/edit" class="mt-0.5 block text-md font-bold leading-snug hover:text-accent-ink">{e.title}</a>
 							<span class="mt-1 flex flex-wrap gap-2 text-xs text-muted">
 								<!-- 下書きは見出しで分かり、公開は既定なので、札は中止だけ -->
 								{#if e.status === 'cancelled'}<span class="chip chip-plain">中止</span>{/if}

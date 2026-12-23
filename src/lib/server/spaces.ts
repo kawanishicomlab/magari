@@ -78,6 +78,7 @@ export async function listSpaces(
 			upcoming: upcoming.n,
 			nextAt: upcoming.nextAt,
 			createdAt: actors.createdAt,
+			floorPlan: actors.floorPlan,
 			group: {
 				handle: groups.handle,
 				name: groups.name,
@@ -112,6 +113,7 @@ export async function listSpaces(
 						upcoming: upcoming ?? 0,
 						nextAt: nextAt?.toISOString() ?? null,
 						createdAt: createdAt.toISOString(),
+						floorPlan: r.floorPlan || null,
 					},
 					showSamples,
 				),

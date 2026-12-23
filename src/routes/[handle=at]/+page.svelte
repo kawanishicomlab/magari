@@ -252,7 +252,7 @@ async function printPoster(i: number) {
 			{#if actor.avatarUrl}
 				<Picture src={actor.avatarUrl} alt="" sizes="7rem" class="h-20 w-20 rounded-full object-cover sm:h-28 sm:w-28" />
 			{:else}
-				<span class="grid h-20 w-20 place-items-center rounded-full bg-surface font-serif text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...actor.name][0]}</span>
+				<span class="grid h-20 w-20 place-items-center rounded-full bg-surface text-4xl text-accent-ink sm:h-28 sm:w-28" aria-hidden="true">{[...actor.name][0]}</span>
 			{/if}
 		</div>
 		{#if canEdit || canEditAsOperator}
@@ -270,7 +270,7 @@ async function printPoster(i: number) {
 	<p class="mt-1 text-sm text-muted">
 		@{actor.handle} · {KIND_LABEL[actor.kind]}{#if unofficial}<span class="badge-unofficial ml-2 align-middle">非公式</span>{/if}
 	</p>
-	{#if actor.catch}<p class="mt-3 font-serif text-lg text-accent-ink">{actor.catch}</p>{/if}
+	{#if actor.catch}<p class="mt-3 text-lg text-accent-ink">{actor.catch}</p>{/if}
 	<!-- 紹介（Bio）は 1 つだけ。短いひとことも、長い案内（## 見出し、- 箇条書き）も、名前の下のここに出す -->
 	{#if actor.summary}<div class="mt-3 max-w-[40em]"><Blocks text={actor.summary} /></div>{/if}
 	{#if unofficial}

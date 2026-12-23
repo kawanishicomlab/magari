@@ -2,10 +2,12 @@
 import { onMount, tick } from "svelte";
 import {
 	areaFilter,
+	inArea,
 	inQuery,
 	readWish,
 	restoreFilters,
 	saveFilters,
+	spaceSort,
 	wishFilter,
 	wishResult,
 	wishStale,
@@ -14,9 +16,14 @@ import favicon from "#lib/assets/favicon.svg";
 import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
+import Picture from "#lib/components/Picture.svelte";
+import { faceSrc } from "#lib/media.ts";
 import { eventText } from "#lib/search.ts";
 import { MISSKEY_ICON } from "#lib/sns.ts";
-import type { EventSummary } from "#lib/types.ts";
+import { spaceGroups } from "#lib/space-groups.ts";
+import { SPACE_SORTS, type SpaceSort } from "#lib/space-sort.ts";
+import { type Tag, tagHref } from "#lib/tags.ts";
+import type { EventSummary, SpaceSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
 import { afterNavigate, onNavigate } from "$app/navigation";
@@ -156,6 +163,43 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 			? page.data.spaces
 			: undefined,
 );
+// タグ（団体）で絞るチップ。会の各ページとハコの一覧で、エリアと同じ行の後ろに並べる。選んだタグは URL の ?group= に持つ。
+// ハコの一覧では、選んだエリアにハコのある団体だけ（探す欄の語では絞らない）。選んでいるタグは、エリアにハコが無くても残す（押して外せるように）
+const group = $derived(page.url.searchParams.get("group"));
+const tags = $derived.by(() => {
+	if (page.url.pathname !== "/spaces")
+		return ((page.data.tags ?? []) as Tag[]).map((t) => ({
+			...t,
+			count: String(t.upcoming),
+		}));
+	const all = (page.data.spaces ?? []) as SpaceSummary[];
+	return spaceGroups(all, [
+		...inArea(all),
+		...all.filter((s) => group && s.group?.handle === group),
+	]).map((g) => ({ ...g, count: `${g.count} 軒` }));
+});
+// タグを押した行き先。ハコの一覧では、いまの見せ方（?tab=）を持ち越す
+function chipHref(handle: string) {
+	const href = tagHref(page.url.pathname, handle, group);
+	const tab =
+		page.url.pathname === "/spaces" && page.url.searchParams.get("tab");
+	return tab
+		? `${href}${href.includes("?") ? "&" : "?"}tab=${encodeURIComponent(tab)}`
+		: href;
+}
+// 探す欄は、虫めがねを押すまで畳んでおく（一覧を上へ寄せる）。語句が入っているあいだは開いたまま
+let searching = $state(false);
+let searchInput = $state<HTMLInputElement>();
+const searchOpen = $derived(searching || areaFilter.query.trim() !== "");
+async function toggleSearch() {
+	searching = !searchOpen;
+	if (!searching) {
+		areaFilter.query = "";
+		return;
+	}
+	await tick();
+	searchInput?.focus();
+}
 // 言葉で絞れるのは会だけ（ハコの一覧には出さない）
 const wishable = $derived(page.url.pathname !== "/spaces");
 const wish = $derived(wishResult());
@@ -224,7 +268,7 @@ const wordless = $derived(
 						<img src={viewer.me.avatarUrl} alt="" class="h-7 w-7 rounded-full object-cover" />
 					{:else}
 						<!-- 顔が無ければ、ページ（/@handle）と同じく名前の 1 文字目 -->
-						<span class="grid h-7 w-7 place-items-center rounded-full bg-accent-soft font-serif text-sm leading-none text-accent-ink" aria-hidden="true">{[...(viewer.me?.name ?? '')][0] ?? ''}</span>
+						<span class="grid h-7 w-7 place-items-center rounded-full bg-accent-soft text-sm leading-none text-accent-ink" aria-hidden="true">{[...(viewer.me?.name ?? '')][0] ?? ''}</span>
 					{/if}
 				</a>
 			{/if}
@@ -239,11 +283,12 @@ const wordless = $derived(
 		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}
 	{#if filterItems}
-		<!-- 探す欄は 1 つ。横いっぱいの 1 行を使い、エリアはその下。見た目はほかの入力欄とボタンに揃える。
+		<!-- 探す欄は 1 つ。ふだんは畳んでおき、下の行の虫めがねで開く（横いっぱいの 1 行）。見た目はほかの入力欄とボタンに揃える。
 			打っている間は語句で絞り、会の一覧では、送る（Enter か右のボタン）と言葉として読んで絞る（wishFilter） -->
-		<form class="mt-4" onsubmit={(e) => { e.preventDefault(); if (wishable) readWish(); }}>
+		{#if searchOpen}
+		<form id="search" class="mt-4" onsubmit={(e) => { e.preventDefault(); if (wishable) readWish(); }}>
 			<div class="flex items-center gap-2">
-				<input type="search" class="input min-w-0 flex-1 text-base" maxlength="200" enterkeyhint="search" placeholder={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} bind:value={areaFilter.query} oninput={() => { if (wishFilter.state === 'error') wishFilter.state = 'idle'; }} />
+				<input type="search" class="input min-w-0 flex-1 text-base" maxlength="200" enterkeyhint="search" placeholder={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} bind:value={areaFilter.query} bind:this={searchInput} oninput={() => { if (wishFilter.state === 'error') wishFilter.state = 'idle'; }} />
 				{#if wishable}
 					<!-- 押すものはテープ（ほかの送るボタンと同じ） -->
 					<button class="btn btn-primary btn-sm" disabled={!areaFilter.query.trim() || wishFilter.state === 'reading'}>言葉で探す</button>
@@ -263,8 +308,35 @@ const wordless = $derived(
 				</p>
 			{/if}
 		</form>
-		<div class="mt-3">
-			<AreaFilter items={filterItems} bind:value={areaFilter.value} />
+		{/if}
+		<!-- 絞り込みは 1 行: 虫めがね・エリア・タグ（狭い画面では横に送る） -->
+		<div class={searchOpen ? 'mt-3' : 'mt-4'}>
+			<AreaFilter items={filterItems} bind:value={areaFilter.value}>
+				{#snippet lead()}
+					<button type="button" class="chip {searchOpen ? 'chip-tape' : 'chip-plain'} px-2" aria-expanded={searchOpen} aria-controls="search" aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} onclick={toggleSearch}>
+						<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.500-3.500" /></svg>
+					</button>
+				{#if page.url.pathname === '/spaces'}
+						<!-- ハコの並べ替え。絞り込みと同じ行に置く（見せ方の切り替えではないので、タブにはしない） -->
+						<select class="chip chip-plain sort-chip" aria-label="並べ替え" value={spaceSort.value} onchange={(e) => (spaceSort.value = e.currentTarget.value as SpaceSort)}>
+							{#each SPACE_SORTS as o (o.key)}<option value={o.key}>{o.label}</option>{/each}
+						</select>
+					{/if}
+				{/snippet}
+				{#if tags.length}
+					<!-- タグ: 団体（界隈）で絞る。押すと絞り、もう一度押すと外れる。エリアとのあいだに線を 1 本（横に送る狭い画面だけ。折り返す広い画面では、線が行の端に残る） -->
+					<span class="my-0.5 w-px shrink-0 self-stretch bg-line sm:hidden" aria-hidden="true"></span>
+					<nav class="contents" aria-label="タグで絞る">
+						{#each tags as t (t.handle)}
+							{@const on = t.handle === group}
+							<a href={chipHref(t.handle)} class="chip gap-1.5 {on ? 'chip-tape' : 'chip-plain'}" aria-current={on ? 'true' : undefined} data-sveltekit-reset="false">
+								{#if t.avatarUrl}<Picture src={faceSrc(t.avatarUrl)} alt="" sizes="1rem" lazy class="h-4 w-4 shrink-0 rounded-full object-cover" />{/if}
+								{t.name}<span class="tabular-nums opacity-70">{t.count}</span>
+							</a>
+						{/each}
+					</nav>
+				{/if}
+			</AreaFilter>
 		</div>
 	{/if}
 	{@render children()}

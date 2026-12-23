@@ -240,7 +240,7 @@ function clearFile() {
 	{#if error}<p class="notice" role="alert">{error}</p>{/if}
 
 	<Field label="ひとこと">
-		<input name="title" bind:value={v.title} required maxlength="200" class="input font-serif text-[1.4rem] font-bold" placeholder="18時から店にいます" />
+		<input name="title" bind:value={v.title} required maxlength="200" class="input text-[1.4rem] font-bold" placeholder="18時から店にいます" />
 	</Field>
 
 	<!-- 終わりの日（何日も続く会）は使う人が少ないので、「もっと書く」の中。空いた右に「終日」を置く -->

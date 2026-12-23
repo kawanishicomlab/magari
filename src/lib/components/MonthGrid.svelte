@@ -181,7 +181,7 @@ $effect(() => {
 			{/if}
 		</div>
 		{#if e.flyerUrl}
-			<p class="mt-4 font-serif font-bold leading-snug">{e.title}</p>
+			<p class="mt-4 font-bold leading-snug">{e.title}</p>
 			<p class="mt-1 text-xs text-muted">{formatWhen(e)}{#if place} · {place}{/if}</p>
 		{/if}
 	</div>

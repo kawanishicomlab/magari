@@ -223,7 +223,6 @@ const WORDS = [
 		color: var(--color-muted);
 	}
 	.stats dd {
-		font-family: var(--font-serif);
 		font-size: 2rem;
 		font-weight: 700;
 		line-height: 1.25;

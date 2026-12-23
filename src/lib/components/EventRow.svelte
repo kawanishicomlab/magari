@@ -58,7 +58,7 @@ const place = $derived.by(() => {
 				{/if}
 			</span>
 		</span>
-		<span class="title-chunks mt-0.5 block font-serif text-md font-bold leading-snug group-hover:text-accent-ink">{#each flyerTitleChunks(event.title) as c, i (i)}{#if i}<wbr />{/if}{c}{/each}</span>
+		<span class="title-chunks mt-0.5 block text-md font-bold leading-snug group-hover:text-accent-ink">{#each flyerTitleChunks(event.title) as c, i (i)}{#if i}<wbr />{/if}{c}{/each}</span>
 		{#if place}<span class="mt-0.5 block text-sm text-muted">{place}</span>{/if}
 	</span>
 </a>
