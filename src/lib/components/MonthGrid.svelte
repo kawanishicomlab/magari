@@ -55,6 +55,16 @@ const byDay = $derived.by(() => {
 	return map;
 });
 const thisMonth = $derived(monthKey(year, month));
+// 留めているテープに書く、いつの升か（週は「12/20〜26」、月は「12月」。今年でなければ年も）。
+// 見出しをページの側が出しているとき（titled）は書かない（同じことを 2 度言わない）
+const tapeLabel = $derived.by(() => {
+	if (titled) return undefined;
+	const thisYear = Number(dayKey(new Date()).slice(0, 4));
+	if (!week) return `${year === thisYear ? "" : `${year}年`}${month}月`;
+	const [y1, m1, d1] = grid[0][0].split("-").map(Number);
+	const [, m2, d2] = grid[0][6].split("-").map(Number);
+	return `${y1 === thisYear ? "" : `${y1}/`}${m1}/${d1}〜${m2 === m1 ? "" : `${m2}/`}${d2}`;
+});
 const today = $derived(dayKey(new Date()));
 // 今日のある升目では、過ぎた日を一段沈めて、今日から先に目が行くようにする（過ぎた週や月を開いたときは、全部が沈むので沈めない）
 const hasToday = $derived(grid.some((row) => row.includes(today)));
@@ -95,8 +105,10 @@ $effect(() => {
 	<h2 class="sr-only">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
 {/if}
 
-<div class="overflow-hidden rounded-lg border border-line bg-surface/50 backdrop-blur-[15px]">
-	<div class="grid grid-cols-7 border-b border-line text-center">
+<!-- 名刺のカードと同じ、黒い段ボールの板（中芯の筋）。上辺をガムテープでアスファルトに留め、テープにいつの升かを書く -->
+<div class="cal-board" data-tape={tapeLabel}>
+<div class="cal-sheet overflow-hidden rounded-lg border border-line bg-surface/50 backdrop-blur-[15px]">
+	<div class="grid grid-cols-7 border-b border-line pt-1.5 text-center">
 		{#each WEEKDAYS as w, i (w)}
 			<div class="label py-2 {i === 0 ? 'text-accent-ink' : ''}">{w}</div>
 		{/each}
@@ -167,6 +179,7 @@ $effect(() => {
 		</div>
 	{/each}
 </div>
+</div>
 
 <!-- ビラに題・日時・場所・主催が刷ってあるので、それだけを見せる。上げた画像は読めるとは限らないので、題と日時・場所を添える -->
 {#if preview}
@@ -188,6 +201,21 @@ $effect(() => {
 {/if}
 
 <style>
+	.cal-board {
+		position: relative;
+		/* はみ出すテープのぶん、上の操作の行から離す */
+		margin-top: 1.1rem;
+	}
+	/* 中芯の波の筋: 山の明るみと、谷の影（layout.css の .profile-card と同じ） */
+	.cal-sheet {
+		background-image: repeating-linear-gradient(
+			90deg,
+			transparent 0 6px,
+			rgb(255 255 255 / 0.035) 6px 8px,
+			transparent 8px 9px,
+			rgb(0 0 0 / 0.16) 9px 11px
+		);
+	}
 	/* 空いている日。会の札と違って、点線の枠だけ（まだ何も貼られていない） */
 	.vacant {
 		display: block;

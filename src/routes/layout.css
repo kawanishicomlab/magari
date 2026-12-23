@@ -894,8 +894,9 @@ h4 {
 	.profile-card::before {
 		z-index: 1;
 	}
-	/* 上辺のガムテープ（.tape と同じ布テープ）。半分はみ出して下の面に貼りつく */
-	.profile-card::before {
+	/* 上辺のガムテープ（.tape と同じ布テープ）。半分はみ出して下の面に貼りつく。カレンダーの板（.cal-board）も同じテープで留める */
+	.profile-card::before,
+	.cal-board::before {
 		content: "";
 		position: absolute;
 		top: -11px;
@@ -920,8 +921,9 @@ h4 {
 		transform: translateX(-50%) rotate(var(--tape-tilt, -1.5deg));
 		pointer-events: none;
 	}
-	/* テープにマジックで書く（何のページか: 場・人・団体・自分） */
-	.profile-card[data-tape]::before {
+	/* テープにマジックで書く（何のページか: 場・人・団体・自分。カレンダーは、いつの升か） */
+	.profile-card[data-tape]::before,
+	.cal-board[data-tape]::before {
 		content: attr(data-tape);
 		display: grid;
 		place-items: center;
@@ -932,6 +934,17 @@ h4 {
 		/* 字間のぶん右へずれるのを戻す */
 		text-indent: 0.25em;
 		color: rgb(42 30 19 / 0.88);
+	}
+	/* カレンダーのテープは、ぼかした板の上に出す。日付は数字なので、字間は詰める */
+	.cal-board::before {
+		z-index: 1;
+		/* 曜日の行に掛からないよう、板には下の端だけを貼る */
+		top: -17px;
+	}
+	.cal-board[data-tape]::before {
+		letter-spacing: 0.06em;
+		text-indent: 0;
+		font-variant-numeric: tabular-nums;
 	}
 	/* 壁に貼ったフライヤー。会ごとの傾き（--tilt）で貼り、上辺をガムテープで留める */
 	.flyer-pin {
