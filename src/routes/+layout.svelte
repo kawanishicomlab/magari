@@ -34,8 +34,11 @@ import "./layout.css";
 let { children, data }: LayoutProps = $props();
 const follow = $derived(data.follow);
 // だれが見ているかは HTML に入っていない（公開ページは全員に同じものを配る）。開いた直後と、ページを移るたびに Cookie から読む
+// Cookie を読むまでは、ログインしているか分からない（ログイン中の人に「ログイン」を一瞬見せない）
+let viewerKnown = $state(false);
 afterNavigate(() => {
 	refreshViewer();
+	viewerKnown = true;
 	// 見られた回数（管理者に見せる）。載せる側が自分で見たぶんは数えない
 	if (!viewer.loggedIn) reportView(location.pathname);
 });
@@ -250,7 +253,6 @@ const wordless = $derived(
 		<div class="ml-auto flex shrink-0 items-center gap-3 pl-3 sm:gap-5">
 			<!-- 狭い画面では時計を出さない（ナビと「まがり」で幅を使い切る） -->
 			{#if clock}<time class="hidden text-muted tabular-nums sm:block" title="日本時間">{clock} JST</time>{/if}
-			<!-- ログイン前は「まがり」だけ。押せばログインを挟んで /new に着くので、ログインのボタンは並べない（フッターに小さく置く） -->
 			<!-- このサイトの主な動作なので、ナビでここだけテープ（primary）にする。開ける画面にいる間は字に戻す -->
 			{#if isActive('/new')}
 				<a href="/new" class="font-medium text-text" aria-current="page">まがり</a>
@@ -271,6 +273,9 @@ const wordless = $derived(
 						<span class="grid h-7 w-7 place-items-center rounded-full bg-accent-soft text-sm leading-none text-accent-ink" aria-hidden="true">{[...(viewer.me?.name ?? '')][0] ?? ''}</span>
 					{/if}
 				</a>
+			{:else if viewerKnown}
+				<!-- 開ける気は無く、入りたいだけの人の入口（「まがり」はログインを挟まず /new に着く）。顔の出る位置に字で置く -->
+				<a href="/login" class="-mx-2 -my-3 px-2 py-3 font-medium whitespace-nowrap transition hover:text-text {isActive('/login') ? 'text-text' : 'text-muted'}" aria-current={isActive('/login') ? 'page' : undefined}>ログイン</a>
 			{/if}
 		</div>
 	</div>
@@ -353,7 +358,6 @@ const wordless = $derived(
 			<a href="/policy" class="footer-link -my-2.5 py-2.5">掲載方針</a>
 			<a href="/terms" class="footer-link -my-2.5 py-2.5">利用規約</a>
 			<a href="/privacy" class="footer-link -my-2.5 py-2.5">プライバシー</a>
-			{#if !viewer.loggedIn}<a href="/login" class="footer-link -my-2.5 py-2.5">ログイン</a>{/if}
 			<div class="ml-auto flex items-center gap-4">
 				<a href="/contact" class="footer-link -mx-2 -my-3 px-2 py-3" aria-label="連絡" title="連絡">
 					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>
