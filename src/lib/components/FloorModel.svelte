@@ -14,10 +14,13 @@ import {
 let {
 	rooms,
 	onfail,
+	onready,
 	maxHeight = 28,
 }: {
 	rooms: Room[];
 	onfail?: () => void;
+	// 最初の 1 枚を描き終えたら呼ぶ
+	onready?: () => void;
 	// 図の高さの上限（rem）。平面図（FloorPlan.svelte）と同じ値を渡す
 	maxHeight?: number;
 } = $props();
@@ -258,6 +261,7 @@ onMount(() => {
 		watch.observe(box);
 		resize();
 		ready = true;
+		onready?.();
 
 		stop = () => {
 			watch.disconnect();

@@ -182,6 +182,7 @@ const social = $derived(actorSns(actor));
 const seats = $derived(planSeats(actor.rooms));
 // 間取りを立体で見ているか
 let solid = $state(false);
+let modelReady = $state(false);
 const description = $derived(actor.catch ?? lead(actor.summary) ?? undefined);
 
 // ポスターだけを紙 1 枚に刷る
@@ -419,17 +420,26 @@ async function printPoster(i: number) {
 		     立体は、寸法を測って書いた間取り（実寸）にだけ出す。押したときに初めて three.js を読む -->
 		<div class="section-head">
 			{#if actor.rooms[0].site}
-				<button type="button" class="btn btn-sm" aria-pressed={solid} onclick={() => (solid = !solid)}>{solid ? '平面図に戻す' : '立体で見る'}</button>
+				<button type="button" class="btn btn-sm" aria-pressed={solid} onclick={() => {
+					solid = !solid;
+					modelReady = false;
+				}}>{solid ? '平面図に戻す' : '立体で見る'}</button>
 			{:else}<span></span>{/if}
 			{#if seats}<span class="text-sm tabular-nums text-muted">{seats} 席</span>{/if}
 		</div>
-		{#if solid}
-			{#await import('#lib/components/FloorModel.svelte') then { default: FloorModel }}
-				<FloorModel rooms={actor.rooms} maxHeight={42} onfail={() => (solid = false)} />
-			{/await}
-		{:else}
-			<FloorPlan rooms={actor.rooms} maxHeight={42} />
-		{/if}
+		<!-- 平面図は置いたまま、立体を同じ升に重ねる（切り替えで下の中身が動かない）。立体が描けたら、平面図を隠す -->
+		<div class="grid">
+			<div class="col-start-1 row-start-1" class:invisible={solid && modelReady}>
+				<FloorPlan rooms={actor.rooms} maxHeight={42} />
+			</div>
+			{#if solid}
+				{#await import('#lib/components/FloorModel.svelte') then { default: FloorModel }}
+					<div class="col-start-1 row-start-1">
+						<FloorModel rooms={actor.rooms} maxHeight={42} onready={() => (modelReady = true)} onfail={() => (solid = false)} />
+					</div>
+				{/await}
+			{/if}
+		</div>
 	</section>
 {:else if tab === 'calendar'}
 	<!-- 升を押すと、タイムラインのその日へ -->
