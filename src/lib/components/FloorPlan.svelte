@@ -102,14 +102,14 @@ const HATCH: Record<string, string> = {
 	shelf: "none",
 };
 
-// 区画に貼るガムテープ。ロゴと同じく、両端を手でちぎったぎざぎざにして、少し傾ける
+// 区画に貼るガムテープ。ロゴやアプリのテープと同じく、両端は手でちぎった浅い跡だけにして、少し傾ける
 function tape(r: Box) {
 	const w = r.w * 0.84;
 	const h = Math.min(r.h * 0.7, Math.max(0.7, r.w * 0.5));
 	const x0 = r.x + (r.w - w) / 2;
 	const y0 = r.y + (r.h - h) / 2;
 	const teeth = Math.max(2, Math.round(h / 0.22));
-	const jag = Math.min(0.09, w * 0.05);
+	const jag = Math.min(0.035, w * 0.02);
 	const right: string[] = [];
 	const left: string[] = [];
 	for (let i = 0; i <= teeth; i++) {
