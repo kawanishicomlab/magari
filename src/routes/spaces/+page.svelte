@@ -159,28 +159,16 @@ const words = (name: string) =>
 </section>
 
 <style>
-	/* 立て看板: 木の枠。板目の筋と、上から当たる明かり。足もとのアスファルトに影を落とす */
+	/* 立て看板: 細い木の枠。板目の筋や縁の線は付けない（ごてごてしたのでやめた）。足もとのアスファルトに影を落とす */
 	.sign {
-		--wood: #8f5f33;
+		--wood: #7d5530;
 		position: relative;
 		display: flex;
-		padding: 6px;
+		padding: 4px;
 		border-radius: 3px;
 		isolation: isolate;
-		background-color: var(--wood);
-		background-image:
-			repeating-linear-gradient(
-				92deg,
-				transparent 0 7px,
-				rgb(40 20 5 / 0.14) 7px 8px,
-				transparent 8px 19px,
-				rgb(255 225 180 / 0.07) 19px 20px
-			),
-			linear-gradient(rgb(255 230 190 / 0.2), transparent 30%, rgb(0 0 0 / 0.22));
-		box-shadow:
-			inset 0 0 0 1px rgb(40 20 5 / 0.45),
-			inset 0 1px 0 rgb(255 235 200 / 0.3),
-			0 22px 16px -16px rgb(0 0 0 / 0.9);
+		background: linear-gradient(#8c6138, var(--wood));
+		box-shadow: 0 22px 16px -16px rgb(0 0 0 / 0.9);
 		transition: translate 0.15s;
 	}
 	/* 脚: 枠の下から 2 本、少し開いて地面に着く */
@@ -189,12 +177,11 @@ const words = (name: string) =>
 		content: "";
 		position: absolute;
 		z-index: -1;
-		bottom: -17px;
-		width: 11px;
-		height: 22px;
+		bottom: -15px;
+		width: 8px;
+		height: 20px;
 		border-radius: 0 0 2px 2px;
-		background: linear-gradient(90deg, #6f4623, var(--wood) 45%, #5c3819);
-		box-shadow: 0 3px 4px rgb(0 0 0 / 0.6);
+		background: var(--wood);
 	}
 	.sign::before {
 		left: 9%;
@@ -221,34 +208,21 @@ const words = (name: string) =>
 	}
 	@media (min-width: 40rem) {
 		.sign {
-			padding: 8px;
+			padding: 5px;
 		}
 		.sign-board {
 			padding: 0.75rem;
 		}
 	}
-	/* エリアは、黒板に付けたマグネットの札: ヘアライン仕上げの金属の小さな板に、刻んだ黒い字。
-	   樹脂のつやは使わない。横の細い筋（ヘアライン）、斜めに走る鈍い照り返し、面取りした縁、黒板に落ちる影で、薄い金属の板に見せる。
+	/* エリアは、黒板に付けたマグネットの札: つや消しの金属の小さな板に黒い字。
+	   ヘアラインの筋・照り返し・面取りは付けない（ごてごてしたのでやめた）。厚みは下の縁の陰と、黒板に落ちる影だけで出す。
 	   字が載る小さな物なので傾けない */
 	.sign-area {
 		align-self: center;
 		margin-bottom: 0.6rem;
-		padding: 0.34rem 0.6rem;
+		padding: 0.3rem 0.55rem;
 		border-radius: 2px;
-		background-color: #b9bcbd;
-		background-image:
-			linear-gradient(
-				105deg,
-				transparent 30%,
-				rgb(255 255 255 / 0.5) 46%,
-				transparent 60%
-			),
-			repeating-linear-gradient(
-				0deg,
-				rgb(255 255 255 / 0.1) 0 1px,
-				rgb(0 0 0 / 0.07) 1px 2px
-			),
-			linear-gradient(#cfd2d3, #8e9294);
+		background: linear-gradient(#c9cccd, #a6aaac);
 		color: #17181a;
 		font-size: var(--text-meta);
 		font-weight: 800;
@@ -256,16 +230,9 @@ const words = (name: string) =>
 		letter-spacing: 0.24em;
 		/* 字間のぶん右へずれるのを戻す */
 		text-indent: 0.24em;
-		/* 刻んだ字: 下の縁に明かりが当たる */
-		text-shadow: 0 1px 0 rgb(255 255 255 / 0.45);
 		box-shadow:
-			inset 0 1px 0 rgb(255 255 255 / 0.75),
-			inset 0 -1px 0 rgb(0 0 0 / 0.4),
-			inset 1px 0 0 rgb(255 255 255 / 0.25),
-			inset -1px 0 0 rgb(0 0 0 / 0.2),
-			0 1px 0 #4a4d4f,
-			0 2px 2px rgb(0 0 0 / 0.6),
-			0 5px 7px rgb(0 0 0 / 0.5);
+			inset 0 -1px 0 rgb(0 0 0 / 0.3),
+			0 2px 3px rgb(0 0 0 / 0.55);
 	}
 	/* 黒板に貼ったプリント: 白い縁と、紙の厚みの影 */
 	/* img は Picture の中にあるので :global で当てる */
