@@ -227,7 +227,7 @@ const time = $derived(count ? `この日の間 ${count} 件` : d.time);
 		grid-template-rows: auto 1fr auto;
 		padding: 9cqw 8cqw 6.5cqw;
 		gap: 3cqw;
-		/* 繊維のざらつき、透けて見える中芯の縦縞、斜めの光（layout.css の .cardboard と同じ作り） */
+		/* 繊維のざらつき、透けて見える中芯の縦縞、斜めの光（layout.css の .kraft と同じ作り） */
 		background-image:
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.15  0 0 0 0 0.07  0 0 0 0.9 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='0.22'/%3E%3C/svg%3E"),
 			repeating-linear-gradient(90deg, transparent 0 2.4cqw, rgb(70 42 14 / 0.05) 2.4cqw 3cqw),

@@ -122,31 +122,33 @@ const words = (name: string) =>
 			{#if planned.length < spaces.length}<p class="mt-6 text-sm text-muted">間取りを載せているのは、{spaces.length} 軒のうち {planned.length} 軒です。</p>{/if}
 		{/if}
 	{:else}
-		<!-- 段ボールの看板を壁に貼って並べる。上辺のテープがはみ出すので縦の間隔を広めに。狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。同じ段の看板は高さを揃え、下端の行を底に寄せる（店名の行数で段が揺れない） -->
-		<div class="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
+		<!-- 店の前の路上に出す立て看板（木枠の黒板を開いて立てる A 型の看板）を並べる。木の枠の中に黒板、下に脚が 2 本、足もとに影。
+		     黒板には上から、チョークで書いたエリア、貼った写真（あれば）、名前と一言、線の下に「これからの間の数」と「非公式」の札。
+		     狭い画面でも 2 列（1 列だと 1 枚で画面が埋まり、見渡せない）。同じ段の看板は高さを揃え、下端の行を底に寄せる（店名の行数で段が揺れない） -->
+		<div class="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
 			{#each spaces as s (s.handle)}
-				<a href="/@{s.handle}" class="cardboard group flex flex-col p-2 transition-transform sm:p-3 hover:-translate-y-1 active:translate-y-0" data-tape={s.area}>
-					{#if s.headerUrl}
-						<!-- 写真は焼いたプリントを貼ったように、白い縁を付ける -->
-						<Picture src={s.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="space-photo aspect-[16/9] w-full object-cover" />
-					{/if}
-					<div class="flex-1 px-1 sm:px-1.5 {s.headerUrl ? 'pt-3' : 'pt-4'} pb-1.5">
-						<div class="min-w-0">
-							<h2 class="font-serif text-[0.95rem] leading-snug sm:text-[1.15rem] font-bold text-balance [word-break:keep-all] [overflow-wrap:anywhere] group-hover:text-accent-ink">{#each words(s.name) as w, i (i)}{w}<wbr />{/each}</h2>
-							{#if s.catch ?? lead(s.summary)}
-								<p class="mt-1 line-clamp-1 text-meta leading-relaxed text-muted">{s.catch ?? lead(s.summary)}</p>
-							{/if}
-						</div>
-					</div>
-					<!-- 下端: これからの間の数と、非公式の判 -->
-					<div class="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-dashed border-line px-1 pt-2 text-meta sm:px-1.5">
-						{#if s.upcoming > 0}
-							<p><span class="text-base font-bold tabular-nums">{s.upcoming}</span> 件の間</p>
-						{:else}
-							<p class="text-dim">いまは予定なし</p>
+				<a href="/@{s.handle}" class="sign group">
+					<span class="sign-board">
+						{#if s.area}<span class="sign-area">{s.area}</span>{/if}
+						{#if s.headerUrl}
+							<Picture src={s.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="space-photo aspect-[16/9] w-full object-cover" />
 						{/if}
-						{#if !s.hasManager}<span class="stamp" title="運営者がまだいない非公式のページ">非公式</span>{/if}
-					</div>
+						<span class="block flex-1 px-1 pt-3 pb-1.5">
+							<h2 class="text-[0.95rem] leading-snug font-bold text-balance [word-break:keep-all] [overflow-wrap:anywhere] group-hover:text-accent-ink sm:text-[1.15rem]">{#each words(s.name) as w, i (i)}{w}<wbr />{/each}</h2>
+							{#if s.catch ?? lead(s.summary)}
+								<span class="mt-1 line-clamp-1 text-meta leading-relaxed text-muted">{s.catch ?? lead(s.summary)}</span>
+							{/if}
+						</span>
+						<!-- 下端: これからの間の数と、非公式の札 -->
+						<span class="mx-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-dashed border-line pt-2 text-meta">
+							{#if s.upcoming > 0}
+								<span><span class="text-base font-bold tabular-nums">{s.upcoming}</span> 件の間</span>
+							{:else}
+								<span class="text-dim">いまは予定なし</span>
+							{/if}
+							{#if !s.hasManager}<span class="stamp" title="運営者がまだいない非公式のページ">非公式</span>{/if}
+						</span>
+					</span>
 				</a>
 			{/each}
 		</div>
@@ -157,37 +159,110 @@ const words = (name: string) =>
 </section>
 
 <style>
-	/* 貼ったプリント: 白い縁と、紙の厚みの影 */
+	/* 立て看板: 木の枠。板目の筋と、上から当たる明かり。足もとのアスファルトに影を落とす */
+	.sign {
+		--wood: #8f5f33;
+		position: relative;
+		display: flex;
+		padding: 6px;
+		border-radius: 3px;
+		isolation: isolate;
+		background-color: var(--wood);
+		background-image:
+			repeating-linear-gradient(
+				92deg,
+				transparent 0 7px,
+				rgb(40 20 5 / 0.14) 7px 8px,
+				transparent 8px 19px,
+				rgb(255 225 180 / 0.07) 19px 20px
+			),
+			linear-gradient(rgb(255 230 190 / 0.2), transparent 30%, rgb(0 0 0 / 0.22));
+		box-shadow:
+			inset 0 0 0 1px rgb(40 20 5 / 0.45),
+			inset 0 1px 0 rgb(255 235 200 / 0.3),
+			0 22px 16px -16px rgb(0 0 0 / 0.9);
+		transition: translate 0.15s;
+	}
+	/* 脚: 枠の下から 2 本、少し開いて地面に着く */
+	.sign::before,
+	.sign::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		bottom: -17px;
+		width: 11px;
+		height: 22px;
+		border-radius: 0 0 2px 2px;
+		background: linear-gradient(90deg, #6f4623, var(--wood) 45%, #5c3819);
+		box-shadow: 0 3px 4px rgb(0 0 0 / 0.6);
+	}
+	.sign::before {
+		left: 9%;
+		transform: skewX(7deg);
+	}
+	.sign::after {
+		right: 9%;
+		transform: skewX(-7deg);
+	}
+	/* 黒板: 消し跡の白い曇りが少し残る。字はチョーク（地の色のトークンのまま読める） */
+	.sign-board {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		padding: 0.5rem;
+		border-radius: 1px;
+		background-color: #1b1f1d;
+		background-image:
+			radial-gradient(60% 40% at 30% 20%, rgb(255 255 255 / 0.05), transparent),
+			radial-gradient(50% 35% at 75% 80%, rgb(255 255 255 / 0.04), transparent);
+		box-shadow:
+			inset 0 0 0 1px rgb(0 0 0 / 0.6),
+			inset 0 3px 8px rgb(0 0 0 / 0.5);
+	}
+	@media (min-width: 40rem) {
+		.sign {
+			padding: 8px;
+		}
+		.sign-board {
+			padding: 0.75rem;
+		}
+	}
+	/* エリアは、黄色いチョークで上に書く */
+	.sign-area {
+		padding-bottom: 0.5rem;
+		color: #ecd98a;
+		font-size: var(--text-meta);
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: 0.3em;
+		text-align: center;
+		/* 字間のぶん右へずれるのを戻す */
+		text-indent: 0.3em;
+	}
+	/* 黒板に貼ったプリント: 白い縁と、紙の厚みの影 */
 	/* img は Picture の中にあるので :global で当てる */
-	.cardboard :global(.space-photo) {
+	.sign :global(.space-photo) {
 		border: 3px solid #f3eee2;
 		border-radius: 1px;
-		box-shadow:
-			0 1px 2px rgb(0 0 0 / 0.3),
-			0 0 0 1px rgb(42 30 19 / 0.12);
-	}
-	/* 看板は上辺のテープ一枚で留まっている。hover で持ち上がるとき、そこを軸に少し振れる（隣どうしは逆へ） */
-	a.cardboard {
-		transform-origin: 50% 0;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
 	}
 	@media (hover: hover) {
-		a.cardboard:hover {
-			rotate: 0.6deg;
-		}
-		a.cardboard:nth-child(even):hover {
-			rotate: -0.6deg;
+		.sign:hover {
+			translate: 0 -3px;
 		}
 	}
-	/* 判子: 枠だけの小さな字を少し傾けて押す */
+	.sign:active {
+		translate: 0 0;
+	}
+	/* 非公式の札: 赤いチョークで囲んだ小さな字 */
 	.stamp {
 		padding: 0.05rem 0.4rem;
 		border: 1.5px solid currentColor;
 		border-radius: 2px;
-		color: #682d15;
+		color: #e39a86;
 		font-size: var(--text-2xs);
 		font-weight: 800;
 		letter-spacing: 0.14em;
 		transform: rotate(-3deg);
-		opacity: 0.85;
 	}
 </style>

@@ -2,7 +2,7 @@
 
 /* 生の値はここにだけ書く（liblib の tokens.css と同じ方針） */
 @theme {
-	/* 画面の字はゴシック 1 書体（見出しも会の名前も）。明朝は、刷った物と書いた物（ビラ、段ボールの看板）にだけ使う。Web フォントは使わない。
+	/* 画面の字はゴシック 1 書体（見出しも会の名前も）。明朝は、刷った物（ビラ、共有のカード画像）にだけ使う。Web フォントは使わない。
 	   ゴシック: Hiragino Sans を先に（Kaku Gothic ProN は W3 と W6 しか無く、テープのボタンの 800 が出ない）。
 	   明朝: 見出しはどれも太字なので、太字の字形を持つ書体を先に（BIZ UDP 明朝は 1 ウェイトだけで、太字が機械的に太らせた字になる） */
 	--font-sans:
@@ -765,28 +765,7 @@ h4 {
 		border-radius: var(--radius-lg);
 	}
 
-	/* 段ボールの看板: 平らなクラフト紙の地に、細かい繊維のざらつきと、ごく薄い中芯の縦縞だけを残す。
-	   上辺をガムテープでアスファルトに貼る。中の文字はマジックの焦げ茶（トークンをこの中だけ差し替える） */
-	.cardboard {
-		--color-text: #2a1e13;
-		/* 小さい字でも読めるよう、段ボールの地に対して 4.5:1 より濃くする */
-		--color-muted: #3f2f20;
-		--color-dim: #4d3c2c;
-		--color-line: rgb(42 30 19 / 0.22);
-		--color-accent-ink: #5c2d0a;
-		--color-accent-soft: rgb(92 45 10 / 0.1);
-		--color-accent-border: rgb(92 45 10 / 0.4);
-		position: relative;
-		color: var(--color-text);
-		border-radius: 2px;
-		box-shadow:
-			inset 0 0 0 1px rgb(90 58 26 / 0.22),
-			inset 0 1px 0 rgb(255 248 230 / 0.25),
-			0 1px 2px rgb(0 0 0 / 0.3),
-			0 14px 28px -14px rgb(0 0 0 / 0.65);
-	}
-	/* 段ボールの地だけ（.kraft）。名刺のカードの、写真の無いバナーの帯と顔の縁取りにも使う */
-	.cardboard,
+	/* 段ボールの地（.kraft）: 平らなクラフト紙に、細かい繊維のざらつきと、ごく薄い中芯の縦縞。名刺のカードの、写真の無いバナーの帯と顔の縁取りに使う */
 	.kraft {
 		background-color: #c9a67a;
 		background-image:
@@ -811,11 +790,7 @@ h4 {
 			0 1px 2px rgb(0 0 0 / 0.3),
 			0 14px 28px -14px rgb(0 0 0 / 0.65);
 	}
-	/* 段ボールの上ではテープの色が沈むので、輪郭線と選択範囲はマジックの焦げ茶 */
-	.cardboard :focus-visible {
-		outline-color: #2a1e13;
-	}
-	.cardboard ::selection,
+	/* テープの上では、選択範囲はマジックの焦げ茶 */
 	.tape::selection {
 		background: #2a1e13;
 		color: #f1efe9;
@@ -889,7 +864,6 @@ h4 {
 		z-index: 1;
 	}
 	/* 上辺のガムテープ（.tape と同じ布テープ）。半分はみ出して下の面に貼りつく */
-	.cardboard::before,
 	.profile-card::before {
 		content: "";
 		position: absolute;
@@ -914,13 +888,6 @@ h4 {
 		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
 		transform: translateX(-50%) rotate(var(--tape-tilt, -1.5deg));
 		pointer-events: none;
-	}
-	/* 並べた看板は、テープの角度を一枚ずつ変える（同じ傾きが並ぶと機械的に見える） */
-	.cardboard:nth-child(3n + 2)::before {
-		--tape-tilt: 1.2deg;
-	}
-	.cardboard:nth-child(4n + 3)::before {
-		--tape-tilt: -0.4deg;
 	}
 	/* 壁に貼ったフライヤー。会ごとの傾き（--tilt）で貼り、上辺をガムテープで留める */
 	.flyer-pin {
@@ -1000,18 +967,6 @@ h4 {
 		box-shadow:
 			0 1px 3px rgb(0 0 0 / 0.35),
 			inset 0 0 0 1px var(--color-line-strong);
-	}
-	/* テープにマジックで書く（ハコ一覧のエリアなど） */
-	.cardboard[data-tape]::before {
-		content: attr(data-tape);
-		display: grid;
-		place-items: center;
-		font-family: var(--font-serif);
-		font-size: var(--text-meta);
-		font-weight: 700;
-		line-height: 1;
-		letter-spacing: 0.2em;
-		color: rgb(42 30 19 / 0.88);
 	}
 }
 
