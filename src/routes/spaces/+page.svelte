@@ -6,6 +6,7 @@ import {
 	inQuery,
 	spaceSort,
 } from "#lib/area-filter.svelte.ts";
+import ActorFace from "#lib/components/ActorFace.svelte";
 import Empty from "#lib/components/Empty.svelte";
 import FloorPlan from "#lib/components/FloorPlan.svelte";
 import Picture from "#lib/components/Picture.svelte";
@@ -32,10 +33,11 @@ const spaces = $derived(
 // 見せ方。指定が無ければ看板
 const TABS = [
 	{ id: "board", label: "看板" },
+	{ id: "list", label: "一覧" },
 	{ id: "plan", label: "間取り" },
 ] as const;
 const tab = $derived(
-	page.url.searchParams.get("tab") === "plan" ? "plan" : "board",
+	TABS.find((t) => t.id === page.url.searchParams.get("tab"))?.id ?? "board",
 );
 // タグ（?group=）は持ち越す
 function tabHref(id: (typeof TABS)[number]["id"]) {
@@ -64,7 +66,7 @@ const words = (name: string) =>
 </svelte:head>
 
 <!-- 一覧の上は、イベントと同じ並び: 絞り込みの行（+layout.svelte。虫めがね・並べ替え・エリア・タグ）、その下に見せ方のタブ、タブの下の行の右に添えるリンク。
-     見せ方は「看板」と「間取り」。いまの見せ方は URL の ?tab= に持つ（ハコのページのタブと同じ）。見出しは出さない（ナビの「ハコ」が兼ねる。読み上げには残す） -->
+     見せ方は「看板」「一覧」「間取り」。いまの見せ方は URL の ?tab= に持つ（ハコのページのタブと同じ）。見出しは出さない（ナビの「ハコ」が兼ねる。読み上げには残す） -->
 <nav class="tabs mt-5 mb-6" aria-label="見せ方">
 	{#each TABS as t (t.id)}
 		<a href={tabHref(t.id)} aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
@@ -83,6 +85,23 @@ const words = (name: string) =>
 	{/if}
 	{#if spaces.length === 0}
 		<Empty title={emptyTitle(area.length ? `${area.join('・')}のハコはまだありません。` : 'ハコはまだありません。')} hint={group && area.length ? 'このタグのハコは、選んだエリアにはありません。エリアを変えるか、上のタグをもう一度押して外してください。' : undefined} />
+	{:else if tab === 'list'}
+		<!-- 一覧: 名前・エリア・これからの間の数だけを詰めて並べる（看板は 1 画面に数軒しか入らないので、見渡す用） -->
+		<div class="rule-list">
+			{#each spaces as s (s.handle)}
+				<a href="/@{s.handle}" class="group flex items-center gap-3 border-b border-line px-4 py-2.5 transition-colors last:border-b-0 hover:bg-text/5">
+					<span class="relative block h-9 w-9 shrink-0"><ActorFace actor={{ handle: s.handle, name: s.name, kind: 'space', avatarUrl: s.avatarUrl }} fallbackUrl={s.headerUrl} /></span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-md font-bold leading-snug group-hover:text-accent-ink">{s.name}</span>
+						<span class="block truncate text-sm text-muted">{[s.area, s.hasManager ? null : '非公式'].filter(Boolean).join(' · ')}</span>
+					</span>
+					<span class="text-sm whitespace-nowrap text-muted tabular-nums"><span class="font-bold text-text">{s.upcoming}</span> 件</span>
+				</a>
+			{/each}
+		</div>
+		{#if spaces.some((s) => !s.hasManager)}
+			<p class="mt-10 text-xs text-dim">「非公式」は、運営者がまだいないページです。店の方は<a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>をご覧ください。</p>
+		{/if}
 	{:else if tab === 'plan'}
 		<!-- 間取り: 見取り図を載せているハコだけ。中の広さと席の並びで見比べる -->
 		{#if planned.length === 0}
@@ -96,7 +115,7 @@ const words = (name: string) =>
 							{#if s.area}<span class="text-sm text-muted">{s.area}</span>{/if}
 							{#if s.seats}<span class="ml-auto text-sm whitespace-nowrap text-muted tabular-nums">{s.seats} 席</span>{/if}
 						</span>
-						<span class="mt-4 block"><FloorPlan rooms={s.rooms} /></span>
+						<span class="mt-4 flex justify-center"><FloorPlan rooms={s.rooms} maxHeight={16} /></span>
 					</a>
 				{/each}
 			</div>
