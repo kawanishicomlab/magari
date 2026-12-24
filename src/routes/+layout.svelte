@@ -253,8 +253,8 @@ const wordless = $derived(
 	<!-- ページが ogImage（会のフライヤー、ハコの写真）を返せばそれを、無ければ既定の画像 -->
 	<meta property="og:image" content="{page.url.origin}{page.data.ogImage ?? '/og.png'}" />
 	<meta name="twitter:card" content="summary_large_image" />
-	<!-- 絞り込みの載った URL は、絞らない一覧と HTML が同じなので検索に載せない -->
-	{#if filterItems && ['area', 'q', 'sort'].some((k) => page.url.searchParams.has(k))}<meta name="robots" content="noindex" />{/if}
+	<!-- 絞り込みの載った URL は、絞らない一覧と HTML が同じなので検索に載せない（タグで絞った一覧は、各ページがもう付けている） -->
+	{#if filterItems && !group && ['area', 'q', 'sort'].some((k) => page.url.searchParams.has(k))}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
 <a href="#main" class="skip-link btn btn-primary">本文へ</a>
