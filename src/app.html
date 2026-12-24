@@ -4,7 +4,7 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
-		<!-- 覚えている絞り込みがあれば、戻し終わるまで一覧を隠す印を付ける（外すのは +layout.svelte。届かなければ 3 秒で外す）。
+		<!-- 覚えている絞り込みか、URL に載せた絞り込みがあれば、戻し終わるまで一覧を隠す印を付ける（外すのは +layout.svelte。届かなければ 3 秒で外す）。
 		     書き換えたら vite.config.ts の CSP のハッシュも直す（saved-filter.spec.ts が確かめる） -->
 		<script>
 			try {
@@ -13,7 +13,8 @@
 					localStorage["magari-wall"] ||
 					localStorage["magari-space-sort"] ||
 					localStorage["magari-query"] ||
-					sessionStorage["magari-wish"]
+					sessionStorage["magari-wish"] ||
+					/[?&](area|q|sort)=/.test(location.search)
 				) {
 					document.documentElement.dataset.restoring = "";
 					setTimeout(() => delete document.documentElement.dataset.restoring, 3000);

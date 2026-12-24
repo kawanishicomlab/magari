@@ -6,11 +6,13 @@ import {
 	parseWall,
 	parseWish,
 	QUERY_KEY,
+	readUrlFilter,
 	SORT_KEY,
 	WALL_DEFAULT,
 	WALL_KEY,
 	WISH_KEY,
 	type WishResult,
+	writeUrlFilter,
 } from "./saved-filter.ts";
 import { matchesQuery } from "./search.ts";
 import type { SpaceSort } from "./space-sort.ts";
@@ -98,6 +100,29 @@ export function restoreFilters() {
 	} catch {
 		// 読めないブラウザでは、何も選んでいない形のまま
 	}
+	// URL に絞り込みが載っていれば、覚えているものより先にする（渡された URL を踏んだら、渡した人と同じ絞り込みで出す）
+	applyUrlFilter(new URL(location.href));
+}
+
+// URL に載っている絞り込み（?area= ?q= ?sort=）を選ぶ。載っていなければ何もしない。
+// 選んだものは、ふだんの絞り込みと同じく端末に覚える（saveFilters）
+export function applyUrlFilter(url: URL) {
+	const filter = readUrlFilter(url.searchParams, url.pathname === "/spaces");
+	if (!filter) return;
+	areaFilter.value = filter.areas;
+	areaFilter.query = filter.query;
+	if (filter.sort) spaceSort.value = filter.sort;
+}
+// いまの絞り込みを載せた URL（パスとクエリ）。url のほかのクエリ（タグ、見せ方）は残す。
+// 言葉で絞っている間の文は載せない（saveFilters と同じ。言葉は URL に残さない）
+export function filterHref(url: { pathname: string; search: string }): string {
+	const search = writeUrlFilter(new URLSearchParams(url.search), {
+		areas: areaFilter.value,
+		query:
+			wishResult() || wishFilter.state === "reading" ? "" : areaFilter.query,
+		sort: url.pathname === "/spaces" ? spaceSort.value : null,
+	}).toString();
+	return search ? `${url.pathname}?${search}` : url.pathname;
 }
 
 // 変わるたびに覚える。既定のままのものは消す（app.html の script が、鍵があるかどうかで一覧を隠すかを決める）

@@ -9,12 +9,108 @@ import {
 	parseWall,
 	parseWish,
 	QUERY_KEY,
+	readUrlFilter,
 	SORT_KEY,
 	WALL_DEFAULT,
 	WALL_KEY,
 	WISH_KEEP_MS,
 	WISH_KEY,
+	writeUrlFilter,
 } from "./saved-filter";
+
+const params = (s: string) => new URLSearchParams(s);
+describe("URL に載せた絞り込みを読む", () => {
+	it("エリア・語句・並べ替えのどれも無ければ、URL では決めない（覚えているものを使う）", () => {
+		expect(readUrlFilter(params(""), false)).toBeNull();
+		expect(readUrlFilter(params("group=eden&tab=list"), true)).toBeNull();
+	});
+	it("エリアは「,」で区切る。語句は q", () => {
+		expect(readUrlFilter(params("area=東京,大阪&q=カレー"), false)).toEqual({
+			areas: ["東京", "大阪"],
+			query: "カレー",
+			sort: null,
+		});
+	});
+	it("どれか 1 つでもあれば、書いていないものは選んでいない形にする（踏んだ人の覚えているものを混ぜない）", () => {
+		expect(readUrlFilter(params("q=カレー"), false)).toEqual({
+			areas: [],
+			query: "カレー",
+			sort: null,
+		});
+		expect(readUrlFilter(params("area=東京"), true)).toEqual({
+			areas: ["東京"],
+			query: "",
+			sort: "many",
+		});
+	});
+	it("並べ替えは、ハコの一覧でだけ読む。知らない値は既定に戻す", () => {
+		expect(readUrlFilter(params("sort=soon"), true)?.sort).toBe("soon");
+		expect(readUrlFilter(params("sort=x"), true)?.sort).toBe("many");
+		expect(
+			readUrlFilter(params("area=東京&sort=soon"), false)?.sort,
+		).toBeNull();
+	});
+	it("空のエリアと重なりは捨て、数と長さを限る", () => {
+		expect(
+			readUrlFilter(params("area=東京,,東京, 大阪 "), false)?.areas,
+		).toEqual(["東京", "大阪"]);
+		const many = Array.from({ length: 30 }, (_, i) => `a${i}`).join(",");
+		expect(readUrlFilter(params(`area=${many}`), false)?.areas).toHaveLength(
+			20,
+		);
+		expect(
+			readUrlFilter(params(`area=${"あ".repeat(40)}`), false)?.areas,
+		).toEqual([]);
+		expect(
+			readUrlFilter(params(`q=${"あ".repeat(300)}`), false)?.query,
+		).toHaveLength(200);
+	});
+});
+
+describe("絞り込みを URL に載せる", () => {
+	it("選んでいるものだけを書き、ほかのクエリ（タグ、見せ方）は残す", () => {
+		expect(
+			writeUrlFilter(params("group=eden"), {
+				areas: ["東京", "大阪"],
+				query: " カレー ",
+				sort: null,
+			}).toString(),
+		).toBe(params("group=eden&area=東京,大阪&q=カレー").toString());
+	});
+	it("選んでいないものは消す。並べ替えは既定なら書かない", () => {
+		expect(
+			writeUrlFilter(params("area=東京&q=x&sort=soon&tab=list"), {
+				areas: [],
+				query: "",
+				sort: "many",
+			}).toString(),
+		).toBe("tab=list");
+		expect(
+			writeUrlFilter(params(""), {
+				areas: [],
+				query: "",
+				sort: "new",
+			}).toString(),
+		).toBe("sort=new");
+	});
+	it("並べ替えの無いページ（sort: null）では、並べ替えを書かない", () => {
+		expect(
+			writeUrlFilter(params("sort=soon"), {
+				areas: ["東京"],
+				query: "",
+				sort: null,
+			}).toString(),
+		).toBe(params("area=東京").toString());
+	});
+	it("書いたものは、そのまま読める", () => {
+		const f = {
+			areas: ["東京", "京都"],
+			query: "ボドゲ",
+			sort: "soon" as const,
+		};
+		expect(readUrlFilter(writeUrlFilter(params(""), f), true)).toEqual(f);
+	});
+});
 
 describe("覚えている絞り込みを読む", () => {
 	it("エリアは JSON の配列。文字列でないものは捨てる", () => {
@@ -74,6 +170,9 @@ describe("app.html の script", () => {
 	it("保存に使う鍵をすべて見ている", () => {
 		for (const key of [AREA_KEY, QUERY_KEY, WALL_KEY, SORT_KEY, WISH_KEY])
 			expect(script).toContain(`"${key}"`);
+	});
+	it("URL に載せた絞り込みも見ている", () => {
+		expect(script).toContain("(area|q|sort)=");
 	});
 	it("CSP（vite.config.ts）のハッシュと合っている", () => {
 		const hash = createHash("sha256")

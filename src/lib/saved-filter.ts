@@ -71,3 +71,42 @@ export function parseWall(raw: string | null): typeof WALL_DEFAULT {
 
 export const parseSort = (raw: string | null): SpaceSort =>
 	SPACE_SORTS.find((o) => o.key === raw)?.key ?? "many";
+
+// URL に載せる絞り込み（?area=東京,大阪&q=カレー&sort=soon）。開いている一覧の URL を渡せば、踏んだ人にも同じ絞り込みで出る。
+// タグ（?group=）と見せ方（?tab=）は前から URL にある。言葉で絞った文は載せない（保存しない決まり。DESIGN.md）
+export type UrlFilter = {
+	areas: string[];
+	query: string;
+	// ハコの一覧でだけ使う。ほかのページでは null
+	sort: SpaceSort | null;
+};
+const URL_KEYS = ["area", "q", "sort"];
+// どれも書いていなければ null（覚えているものを使う）。1 つでもあれば、書いていないものは選んでいない形にする。
+// 画面にそのまま出るので、エリアは数と長さを限る
+export function readUrlFilter(
+	params: URLSearchParams,
+	spaces: boolean,
+): UrlFilter | null {
+	if (!URL_KEYS.some((k) => params.has(k))) return null;
+	const areas = (params.get("area") ?? "")
+		.split(",")
+		.map((a) => a.trim())
+		.filter((a) => a && a.length <= 20);
+	return {
+		areas: [...new Set(areas)].slice(0, 20),
+		query: (params.get("q") ?? "").slice(0, 200),
+		sort: spaces ? parseSort(params.get("sort")) : null,
+	};
+}
+// params のほかのクエリは残して、絞り込みだけを書き直したもの
+export function writeUrlFilter(
+	params: URLSearchParams,
+	filter: UrlFilter,
+): URLSearchParams {
+	const next = new URLSearchParams(params);
+	for (const k of URL_KEYS) next.delete(k);
+	if (filter.areas.length) next.set("area", filter.areas.join(","));
+	if (filter.query.trim()) next.set("q", filter.query.trim());
+	if (filter.sort && filter.sort !== "many") next.set("sort", filter.sort);
+	return next;
+}

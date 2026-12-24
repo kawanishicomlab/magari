@@ -1,7 +1,9 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import {
+	applyUrlFilter,
 	areaFilter,
+	filterHref,
 	inArea,
 	inQuery,
 	readWish,
@@ -26,7 +28,7 @@ import { type Tag, tagHref } from "#lib/tags.ts";
 import type { EventSummary, SpaceSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
-import { afterNavigate, onNavigate } from "$app/navigation";
+import { afterNavigate, goto, onNavigate } from "$app/navigation";
 import { navigating, page } from "$app/state";
 import type { LayoutProps } from "./$types";
 import "./layout.css";
@@ -36,7 +38,13 @@ const follow = $derived(data.follow);
 // だれが見ているかは HTML に入っていない（公開ページは全員に同じものを配る）。開いた直後と、ページを移るたびに Cookie から読む
 // Cookie を読むまでは、ログインしているか分からない（ログイン中の人に「ログイン」を一瞬見せない）
 let viewerKnown = $state(false);
-afterNavigate(() => {
+afterNavigate((navigation) => {
+	// 絞り込みを URL に書き直しただけ（下の $effect）。ページは移っていない
+	if (navigation.shallow) return;
+	// サイトの中のリンクでも、絞り込みの載った URL に来たら、それを選ぶ。
+	// 開いた直後は restoreFilters が読む。戻る・進むでは選び直さない（絞り込みはページを移っても同じものを使う）
+	if (navigation.to && ["link", "goto", "form"].includes(navigation.type))
+		applyUrlFilter(navigation.to.url);
 	refreshViewer();
 	viewerKnown = true;
 	// 見られた回数（管理者に見せる）。載せる側が自分で見たぶんは数えない
@@ -95,7 +103,7 @@ $effect(() => {
 // ページ遷移: 前のページを画面に残したまま次を組み、見えている画像が出せるようになってから一度に差し替える。
 // フェードはしない（前のページが透けて重なる）。対応していないブラウザでは何もしない
 onNavigate((navigation) => {
-	if (!document.startViewTransition) return;
+	if (navigation.shallow || !document.startViewTransition) return;
 	return new Promise((resolve) => {
 		document.startViewTransition(async () => {
 			resolve();
@@ -203,6 +211,21 @@ async function toggleSearch() {
 	await tick();
 	searchInput?.focus();
 }
+// いまの絞り込みを URL に載せる（?area= ?q= ?sort=）。その URL を渡せば、踏んだ人にも同じ絞り込みで出る。
+// ページは移らず、履歴も足さない（URL を書き直すだけ）。打っている途中は待つ（書き直しの回数に上限のあるブラウザがある）
+$effect(() => {
+	if (!restored || !filterItems) return;
+	const href = filterHref(page.url);
+	const timer = setTimeout(() => {
+		if (href !== location.pathname + location.search)
+			goto(href + location.hash, {
+				shallow: true,
+				replace: true,
+				state: page.state,
+			});
+	}, 250);
+	return () => clearTimeout(timer);
+});
 // 言葉で絞れるのは会だけ（ハコの一覧には出さない）
 const wishable = $derived(page.url.pathname !== "/spaces");
 const wish = $derived(wishResult());
@@ -230,6 +253,8 @@ const wordless = $derived(
 	<!-- ページが ogImage（会のフライヤー、ハコの写真）を返せばそれを、無ければ既定の画像 -->
 	<meta property="og:image" content="{page.url.origin}{page.data.ogImage ?? '/og.png'}" />
 	<meta name="twitter:card" content="summary_large_image" />
+	<!-- 絞り込みの載った URL は、絞らない一覧と HTML が同じなので検索に載せない -->
+	{#if filterItems && ['area', 'q', 'sort'].some((k) => page.url.searchParams.has(k))}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
 
 <a href="#main" class="skip-link btn btn-primary">本文へ</a>
