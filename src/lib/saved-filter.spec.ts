@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
 	AREA_KEY,
 	coversAreas,
+	filterSearch,
 	parseAreas,
 	parseSort,
 	parseWall,
@@ -109,6 +110,16 @@ describe("絞り込みを URL に載せる", () => {
 			sort: "soon" as const,
 		};
 		expect(readUrlFilter(writeUrlFilter(params(""), f), true)).toEqual(f);
+	});
+	it("区切りの , は %2C にせず、そのまま書く（読みやすさのため）", () => {
+		const search = filterSearch(params("area=大阪,兵庫&q=a,b"));
+		expect(search).not.toContain("%2C");
+		expect(search).toContain(`${encodeURIComponent("大阪")},`);
+		expect(readUrlFilter(params(search), false)).toEqual({
+			areas: ["大阪", "兵庫"],
+			query: "a,b",
+			sort: null,
+		});
 	});
 });
 

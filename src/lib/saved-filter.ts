@@ -110,3 +110,6 @@ export function writeUrlFilter(
 	if (filter.sort && filter.sort !== "many") next.set("sort", filter.sort);
 	return next;
 }
+// URL に書く形。エリアを区切る , は %2C にしない（クエリにそのまま書けて、読むときはどちらも同じに読める）
+export const filterSearch = (params: URLSearchParams): string =>
+	params.toString().replaceAll("%2C", ",");

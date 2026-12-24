@@ -1,6 +1,7 @@
 import {
 	AREA_KEY,
 	coversAreas,
+	filterSearch,
 	parseAreas,
 	parseSort,
 	parseWall,
@@ -116,12 +117,14 @@ export function applyUrlFilter(url: URL) {
 // いまの絞り込みを載せた URL（パスとクエリ）。url のほかのクエリ（タグ、見せ方）は残す。
 // 言葉で絞っている間の文は載せない（saveFilters と同じ。言葉は URL に残さない）
 export function filterHref(url: { pathname: string; search: string }): string {
-	const search = writeUrlFilter(new URLSearchParams(url.search), {
-		areas: areaFilter.value,
-		query:
-			wishResult() || wishFilter.state === "reading" ? "" : areaFilter.query,
-		sort: url.pathname === "/spaces" ? spaceSort.value : null,
-	}).toString();
+	const search = filterSearch(
+		writeUrlFilter(new URLSearchParams(url.search), {
+			areas: areaFilter.value,
+			query:
+				wishResult() || wishFilter.state === "reading" ? "" : areaFilter.query,
+			sort: url.pathname === "/spaces" ? spaceSort.value : null,
+		}),
+	);
 	return search ? `${url.pathname}?${search}` : url.pathname;
 }
 
