@@ -68,6 +68,8 @@
 		transparent 45%,
 		rgb(0 0 0 / 0.1)
 	);
+	/* 半透明の面（一覧・カード・空の知らせ）の上の縁に当たる、街灯の明かり。影は落とさず、縁を 1px 明るくするだけ */
+	--edge-light: inset 0 1px 0 rgb(255 245 228 / 0.055);
 }
 
 html {
@@ -432,6 +434,7 @@ h4 {
 		border-radius: var(--radius-lg);
 		background: color-mix(in srgb, var(--color-surface) 50%, transparent);
 		backdrop-filter: blur(15px);
+		box-shadow: var(--edge-light);
 	}
 	.rule-list > .row {
 		display: grid;
@@ -530,6 +533,7 @@ h4 {
 		border-radius: 0;
 		background: none;
 		backdrop-filter: none;
+		box-shadow: none;
 	}
 	.rule-list.times > .row {
 		display: block;
@@ -537,6 +541,7 @@ h4 {
 		border: 1px solid var(--color-line);
 		border-radius: var(--radius-lg);
 		background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+		box-shadow: var(--edge-light);
 	}
 	.rule-list.times > .row:last-child {
 		border-bottom: 1px solid var(--color-line);
@@ -763,6 +768,7 @@ h4 {
 		backdrop-filter: blur(15px);
 		border: 1px solid var(--color-line);
 		border-radius: var(--radius-lg);
+		box-shadow: var(--edge-light);
 	}
 
 	/* 段ボールの地（.kraft）: 平らなクラフト紙に、細かい繊維のざらつきと、ごく薄い中芯の縦縞。名刺のカードの、写真の無いバナーの帯と顔の縁取りに使う */
@@ -838,7 +844,7 @@ h4 {
 			transparent
 		);
 	}
-	/* 見せ方のタブ（プロフィールと、みんなの一覧・フライヤー・カレンダー）。X や Misskey と同じく、幅いっぱいに等分し、選んでいるタブの下に線を一本。
+	/* 見せ方のタブ（プロフィールと、みんなの一覧・フライヤー・カレンダー）。X や Misskey と同じく、幅いっぱいに等分し、選んでいるタブの下にテープを一本。
 	   帯は細くし、字と線は升のまんなかに置く */
 	.tabs {
 		display: flex;
@@ -867,13 +873,18 @@ h4 {
 	.tabs > :is([aria-current], [aria-pressed="true"])::after {
 		content: "";
 		position: absolute;
-		bottom: -1px;
+		bottom: -3px;
 		left: 50%;
-		width: 3.5rem;
-		height: 3px;
-		border-radius: 999px;
-		background: var(--color-accent);
-		transform: translateX(-50%);
+		width: 3.75rem;
+		height: 5px;
+		margin-left: -1.875rem;
+		/* セクション題の下線と同じ、ちぎった布テープ。選んだ拍子に、左から右へ引いて貼る */
+		background-color: var(--color-accent);
+		background-image: var(--tape-weave);
+		clip-path: polygon(1.5% 0, 99% 0, 100% 45%, 98.8% 100%, 0.8% 100%, 0 55%);
+		transform: rotate(-0.8deg);
+		transform-origin: left center;
+		animation: tape-draw 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 	}
 	/* 見せ方の中の道具（カレンダーの週・月の切り替えと前後のボタン、日付の欄）も、名刺のカードと同じく端まで丸くする */
 	.feed .btn,
@@ -1152,6 +1163,7 @@ h4 {
 		border-radius: var(--radius-lg);
 		background: color-mix(in srgb, var(--color-surface) 50%, transparent);
 		backdrop-filter: blur(15px);
+		box-shadow: var(--edge-light);
 	}
 	.empty-title {
 		font-weight: 700;

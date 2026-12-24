@@ -219,13 +219,17 @@ const WORDS = [
 		}
 	}
 	.stats dt {
+		margin-top: 0.15rem;
 		font-size: var(--text-xs);
+		letter-spacing: 0.08em;
 		color: var(--color-muted);
 	}
+	/* 数は見出しと同じマジックの太さで、ラベルとの大きさの差をはっきり付ける */
 	.stats dd {
-		font-size: 2rem;
-		font-weight: 700;
-		line-height: 1.25;
+		font-size: 2.5rem;
+		font-weight: 800;
+		line-height: 1.15;
+		letter-spacing: -0.01em;
 		font-variant-numeric: tabular-nums;
 	}
 	.two-col {
