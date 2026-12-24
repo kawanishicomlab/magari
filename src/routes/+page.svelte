@@ -199,7 +199,9 @@ const WORDS = [
 		}
 	}
 	/* 街灯: ロゴの真上から、暖色の明かりを路面に落とす（地の全体にかけた薄い明かりとは別に、ここだけ溜まりを作る）。
-	   開いた拍子に、蛍光灯のように二、三度またたいて点く */
+	   壊れかけの街灯。開いた拍子に二、三度またたいて点き、そのあとも、しばらく点いていては、ときどき不規則にちらつく
+	   （短く 2 回、1 回だけ、いったん消えかけてから戻る、の 3 つを 11 秒でひと回り）。
+	   明かりが落ちる間は、ロゴも暗くなり、足もとの影も薄くなる（3 つとも同じ刻みで動かす） */
 	.landing::before {
 		content: "";
 		position: absolute;
@@ -215,7 +217,6 @@ const WORDS = [
 			rgb(232 184 122 / 0.06) 55%,
 			transparent
 		);
-		animation: lamp-on 1.3s linear backwards;
 	}
 	@media (min-width: 48rem) {
 		.landing::before {
@@ -225,6 +226,27 @@ const WORDS = [
 			width: 44rem;
 			height: 38rem;
 		}
+	}
+	/* 街灯の下に置いた物として、ロゴの足もとに影を落とす */
+	.landing :global(.hero-logo)::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: auto 6% -4%;
+		height: 16%;
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+		pointer-events: none;
+	}
+	.landing::before,
+	.landing :global(.hero-logo)::after {
+		animation:
+			lamp-on 1.3s linear backwards,
+			lamp-flicker 11s linear 1.3s infinite;
+	}
+	.landing :global(.hero-logo) {
+		animation:
+			lit-on 1.3s linear backwards,
+			lit-flicker 11s linear 1.3s infinite;
 	}
 	@keyframes lamp-on {
 		0% {
@@ -244,6 +266,98 @@ const WORDS = [
 		}
 		60% {
 			opacity: 1;
+		}
+	}
+	@keyframes lit-on {
+		0% {
+			filter: brightness(0.6);
+		}
+		10% {
+			filter: brightness(0.9);
+		}
+		16% {
+			filter: brightness(0.64);
+		}
+		30% {
+			filter: brightness(0.95);
+		}
+		38% {
+			filter: brightness(0.75);
+		}
+		60% {
+			filter: brightness(1);
+		}
+	}
+	@keyframes lamp-flicker {
+		0%,
+		41%,
+		42.4%,
+		44.6%,
+		70%,
+		71%,
+		88%,
+		93.4%,
+		100% {
+			opacity: 1;
+		}
+		41.5%,
+		43.6% {
+			opacity: 0.3;
+		}
+		42.9% {
+			opacity: 0.75;
+		}
+		70.4% {
+			opacity: 0.5;
+		}
+		88.5%,
+		90.6% {
+			opacity: 0.12;
+		}
+		89.3% {
+			opacity: 0.4;
+		}
+		91.2% {
+			opacity: 0.85;
+		}
+		92% {
+			opacity: 0.3;
+		}
+	}
+	@keyframes lit-flicker {
+		0%,
+		41%,
+		42.4%,
+		44.6%,
+		70%,
+		71%,
+		88%,
+		93.4%,
+		100% {
+			filter: brightness(1);
+		}
+		41.5%,
+		43.6% {
+			filter: brightness(0.72);
+		}
+		42.9% {
+			filter: brightness(0.9);
+		}
+		70.4% {
+			filter: brightness(0.8);
+		}
+		88.5%,
+		90.6% {
+			filter: brightness(0.65);
+		}
+		89.3% {
+			filter: brightness(0.76);
+		}
+		91.2% {
+			filter: brightness(0.94);
+		}
+		92% {
+			filter: brightness(0.72);
 		}
 	}
 	/* 一文・ボタン・数表は、上から順に少しずつ遅れて浮かび上がる。テープ（誰か）は、字が出そろってから貼る */
