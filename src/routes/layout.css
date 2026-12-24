@@ -117,26 +117,27 @@ button:not(:disabled) {
    拭いた跡は、濃さの閾を上げて筋を数本に絞る（一面に薄くかけると、霧がかかったように全体が灰色に濁る）。
    むらは細かくしない（数十 px の斑点は、汚れや画像の荒れに見える）。
    拭いた跡とむらの層は、フィルタの範囲をタイルにぴったり合わせる（既定は上下左右に 10% 広く、その広さで継ぎ目を合わせるので、タイルの境に段が出る）。
-   色は青へ寄せず、ガムテープの茶と喧嘩しない無彩色〜わずかに暖色 */
+   色は青へ寄せず、ガムテープの茶と喧嘩しない無彩色〜わずかに暖色。
+   どの層も、気づくかどうかの濃さにとどめる（質感は地の役で、目を引くのは上に載る物。濃くすると、どのページも路面の絵が主役になる） */
 body {
 	color: var(--color-text);
 	background-color: var(--color-bg);
 	background-image:
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.4' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.94  0 0 0 0 0.92  0 0 0 0 0.88  0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 0 0 0 0 0 0.05 0.22 0.55 0.9'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.22'/%3E%3C/svg%3E"),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.9' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0.8 0.35 0.1 0 0 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.5'/%3E%3C/svg%3E"),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.4' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.94  0 0 0 0 0.92  0 0 0 0 0.88  0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 0 0 0 0 0 0.05 0.22 0.55 0.9'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.13'/%3E%3C/svg%3E"),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.9' numOctaves='2' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0.8 0.35 0.1 0 0 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.3'/%3E%3C/svg%3E"),
 		radial-gradient(
 			70rem 42rem at 50% -6rem,
-			rgb(220 170 110 / 0.075),
+			rgb(220 170 110 / 0.045),
 			transparent 70%
 		),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='900'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0016 0.013' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.89  0 0 0 0 0.86  3.4 0 0 0 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.1'/%3E%3C/svg%3E"),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='1100'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.007' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 -0.78'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.4'/%3E%3C/svg%3E"),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='900'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0016 0.013' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.89  0 0 0 0 0.86  3.4 0 0 0 -1.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.05'/%3E%3C/svg%3E"),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='1100'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.007' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 -0.78'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.24'/%3E%3C/svg%3E"),
 		linear-gradient(
 			90deg,
-			rgb(0 0 0 / 0.42),
+			rgb(0 0 0 / 0.26),
 			transparent 24%,
 			transparent 76%,
-			rgb(0 0 0 / 0.42)
+			rgb(0 0 0 / 0.26)
 		),
 		linear-gradient(#161615, #0f0f0f);
 	background-blend-mode:
@@ -1181,6 +1182,64 @@ h4 {
 				calc(var(--spacing-header) * 0.5),
 			transparent var(--spacing-header)
 		);
+	}
+
+	/* 流れるラベル: ヒーロー上端に斜めに張った帯に、テープのラベル + マーキー（notedeck の tickers）。装飾なので aria-hidden */
+	.ticker {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		/* 立入禁止テープのように、画面の端から端へ斜めに張る。両端は画面の外へ逃がし、切れ目を見せない（はみ出しは html の overflow-x: clip が切る） */
+		--bleed: calc(50vw - 50% + 3rem);
+		margin-inline: calc(var(--bleed) * -1);
+		padding: 0.45rem var(--bleed) 0.45rem calc(var(--bleed) + 0.4rem);
+		border-block: 1px solid var(--color-line);
+		background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+		/* 地から少し浮かせて、張ってある物に見せる */
+		box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.28);
+		/* 短い帯ほど傾きが弱く見えるので、狭い画面では強めに振る */
+		transform: rotate(-5deg);
+	}
+	@media (min-width: 48rem) {
+		.ticker {
+			transform: rotate(-4deg);
+		}
+	}
+	.ticker-label {
+		flex-shrink: 0;
+	}
+	.ticker-items {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 1.25rem,
+			#000 calc(100% - 2.5rem),
+			transparent
+		);
+	}
+	.ticker-track {
+		display: flex;
+		width: max-content;
+		animation: ticker 48s linear infinite;
+	}
+	.ticker-track > span {
+		padding-inline: 1.25rem;
+		font-size: var(--text-meta);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		white-space: nowrap;
+		color: var(--color-muted);
+	}
+	.ticker:hover .ticker-track {
+		animation-play-state: paused;
+	}
+	@keyframes ticker {
+		to {
+			transform: translateX(-50%);
+		}
 	}
 
 	/* 規約などの読みもの。見出しは明朝、本文は 1 段落ずつ間を空ける */

@@ -245,8 +245,8 @@ async function printPoster(i: number) {
 <!-- 上辺のテープに、何のページか（場・人・団体）を書く。名前の下の行では繰り返さない -->
 <header class="profile-card mt-6 mb-8 p-5 sm:p-6" data-tape={KIND_LABEL[actor.kind]}>
 	<!-- 名刺の部分は X や Misskey のプロフィールと同じ並び: カードの上辺いっぱいにバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID。
-	     写真が無ければ、同じ高さの、地より一段沈めた帯。顔の縁取りはカードの地の色 -->
-	<div class="profile-banner relative -mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">
+	     写真が無ければ、地より一段沈めた低い帯（顔が半分掛かる高さ。何も無い帯を 3:1 のまま残すと、空きが目立つ）。顔の縁取りはカードの地の色 -->
+	<div class="profile-banner relative -mx-5 -mt-5 {actor.headerUrl ? 'aspect-[3/1]' : 'h-16 sm:h-20'} overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">
 		{#if actor.headerUrl}<Picture src={actor.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" /><span class="profile-fade"></span>{/if}
 	</div>
 	<div class="flex items-start justify-between gap-3">

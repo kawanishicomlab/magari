@@ -54,7 +54,7 @@ const stats = $derived([
 function pickArea(area: string) {
 	areaFilter.value = [area];
 }
-// どんな間が開いているか。一文の下に、小さく並べる
+// 上を流れる帯。どんな間が開いているか
 const WORDS = [
 	"間借り店舗",
 	"日替わり店長",
@@ -75,7 +75,17 @@ const WORDS = [
 	<meta name="description" content="今日も、誰かが開けている。行ってもいい。ひとこと書けば、開けられる。間借り店舗・日替わり店長・ライブ・自助会・オフ会を一箇所で。" />
 </svelte:head>
 
-<!-- 最初の画面は、左に一文・どんな間が開いているかの言葉・ボタン・いまの規模、右にロゴ。その下に実物（間・ハコ・エリア）を続ける -->
+<!-- 最初の画面は、左に一文・ボタン・いまの規模、右にロゴ。その下に実物（間・ハコ・エリア）を続ける -->
+<div class="ticker mt-2" aria-hidden="true">
+	<span class="chip chip-tape ticker-label">こんな間</span>
+	<span class="ticker-items">
+		<span class="ticker-track">
+			{#each [...WORDS, ...WORDS] as word, i (i)}<span>{word}</span>{/each}
+		</span>
+	</span>
+</div>
+<p class="sr-only">{WORDS.join('、')}。</p>
+
 <section class="landing">
 	<div>
 		<h1 class="headline text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.28] whitespace-nowrap lg:text-[3.875rem]">
@@ -84,8 +94,6 @@ const WORDS = [
 		<p class="mt-6 text-md leading-loose text-muted">
 			行ってもいい。ひとこと書けば、開けられる。
 		</p>
-		<!-- 語の途中では折らず、区切りの点は行の頭に残さない（.meta） -->
-		<p class="meta mt-3 max-w-[30rem] text-meta leading-relaxed tracking-[0.04em] text-dim"><span>{#each WORDS as word (word)}<span class="meta-dot whitespace-nowrap">{word}</span>{/each}</span></p>
 		<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
 			<a href="/new" class="btn btn-primary">とりあえず開ける</a>
 			<a href="/events" class="more">開いている所を見る ›</a>
@@ -193,7 +201,8 @@ const WORDS = [
 	/* 街灯: ロゴの真上から、暖色の明かりを路面に落とす（地の全体にかけた薄い明かりとは別に、ここだけ溜まりを作る）。
 	   壊れかけの街灯。開いた拍子に二、三度またたいて点き、そのあとも、しばらく点いていては、ときどき不規則にちらつく
 	   （短く 2 回、1 回だけ、いったん消えかけてから戻る、の 3 つを 11 秒でひと回り）。
-	   明かりが落ちる間は、ロゴも暗くなり、足もとの影も薄くなる（3 つとも同じ刻みで動かす） */
+	   明かりが落ちる間は、ロゴも暗くなり、足もとの影も薄くなる（3 つとも同じ刻みで動かす）。
+	   明かりは薄く、ちらつきも浅くする（気づく人が気づく程度。強いと、一文より先に目を取る） */
 	.landing::before {
 		content: "";
 		position: absolute;
@@ -205,8 +214,8 @@ const WORDS = [
 		pointer-events: none;
 		background: radial-gradient(
 			closest-side,
-			rgb(232 184 122 / 0.2),
-			rgb(232 184 122 / 0.06) 55%,
+			rgb(232 184 122 / 0.11),
+			rgb(232 184 122 / 0.035) 55%,
 			transparent
 		);
 	}
@@ -226,7 +235,7 @@ const WORDS = [
 		z-index: -1;
 		inset: auto 6% -4%;
 		height: 16%;
-		background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent);
 		pointer-events: none;
 	}
 	.landing::before,
@@ -262,19 +271,19 @@ const WORDS = [
 	}
 	@keyframes lit-on {
 		0% {
-			filter: brightness(0.6);
+			filter: brightness(0.84);
 		}
 		10% {
-			filter: brightness(0.9);
+			filter: brightness(0.96);
 		}
 		16% {
-			filter: brightness(0.64);
+			filter: brightness(0.86);
 		}
 		30% {
-			filter: brightness(0.95);
+			filter: brightness(0.98);
 		}
 		38% {
-			filter: brightness(0.75);
+			filter: brightness(0.9);
 		}
 		60% {
 			filter: brightness(1);
@@ -294,26 +303,26 @@ const WORDS = [
 		}
 		41.5%,
 		43.6% {
-			opacity: 0.3;
+			opacity: 0.65;
 		}
 		42.9% {
-			opacity: 0.75;
+			opacity: 0.88;
 		}
 		70.4% {
-			opacity: 0.5;
+			opacity: 0.75;
 		}
 		88.5%,
 		90.6% {
-			opacity: 0.12;
+			opacity: 0.56;
 		}
 		89.3% {
-			opacity: 0.4;
+			opacity: 0.7;
 		}
 		91.2% {
-			opacity: 0.85;
+			opacity: 0.93;
 		}
 		92% {
-			opacity: 0.3;
+			opacity: 0.65;
 		}
 	}
 	@keyframes lit-flicker {
@@ -330,26 +339,26 @@ const WORDS = [
 		}
 		41.5%,
 		43.6% {
-			filter: brightness(0.72);
+			filter: brightness(0.89);
 		}
 		42.9% {
-			filter: brightness(0.9);
+			filter: brightness(0.96);
 		}
 		70.4% {
-			filter: brightness(0.8);
+			filter: brightness(0.92);
 		}
 		88.5%,
 		90.6% {
-			filter: brightness(0.65);
+			filter: brightness(0.86);
 		}
 		89.3% {
-			filter: brightness(0.76);
+			filter: brightness(0.9);
 		}
 		91.2% {
-			filter: brightness(0.94);
+			filter: brightness(0.98);
 		}
 		92% {
-			filter: brightness(0.72);
+			filter: brightness(0.89);
 		}
 	}
 	/* 一文・ボタン・数表は、上から順に少しずつ遅れて浮かび上がる。テープ（誰か）は、字が出そろってから貼る */
@@ -360,13 +369,10 @@ const WORDS = [
 		animation-delay: 0.1s;
 	}
 	.landing > div > :nth-child(3) {
-		animation-delay: 0.16s;
+		animation-delay: 0.18s;
 	}
 	.landing > div > :nth-child(4) {
-		animation-delay: 0.22s;
-	}
-	.landing > div > :nth-child(5) {
-		animation-delay: 0.3s;
+		animation-delay: 0.28s;
 	}
 	@keyframes rise {
 		from {
