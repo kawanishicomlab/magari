@@ -1,5 +1,6 @@
 // 「きょうの会」の Misskey での書き方。X と違い、長さに余裕があってリンクに料金がかからないので、
-// 1 日 1 本にまとめ（続けて何本も出すのは、misskey.io の決まりが禁じている）、題を会のページへのリンクにする
+// 1 日 1 本にまとめ（続けて何本も出すのは、misskey.io の決まりが禁じている）、題を会のページへのリンクにする。
+// 地域の見出しは、その地域で絞った一覧（/events?area=）へのリンクにする（きょうより先の会も、その地域のものだけ見られる）
 import { compareArea } from "../area.ts";
 import { formatDay } from "../date.ts";
 import type { DigestRow } from "./digest.ts";
@@ -74,7 +75,19 @@ export function misskeyDraft(
 		for (const e of events.slice(0, count)) {
 			if (groupOf(e.row.area) !== group) {
 				group = groupOf(e.row.area);
-				lines.push(`【${group}】`);
+				// 関西は、その日に会のある府県をまとめて選ぶ（会の無い府県を選んでも、一覧に何も足されない）
+				const areas = [
+					...new Set(
+						events
+							.filter((x) => groupOf(x.row.area) === group)
+							.flatMap((x) => x.row.area ?? []),
+					),
+				];
+				lines.push(
+					areas.length
+						? `【[${group}](${origin}/events?${new URLSearchParams({ area: areas.join(",") })})】`
+						: `【${group}】`,
+				);
 			}
 			lines.push(
 				`${e.row.time}${e.venue ? ` ${e.venue}` : ""}`,

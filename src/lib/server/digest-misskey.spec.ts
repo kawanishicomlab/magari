@@ -29,7 +29,9 @@ describe("mfmSafe", () => {
 });
 
 describe("misskeyDraft", () => {
-	it("1 日 1 本。地域ごとに並べ、題は会のページへのリンクにする", () => {
+	const list = (...areas: string[]) =>
+		`https://magari.cc/events?area=${encodeURIComponent(areas.join(","))}`;
+	it("1 日 1 本。地域ごとに並べ、題は会のページへ、地域の見出しはその地域で絞った一覧へのリンクにする", () => {
 		const draft = misskeyDraft(
 			DAY,
 			[
@@ -49,15 +51,15 @@ describe("misskeyDraft", () => {
 			// 見出しと一覧へのリンクだけを見せて、会の並びは畳む（タイムラインを長く占めない）
 			cw: "12/17(木) きょうの会 https://magari.cc/#events",
 			text: [
-				"【東京】",
+				`【[東京](${list("東京")})】`,
 				"17:00 エデン神田",
 				"[ごみごはん](https://magari.cc/e/e1)",
 				"",
-				"【関西】",
+				`【[関西](${list("兵庫")})】`,
 				"18:00 エデン神戸",
 				"[婚活お悩み相談バー｜ガルシア](https://magari.cc/e/e2)",
 				"",
-				"【福岡】",
+				`【[福岡](${list("福岡")})】`,
 				"17:00",
 				"[ごみごはん](https://magari.cc/e/e3)",
 				"",
@@ -65,6 +67,21 @@ describe("misskeyDraft", () => {
 			].join("\n"),
 			eventIds: ["e1", "e2", "e3"],
 		});
+	});
+
+	it("関西の見出しは、その日に会のある府県をまとめて絞る。地域の分からない会の見出しはリンクにしない", () => {
+		const text = misskeyDraft(
+			DAY,
+			[
+				row({ eventId: "e1", area: "大阪" }),
+				row({ eventId: "e2", area: "京都" }),
+				row({ eventId: "e3", area: "大阪" }),
+				row({ eventId: "e4", area: null }),
+			],
+			ORIGIN,
+		)?.text;
+		expect(text).toContain(`【[関西](${list("大阪", "京都")})】`);
+		expect(text).toContain("【そのほか】");
 	});
 
 	it("会が無ければ、何も出さない", () => {
