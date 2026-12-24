@@ -633,21 +633,24 @@ function toggle() {
 			display: inline;
 		}
 	}
-	/* 布ガムテープ（.tape と同じ織り目と照り）の地に、白墨と引いた線 */
+	/* 暗い面に 1px の線の丸いボタンに、白墨と引いた線。色は足さない（テープの色の丸は、どのページでも画面でいちばん大きい茶色の面になっていた）。
+	   持っている間だけ、縁をテープの色にする */
 	.chalk {
 		display: grid;
 		place-items: center;
 		/* 親指で押す主なボタン（投稿ボタンの大きさ）。地から浮かせて、どのページでも目に入るようにする */
 		width: 3.5rem;
 		height: 3.5rem;
+		border: 1px solid var(--color-line-strong);
 		border-radius: 9999px;
-		background-color: var(--color-accent);
-		background-image: var(--tape-weave), var(--tape-sheen);
+		background-color: var(--color-surface);
 		box-shadow:
+			var(--edge-light),
 			0 2px 4px rgb(0 0 0 / 0.45),
 			0 10px 22px -6px rgb(0 0 0 / 0.7);
 		transition:
 			background-color 0.15s,
+			border-color 0.15s,
 			scale 0.1s;
 	}
 	.chalk:active {
@@ -660,9 +663,12 @@ function toggle() {
 			height: 3rem;
 		}
 	}
-	.chalk:hover,
+	.chalk:hover {
+		background-color: var(--color-surface-2);
+	}
 	.chalk.holding {
-		background-color: var(--color-accent-2);
+		border-color: var(--color-accent);
+		background-color: var(--color-surface-2);
 	}
 	.chalk svg {
 		width: 62%;

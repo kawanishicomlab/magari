@@ -243,7 +243,7 @@ async function printPoster(i: number) {
 
 <!-- 人・団体・ハコとも同じ名刺のカード（.profile-card）。上から、名前、紹介、リンクと設備、アクセス、声のかけ方。列には分けない（中身の量で左右の釣り合いが崩れるため） -->
 <!-- 上辺のテープに、何のページか（場・人・団体）を書く。名前の下の行では繰り返さない -->
-<header class="profile-card mt-6 mb-8 p-5 pb-12 sm:p-6 sm:pb-13" data-tape={KIND_LABEL[actor.kind]}>
+<header class="profile-card mt-6 mb-8 p-5 sm:p-6" data-tape={KIND_LABEL[actor.kind]}>
 	<!-- 名刺の部分は X や Misskey のプロフィールと同じ並び: カードの上辺いっぱいにバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID。
 	     写真が無ければ、同じ高さの段ボールの帯。顔の縁取りも段ボール -->
 	<div class="kraft relative -mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">

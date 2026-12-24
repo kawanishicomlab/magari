@@ -239,7 +239,7 @@ const words = (name: string) =>
 	.sign:active {
 		translate: 0 0;
 	}
-	/* 非公式の札: 赤いチョークで囲んだ小さな字 */
+	/* 非公式の札: 赤いチョークで囲んだ小さな字。字が載る小さな物なので傾けない */
 	.stamp {
 		padding: 0.05rem 0.4rem;
 		border: 1.5px solid currentColor;
@@ -248,6 +248,5 @@ const words = (name: string) =>
 		font-size: var(--text-2xs);
 		font-weight: 800;
 		letter-spacing: 0.14em;
-		transform: rotate(-3deg);
 	}
 </style>

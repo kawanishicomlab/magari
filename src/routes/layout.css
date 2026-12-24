@@ -797,41 +797,16 @@ h4 {
 	}
 	/* 名刺のカード（人・団体・ハコのページの上部）。地と並びは X や Misskey のプロフィールと同じ暗いカードで、
 	   角の丸みと透け方は Misskey に寄せる（角は 12px、地は半透明で下のアスファルトをぼかして透かす）。
-	   その暗いカードを、黒い段ボールの箱（つや消しの黒い化粧箱）に見立てる。クラフト紙の茶や繊維のざらつきは使わず、色は足さない:
-	   中芯の波の筋を、山の明るみと谷の影だけで浮かせ、下に折り目（罫線）を 1 本、その下の帯（箱のふた）の左に箱の印（天地無用の矢印）を白で薄く刷る。
-	   帯には中身を置かない（下の余白を、帯のぶん広げてある）。印が字に重ならず、右下の落書きのボタンにも隠れない。
+	   面には何も刷らない（前は黒い段ボールの箱に見立てて、中芯の筋・折り目・「天地無用」の矢印を重ねていた。字が縞の上に載って読みにくく、印は小ネタだった）。
 	   上辺はガムテープでアスファルトに貼る */
 	.profile-card {
 		position: relative;
 		background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
-		background-image:
-			/* 箱に刷ってある「天地無用」の矢印（自動のビラの段ボールと同じ印） */
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 24' fill='none' stroke='%23f1efe9' stroke-opacity='0.2' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 19V6M2.500 10.500 7 5l4.500 5.500M23 19V6M18.500 10.500 23 5l4.500 5.500M1 23h28'/%3E%3C/svg%3E"),
-			/* 折り目: 押した溝の影と、その下の縁に当たる明かり */
-			linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.45)),
-			linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)),
-			/* 中芯の波の筋: 山の明るみと、谷の影 */
-			repeating-linear-gradient(
-				90deg,
-				transparent 0 6px,
-				rgb(255 255 255 / 0.035) 6px 8px,
-				transparent 8px 9px,
-				rgb(0 0 0 / 0.16) 9px 11px
-			),
-			linear-gradient(170deg, rgb(255 255 255 / 0.04), transparent 45%);
-		background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
-		background-position:
-			left 1.25rem bottom 0.5rem,
-			left bottom 2rem,
-			left bottom calc(2rem - 1px),
-			0 0,
-			0 0;
-		background-size:
-			1.3rem auto,
-			100% 1px,
-			100% 1px,
-			auto,
-			auto;
+		background-image: linear-gradient(
+			170deg,
+			rgb(255 255 255 / 0.04),
+			transparent 45%
+		);
 		backdrop-filter: blur(15px);
 		border-radius: var(--radius-lg);
 		box-shadow:
@@ -1209,64 +1184,6 @@ h4 {
 				calc(var(--spacing-header) * 0.5),
 			transparent var(--spacing-header)
 		);
-	}
-
-	/* 流れるラベル: ヒーロー上端に斜めに張った帯に、テープのラベル + マーキー（notedeck の tickers）。装飾なので aria-hidden */
-	.ticker {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		/* 立入禁止テープのように、画面の端から端へ斜めに張る。両端は画面の外へ逃がし、切れ目を見せない（はみ出しは html の overflow-x: clip が切る） */
-		--bleed: calc(50vw - 50% + 3rem);
-		margin-inline: calc(var(--bleed) * -1);
-		padding: 0.45rem var(--bleed) 0.45rem calc(var(--bleed) + 0.4rem);
-		border-block: 1px solid var(--color-line);
-		background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-		/* 地から少し浮かせて、張ってある物に見せる */
-		box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.28);
-		/* 短い帯ほど傾きが弱く見えるので、狭い画面では強めに振る */
-		transform: rotate(-5deg);
-	}
-	@media (min-width: 48rem) {
-		.ticker {
-			transform: rotate(-4deg);
-		}
-	}
-	.ticker-label {
-		flex-shrink: 0;
-	}
-	.ticker-items {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		mask-image: linear-gradient(
-			to right,
-			transparent,
-			#000 1.25rem,
-			#000 calc(100% - 2.5rem),
-			transparent
-		);
-	}
-	.ticker-track {
-		display: flex;
-		width: max-content;
-		animation: ticker 48s linear infinite;
-	}
-	.ticker-track > span {
-		padding-inline: 1.25rem;
-		font-size: var(--text-meta);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		white-space: nowrap;
-		color: var(--color-muted);
-	}
-	.ticker:hover .ticker-track {
-		animation-play-state: paused;
-	}
-	@keyframes ticker {
-		to {
-			transform: translateX(-50%);
-		}
 	}
 
 	/* 規約などの読みもの。見出しは明朝、本文は 1 段落ずつ間を空ける */

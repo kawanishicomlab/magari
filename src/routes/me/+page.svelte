@@ -53,7 +53,7 @@ async function unlink(id: string) {
 <svelte:head><title>自分 | イベントカレンダー◱</title></svelte:head>
 
 <!-- 自分のページ（/@handle）と同じ名刺のカード（.profile-card）: 上辺にバナー、その下端に重ねて左に丸い顔、右にボタン、下に名前と @ID -->
-<header class="profile-card mt-6 mb-8 p-5 pb-12 sm:p-6 sm:pb-13" data-tape="自分">
+<header class="profile-card mt-6 mb-8 p-5 sm:p-6" data-tape="自分">
 	<div class="kraft relative -mx-5 -mt-5 aspect-[3/1] overflow-hidden rounded-t-(--radius-lg) sm:-mx-6 sm:-mt-6">
 		{#if data.headerUrl}<Picture src={data.headerUrl} alt="" sizes="(min-width: 64rem) 60rem, 100vw" class="h-full w-full object-cover" /><span class="profile-fade"></span>{/if}
 	</div>

@@ -54,7 +54,7 @@ const stats = $derived([
 function pickArea(area: string) {
 	areaFilter.value = [area];
 }
-// 上を流れる帯。どんな間が開いているか
+// どんな間が開いているか。一文の下に、小さく並べる
 const WORDS = [
 	"間借り店舗",
 	"日替わり店長",
@@ -75,17 +75,7 @@ const WORDS = [
 	<meta name="description" content="今日も、誰かが開けている。行ってもいい。ひとこと書けば、開けられる。間借り店舗・日替わり店長・ライブ・自助会・オフ会を一箇所で。" />
 </svelte:head>
 
-<!-- 最初の画面は、左に一文・ボタン・いまの規模、右にロゴ。その下に実物（間・ハコ・エリア）を続ける -->
-<div class="ticker mt-2" aria-hidden="true">
-	<span class="chip chip-tape ticker-label">こんな間</span>
-	<span class="ticker-items">
-		<span class="ticker-track">
-			{#each [...WORDS, ...WORDS] as word, i (i)}<span>{word}</span>{/each}
-		</span>
-	</span>
-</div>
-<p class="sr-only">{WORDS.join('、')}。</p>
-
+<!-- 最初の画面は、左に一文・どんな間が開いているかの言葉・ボタン・いまの規模、右にロゴ。その下に実物（間・ハコ・エリア）を続ける -->
 <section class="landing">
 	<div>
 		<h1 class="headline text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.28] whitespace-nowrap lg:text-[3.875rem]">
@@ -94,6 +84,8 @@ const WORDS = [
 		<p class="mt-6 text-md leading-loose text-muted">
 			行ってもいい。ひとこと書けば、開けられる。
 		</p>
+		<!-- 語の途中では折らず、区切りの点は行の頭に残さない（.meta） -->
+		<p class="meta mt-3 max-w-[30rem] text-meta leading-relaxed tracking-[0.04em] text-dim"><span>{#each WORDS as word (word)}<span class="meta-dot whitespace-nowrap">{word}</span>{/each}</span></p>
 		<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
 			<a href="/new" class="btn btn-primary">とりあえず開ける</a>
 			<a href="/events" class="more">開いている所を見る ›</a>
@@ -368,10 +360,13 @@ const WORDS = [
 		animation-delay: 0.1s;
 	}
 	.landing > div > :nth-child(3) {
-		animation-delay: 0.18s;
+		animation-delay: 0.16s;
 	}
 	.landing > div > :nth-child(4) {
-		animation-delay: 0.28s;
+		animation-delay: 0.22s;
+	}
+	.landing > div > :nth-child(5) {
+		animation-delay: 0.3s;
 	}
 	@keyframes rise {
 		from {

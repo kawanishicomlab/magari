@@ -206,16 +206,6 @@ $effect(() => {
 		/* はみ出すテープのぶん、上の操作の行から離す */
 		margin-top: 1.1rem;
 	}
-	/* 中芯の波の筋: 山の明るみと、谷の影（layout.css の .profile-card と同じ） */
-	.cal-sheet {
-		background-image: repeating-linear-gradient(
-			90deg,
-			transparent 0 6px,
-			rgb(255 255 255 / 0.035) 6px 8px,
-			transparent 8px 9px,
-			rgb(0 0 0 / 0.16) 9px 11px
-		);
-	}
 	/* 空いている日。会の札と違って、点線の枠だけ（まだ何も貼られていない） */
 	.vacant {
 		display: block;
