@@ -1032,8 +1032,7 @@ export const SOURCES: Source[] = [
 			kind: "space",
 			name: "Torary Nand",
 			address: "大阪府大阪市中央区本町橋7-13 松井ビル3階",
-			summary:
-				"Torary project のアジト的BAR。2階はレコード店の Twindisc。",
+			summary: "Torary project のアジト的BAR。2階はレコード店の Twindisc。",
 			photo: "/sources/torary-nand.webp",
 			xHandle: "torarynand",
 			instagram: "torary_nand",
