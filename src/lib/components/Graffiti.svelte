@@ -543,14 +543,27 @@ function toggle() {
 		z-index: -1;
 		overflow: hidden;
 		pointer-events: none;
-		/* 前へ出す・後ろへ戻すは、押した手応えのうちに済ませる（0.2 秒では、暗がりと絵が遅れて付いてくるように見えた） */
-		transition: background-color 0.08s ease-out;
 	}
 	/* チョークを持っている間は、地面を中身の前へ出し（ヘッダーと道具箱よりは下）、中身には薄い暗がりを掛ける。
 	   描いている線が、本文やカードに隠れず、それより明るく見える */
 	.ground.holding {
 		z-index: 44;
+	}
+	/* 暗がりは、画面の大きさの 1 枚を別に敷いて、濃さだけを変える。
+	   前は地面（ページ全体の高さがある）の地の色を変えていたので、長いページほど塗り直しが重く、暗くなる・明るくなるのが遅れた */
+	.ground::before {
+		content: "";
+		position: fixed;
+		inset: 0;
 		background-color: color-mix(in srgb, var(--color-bg) 55%, transparent);
+		opacity: 0;
+	}
+	/* 濃さを少しずつ変えるのは、前へ出すときだけ。戻すときは一度に切り替える:
+	   戻した地面は中身の後ろに入り、ぼかして透かしている面（一覧、カード、ナビ）の下地になる。
+	   そこで濃さを少しずつ変えると、その面を 1 こまごとにぼかし直すことになり、戻りだけが重くなる */
+	.ground.holding::before {
+		opacity: 1;
+		transition: opacity 0.08s ease-out;
 	}
 	/* 地面の目（ざらつき）は描くたびに計算せず、SVG のノイズで全体を薄く抜く */
 	.ground canvas {
@@ -562,10 +575,10 @@ function toggle() {
 		/* 読む間は、絵を地面に馴染んだ跡まで薄くする（原色のままだと、上に載る本文の字が読めない）。
 		   チョークを持っている間だけ、描いている色のまま見せる */
 		opacity: 0.4;
-		transition: opacity 0.08s ease-out;
 	}
 	.ground.holding canvas {
 		opacity: 1;
+		transition: opacity 0.08s ease-out;
 	}
 	.catch {
 		position: fixed;
