@@ -41,15 +41,6 @@ const areas = $derived.by(() => {
 	return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
 });
 const areaMax = $derived(Math.max(1, ...areas.map(([, n]) => n)));
-// いまの規模。数表にして見せる
-const stats = $derived([
-	{ label: "この7日の間", value: data.events.length },
-	{ label: "ハコ", value: data.spaces.length },
-	{
-		label: "エリア",
-		value: new Set(data.spaces.map((s) => s.area).filter(Boolean)).size,
-	},
-]);
 // エリアを選んだ状態で一覧へ。選択は一覧の絞り込み（AreaFilter）と同じ場所に残す
 function pickArea(area: string) {
 	areaFilter.value = [area];
@@ -75,7 +66,7 @@ const WORDS = [
 	<meta name="description" content="今日も、誰かが開けている。行ってもいい。ひとこと書けば、開けられる。間借り店舗・日替わり店長・ライブ・自助会・オフ会を一箇所で。" />
 </svelte:head>
 
-<!-- 最初の画面は、左に一文・ボタン・いまの規模、右にロゴ。その下に実物（間・ハコ・エリア）を続ける -->
+<!-- 最初の画面は、左に一文・ボタン、右にロゴ。その下に実物（間・ハコ・エリア）を続ける -->
 <div class="ticker mt-2" aria-hidden="true">
 	<span class="chip chip-tape ticker-label">こんな間</span>
 	<span class="ticker-items">
@@ -98,11 +89,6 @@ const WORDS = [
 			<a href="/new" class="btn btn-primary">とりあえず開ける</a>
 			<a href="/events" class="more">開いている所を見る ›</a>
 		</div>
-		<dl class="stats">
-			{#each stats as st (st.label)}
-				<div><dt>{st.label}</dt><dd>{st.value}</dd></div>
-			{/each}
-		</dl>
 	</div>
 	<HeroLogo />
 </section>
@@ -189,13 +175,13 @@ const WORDS = [
 		display: grid;
 		gap: 2rem;
 		align-items: center;
-		padding-block: 2.5rem 3rem;
+		padding-block: 2.5rem 1.5rem;
 	}
 	@media (min-width: 48rem) {
 		.landing {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 3rem;
-			padding-block: 4rem 3.5rem;
+			padding-block: 4rem 2rem;
 		}
 	}
 	/* 街灯: ロゴの真上から、暖色の明かりを路面に落とす（地の全体にかけた薄い明かりとは別に、ここだけ溜まりを作る）。
@@ -361,7 +347,7 @@ const WORDS = [
 			filter: brightness(0.89);
 		}
 	}
-	/* 一文・ボタン・数表は、上から順に少しずつ遅れて浮かび上がる。テープ（誰か）は、字が出そろってから貼る */
+	/* 一文・ボタンは、上から順に少しずつ遅れて浮かび上がる。テープ（誰か）は、字が出そろってから貼る */
 	.landing > div > * {
 		animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 	}
@@ -371,53 +357,11 @@ const WORDS = [
 	.landing > div > :nth-child(3) {
 		animation-delay: 0.18s;
 	}
-	.landing > div > :nth-child(4) {
-		animation-delay: 0.28s;
-	}
 	@keyframes rise {
 		from {
 			opacity: 0;
 			translate: 0 14px;
 		}
-	}
-	/* いまの規模。罫線で区切った数表 */
-	.stats {
-		display: flex;
-		flex-wrap: wrap;
-		margin-top: 2.5rem;
-		border-top: 1px solid var(--color-line);
-	}
-	.stats > div {
-		display: flex;
-		flex-direction: column-reverse;
-		padding: 0.75rem 1.5rem 0 0;
-		margin-right: 1.5rem;
-		border-right: 1px solid var(--color-line);
-	}
-	.stats > div:last-child {
-		border-right: none;
-		margin-right: 0;
-		padding-right: 0;
-	}
-	/* 狭い画面では、幅いっぱいに 3 等分する（左に寄せると、右が空いて見える） */
-	@media (max-width: 47.99rem) {
-		.stats > div {
-			flex: 1;
-		}
-	}
-	.stats dt {
-		margin-top: 0.15rem;
-		font-size: var(--text-xs);
-		letter-spacing: 0.08em;
-		color: var(--color-muted);
-	}
-	/* 数は見出しと同じマジックの太さで、ラベルとの大きさの差をはっきり付ける */
-	.stats dd {
-		font-size: 2.5rem;
-		font-weight: 800;
-		line-height: 1.15;
-		letter-spacing: -0.01em;
-		font-variant-numeric: tabular-nums;
 	}
 	.two-col {
 		display: grid;
