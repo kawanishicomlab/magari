@@ -1020,4 +1020,25 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// Torary Nand（トラリーナンド）。Torary project のバー。味園ビル 2 階から、2025 年に本町橋へ移った（岸本さんの note）。
+	// 中身は X（@torarynand）と Instagram（@torary_nand）のプロフィールから。住所は X のプロフィールのもの（ビルの名前は、2 階の Twindisc の店舗案内から）。
+	// 公式サイトも公開の予定表も無いので、会は写さない。
+	// アイコンは X のアイコン、バナーは岸本さんの note の見出しの写真
+	{
+		id: "torary-nand",
+		area: "大阪",
+		actor: {
+			handle: "torary_nand",
+			kind: "space",
+			name: "Torary Nand",
+			address: "大阪府大阪市中央区本町橋7-13 松井ビル3階",
+			summary:
+				"Torary project のアジト的BAR。2階はレコード店の Twindisc。",
+			photo: "/sources/torary-nand.webp",
+			xHandle: "torarynand",
+			instagram: "torary_nand",
+			icon: "/sources/torary-nand-icon.jpg",
+		},
+		role: "space",
+	},
 ];
