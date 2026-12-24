@@ -546,10 +546,22 @@ h4 {
 	.rule-list.times > .row:last-child {
 		border-bottom: 1px solid var(--color-line);
 	}
+	/* hover で、1 枚をつまんで持ち上げる（線が濃くなり、面が一段明るくなって、1px 浮く） */
+	.rule-list.times > a.row {
+		transition:
+			border-color 0.15s,
+			background-color 0.15s,
+			translate 0.15s;
+	}
 	@media (hover: hover) {
 		.rule-list.times > a.row:hover {
 			border-color: var(--color-line-strong);
+			background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+			translate: 0 -1px;
 		}
+	}
+	.rule-list.times > a.row:active {
+		translate: 0;
 	}
 	/* カレンダーやまとめの行から飛んできた日は、区切りの字をテープの色にして着いた先を示す */
 	:target > .day-lead,

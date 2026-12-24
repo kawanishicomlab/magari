@@ -31,6 +31,8 @@ const next = $derived.by(() => {
 });
 // 間の多いハコを 5 つ
 const topSpaces = $derived(sortSpaces(data.spaces, "many").slice(0, 5));
+// 行の下に引くチョークの線の長さ（いちばん多い所を 1 とした割合）
+const spaceMax = $derived(Math.max(1, ...topSpaces.map((s) => s.upcoming)));
 // この 7 日に間のあるエリアを、多い順に
 const areas = $derived.by(() => {
 	const counts = new Map<string, number>();
@@ -38,6 +40,7 @@ const areas = $derived.by(() => {
 		if (e.area) counts.set(e.area, (counts.get(e.area) ?? 0) + 1);
 	return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
 });
+const areaMax = $derived(Math.max(1, ...areas.map(([, n]) => n)));
 // いまの規模。数表にして見せる
 const stats = $derived([
 	{ label: "この7日の間", value: data.events.length },
@@ -85,8 +88,8 @@ const WORDS = [
 
 <section class="landing">
 	<div>
-		<h1 class="headline text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.3] whitespace-nowrap">
-			今日も、<br /><span class="tape tape-stick mr-1 px-3 leading-[1.15]">誰か</span>が開けている。
+		<h1 class="headline text-[clamp(2.1rem,6vw,3.5rem)] leading-[1.28] whitespace-nowrap lg:text-[3.875rem]">
+			今日も、<br /><span class="tape tape-stick mr-1 px-3 leading-[1.15] [animation-delay:0.3s]">誰か</span>が開けている。
 		</h1>
 		<p class="mt-6 text-md leading-loose text-muted">
 			行ってもいい。ひとこと書けば、開けられる。
@@ -155,7 +158,7 @@ const WORDS = [
 		</div>
 		<div class="rule-list">
 			{#each topSpaces as sp (sp.handle)}
-				<a href="/@{sp.handle}" class="space-row group">
+				<a href="/@{sp.handle}" class="space-row group" style:--w={sp.upcoming / spaceMax}>
 					<span class="min-w-0 truncate text-md font-bold group-hover:text-accent-ink">{sp.name}</span>
 					{#if sp.area}<span class="text-sm text-muted">{sp.area}</span>{/if}
 					<span class="ml-auto text-sm whitespace-nowrap text-muted tabular-nums">{sp.upcoming} 件</span>
@@ -170,7 +173,7 @@ const WORDS = [
 		</div>
 		<div class="rule-list">
 			{#each areas as [area, n] (area)}
-				<a href="/events" class="space-row group" onclick={() => pickArea(area)}>
+				<a href="/events" class="space-row group" style:--w={n / areaMax} onclick={() => pickArea(area)}>
 					<span class="text-md font-bold group-hover:text-accent-ink">{area}</span>
 					<span class="ml-auto text-sm whitespace-nowrap text-muted tabular-nums">{n} 件</span>
 				</a>
@@ -181,6 +184,8 @@ const WORDS = [
 
 <style>
 	.landing {
+		position: relative;
+		isolation: isolate;
 		display: grid;
 		gap: 2rem;
 		align-items: center;
@@ -191,6 +196,73 @@ const WORDS = [
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 3rem;
 			padding-block: 4rem 3.5rem;
+		}
+	}
+	/* 街灯: ロゴの真上から、暖色の明かりを路面に落とす（地の全体にかけた薄い明かりとは別に、ここだけ溜まりを作る）。
+	   開いた拍子に、蛍光灯のように二、三度またたいて点く */
+	.landing::before {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		top: -7rem;
+		left: -9rem;
+		width: 26rem;
+		height: 24rem;
+		pointer-events: none;
+		background: radial-gradient(
+			closest-side,
+			rgb(232 184 122 / 0.2),
+			rgb(232 184 122 / 0.06) 55%,
+			transparent
+		);
+		animation: lamp-on 1.3s linear backwards;
+	}
+	@media (min-width: 48rem) {
+		.landing::before {
+			top: -5rem;
+			right: -11rem;
+			left: auto;
+			width: 44rem;
+			height: 38rem;
+		}
+	}
+	@keyframes lamp-on {
+		0% {
+			opacity: 0;
+		}
+		10% {
+			opacity: 0.7;
+		}
+		16% {
+			opacity: 0.1;
+		}
+		30% {
+			opacity: 0.85;
+		}
+		38% {
+			opacity: 0.35;
+		}
+		60% {
+			opacity: 1;
+		}
+	}
+	/* 一文・ボタン・数表は、上から順に少しずつ遅れて浮かび上がる。テープ（誰か）は、字が出そろってから貼る */
+	.landing > div > * {
+		animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+	}
+	.landing > div > :nth-child(2) {
+		animation-delay: 0.1s;
+	}
+	.landing > div > :nth-child(3) {
+		animation-delay: 0.18s;
+	}
+	.landing > div > :nth-child(4) {
+		animation-delay: 0.28s;
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			translate: 0 14px;
 		}
 	}
 	/* いまの規模。罫線で区切った数表 */
@@ -243,6 +315,7 @@ const WORDS = [
 		}
 	}
 	.space-row {
+		position: relative;
 		display: flex;
 		align-items: baseline;
 		gap: 0.75rem;
@@ -255,6 +328,20 @@ const WORDS = [
 	}
 	.space-row:hover {
 		background: color-mix(in srgb, var(--color-text) 5%, transparent);
+	}
+	/* 件数を、行の下にチョークで引いた線の長さでも見せる（いちばん多い所が端まで）。右へ向けてかすれる */
+	.space-row::after {
+		content: "";
+		position: absolute;
+		bottom: -1px;
+		left: 0;
+		width: calc(var(--w, 0) * 100%);
+		height: 2px;
+		background: linear-gradient(
+			90deg,
+			rgb(241 239 233 / 0.55),
+			rgb(241 239 233 / 0.16)
+		);
 	}
 	.sect {
 		padding-block: 3.5rem;

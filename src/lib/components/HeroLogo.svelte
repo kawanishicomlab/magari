@@ -179,6 +179,16 @@ onMount(() => {
 			width: 15rem;
 		}
 	}
+	/* 街灯の下に置いた物として、足もとに影を落とす */
+	.hero-logo::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: auto 6% -4%;
+		height: 16%;
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+		pointer-events: none;
+	}
 	img {
 		width: 100%;
 		height: auto;
