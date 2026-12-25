@@ -1197,4 +1197,23 @@ export const SOURCES: Source[] = [
 		calendar: gcal("charact2034@gmail.com"),
 		storeHours: { hours: ["18:00", "23:00"], dayHours: ["13:00", "17:30"] },
 	},
+	// BAR ミズサー。新宿・歌舞伎町のバーとイベントスペース。中身と住所は X（@BarMizucir）のプロフィールから。
+	// 公式サイトも公開の予定表も見つからない（予定は X に月の前半・後半ごとに書いている）ので、会は写さない。
+	// バナーとアイコンは X のヘッダー画像とアイコン
+	{
+		id: "bar-mizucir",
+		area: "東京",
+		actor: {
+			handle: "bar_mizucir",
+			kind: "space",
+			name: "BAR ミズサー",
+			address: "東京都新宿区歌舞伎町2-22-8 第八金嶋ビル304号室",
+			summary:
+				"新宿のインディペンデント・カルチャースペース。貸切やトークライブなどのイベント、スタジオ利用までできる。大学のお水飲み比べサークルの大学生たちが2021年1月に創業。原則19時過ぎオープン。チャージ800円、ドリンク500円〜。",
+			photo: "/sources/bar-mizucir.jpg",
+			xHandle: "BarMizucir",
+			icon: "/sources/bar-mizucir-icon.jpg",
+		},
+		role: "space",
+	},
 ];
