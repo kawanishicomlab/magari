@@ -1091,7 +1091,7 @@ export const SOURCES: Source[] = [
 	// なんとかBAR。高円寺の、店主が日替わりのバー（素人の乱）。2010 年オープン。
 	// 中身は公式ページ（shirouto.org/nantokabar）と、高円寺中通り商店街の店舗ページ（nakadori.jp/shop/nantokabar.html）から。住所は商店街のページのもの。
 	// 予定は公式ページの表にあるだけで、読める予定表（iCal）は無いので、会は写さない。
-	// バナーは商店街のページの、店の入口の写真。X は無く、アイコンも無い
+	// バナーは商店街のページの、店の入口の写真。アイコンは素人の乱のサイト（shirouto.org）の、なんとかBAR のボタンの絵。X は無い
 	{
 		id: "nantoka-bar",
 		area: "東京",
@@ -1105,6 +1105,7 @@ export const SOURCES: Source[] = [
 			url: "https://www.shirouto.org/nantokabar/",
 			photo: "/sources/nantoka-bar.jpg",
 			instagram: "nantoka_bar",
+			icon: "/sources/nantoka-bar-icon.png",
 		},
 		role: "space",
 	},
@@ -1129,9 +1130,10 @@ export const SOURCES: Source[] = [
 		calendar: gcal("moja.ekoda@gmail.com"),
 		skipTitles: ["通常営業", "貸切", "貸し切り"],
 	},
-	// Queer+s。名古屋・栄の、LGBTIQA ミックスのダイニング＆シーシャバー。中身と住所は X（@Queer_s）のプロフィールから。
-	// 公開の予定表は見つからない（予定は X で知らせている）ので、会は写さない。
-	// アイコンは X のアイコン。X のヘッダー画像はその時々の会の告知なので、バナーは入れない
+	// Queer+s（クイアーズ）。名古屋・栄の、LGBTIQA オールミックスのダイニングバー。中身と住所は公式サイト（queer-s.info）から。
+	// 公式サイトのイベントカレンダー（Event Organiser）には iCal（/feed/eo-events/）があるが、UID が読むたびに作り直されて
+	// 同じ会を見分けられず、2025 年 10 月から先も入っていない（いまの予定は X で知らせている）ので、会は写さない。
+	// バナーは公式サイトのロゴ、アイコンは X のアイコン
 	{
 		id: "queer-s",
 		area: "愛知",
@@ -1139,9 +1141,11 @@ export const SOURCES: Source[] = [
 			handle: "queer_s",
 			kind: "space",
 			name: "Queer+s",
-			address: "愛知県名古屋市中区栄4丁目13-18 栄スパークビル5階",
+			address: "愛知県名古屋市中区栄4丁目13-18 栄スパークビル5F",
 			summary:
-				"名古屋・栄の、LGBTIQA ミックスのダイニング＆シーシャバー。セクマイ、女装、性別違和、迷子ほか、誰でも入れる。夕飯・水タバコ・ノンアルコールドリンク多数。水金土日の19時〜25時頃。支払いは現金のみ。",
+				"セクシュアリティに関係なく、どんな方でも気軽に楽しめる、LGBTIQA オールミックスのダイニングバー。地下鉄 栄駅 12番・13番出口から徒歩5分。水・金・土・日の19時〜25時（水タバコは水・土・日）。",
+			url: "https://queer-s.info/",
+			photo: "/sources/queer-s.jpg",
 			xHandle: "Queer_s",
 			icon: "/sources/queer-s-icon.jpg",
 		},
@@ -1173,7 +1177,7 @@ export const SOURCES: Source[] = [
 	},
 	// 性格分析barカラクト。板橋・大山のバー。中身は X（@barcharact）のプロフィールから。住所はプロフィールに貼ってある Google マップのもの。
 	// 予定表は X のプロフィールに貼ってある公開の Google カレンダー（2025 年 10 月から先は入っていない。予定は X に画像で出している）。
-	// バナーとアイコンは X のヘッダー画像とアイコン
+	// 公式サイトは無い。Instagram（@barcharact）は検索で見つけたもの。バナーとアイコンは X のヘッダー画像とアイコン
 	{
 		id: "charact",
 		area: "東京",
@@ -1186,6 +1190,7 @@ export const SOURCES: Source[] = [
 				"あなたの性格に合ったお酒や出会いが楽しめるバー。東武東上線 大山駅から徒歩5分。18時〜23時、火・水定休。チャージ1000円（お通し付き）。支払いは現金か PayPay。店内禁煙。",
 			photo: "/sources/charact.jpg",
 			xHandle: "barcharact",
+			instagram: "barcharact",
 			icon: "/sources/charact-icon.jpg",
 		},
 		role: "space",
