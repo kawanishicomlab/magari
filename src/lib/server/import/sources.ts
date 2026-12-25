@@ -1132,8 +1132,9 @@ export const SOURCES: Source[] = [
 		skipTitles: ["通常営業", "貸切", "貸し切り"],
 	},
 	// Queer+s（クイアーズ）。名古屋・栄の、LGBTIQA オールミックスのダイニングバー。中身と住所は公式サイト（queer-s.info）から。
-	// 公式サイトのイベントカレンダー（Event Organiser）には iCal（/feed/eo-events/）があるが、UID が読むたびに作り直されて
-	// 同じ会を見分けられず、2025 年 10 月から先も入っていない（いまの予定は X で知らせている）ので、会は写さない。
+	// 予定表は公式サイトのイベントカレンダー（Event Organiser）の iCal。2015 年からの会が入っている。
+	// 1 回きりの会は 2025 年 10 月から先が入っていない（いまの予定は X で知らせている）が、毎月第 3 土曜の虹色交流会は繰り返しで入っている。
+	// 定休日（月・火・木）も繰り返しで入っているので、それは写さない。時刻の無い会は、公式の営業時間（19 時〜25 時）に置く
 	// バナーは公式サイトのロゴ、アイコンは X のアイコン
 	{
 		id: "queer-s",
@@ -1151,6 +1152,9 @@ export const SOURCES: Source[] = [
 			icon: "/sources/queer-s-icon.jpg",
 		},
 		role: "space",
+		calendar: "https://queer-s.info/feed/eo-events/",
+		skipTitles: ["定休日"],
+		storeHours: { hours: ["19:00", "25:00"] },
 	},
 	// Layover（レイオーバー）。新宿の、毎日ちがう人が 1 日店長をするバー。中身と住所は公式サイト（layover-shinjyuku.com）から。
 	// 予定表は公式サイトと X（@layovershinjuku）に貼ってある公開の Google カレンダー。店休日と通常営業は写さない。

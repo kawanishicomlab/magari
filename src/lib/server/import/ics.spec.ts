@@ -76,4 +76,18 @@ describe("parseIcs", () => {
 			"2026-05-27T10:00:00.000Z",
 		);
 	});
+
+	it("Event Organiser の UID は、読むたびに変わる頭を落として、会の番号だけにする", () => {
+		const eo = (stamp: string) =>
+			parseIcs(`BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:${stamp}-EO-2342-1@100.64.0.72
+DTSTART;TZID=Asia/Tokyo:20251008T190000
+SUMMARY:映画の夜
+END:VEVENT
+END:VCALENDAR`).events[0].uid;
+		expect(eo("20261225T1256Z-1798203396.5205")).toBe("EO-2342-1");
+		expect(eo("20261226T0301Z-1798254077.1182")).toBe("EO-2342-1");
+		expect(cal.events[0].uid).toBe("a@google.com");
+	});
 });

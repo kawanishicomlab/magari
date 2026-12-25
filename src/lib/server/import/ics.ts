@@ -93,7 +93,9 @@ export function parseIcs(text: string): IcsCalendar {
 		}
 		switch (p.name) {
 			case "UID":
-				cur.uid = p.value;
+				// WordPress の Event Organiser は、UID の頭に iCal を作った時刻を付ける（作り直すたびに変わる）。
+				// 変わらないのは「EO-投稿の番号-回の番号」だけなので、そこを会の ID にする
+				cur.uid = /-(EO-\d+-\d+)@/.exec(p.value)?.[1] ?? p.value;
 				break;
 			case "SUMMARY":
 				cur.summary = unescapeText(p.value).trim();
