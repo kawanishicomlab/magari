@@ -1040,28 +1040,6 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
-	// コミュニティーBar 札幌で飲もう!!。すすきので交流会や飲み会を開く「札幌で飲もう！」の店。
-	// 中身は公式サイト（satsu-nomo.com）から。X は公式サイトからリンクしているもの。
-	// 公式サイトの予定表（Event Organiser）は iCal が読めない（500 を返す）ので、会は写さない。
-	// バナーは公式サイトの og:image。公式サイトのアイコンはロゴの切れ端なので、入れない
-	{
-		id: "satsunomo",
-		area: "北海道",
-		actor: {
-			handle: "satsunomo",
-			kind: "space",
-			name: "コミュニティーBar 札幌で飲もう!!",
-			address: "北海道札幌市中央区南4条西3丁目1-1 第3グリーンビル5F",
-			summary:
-				"すすきのにある、人と人の出会いをテーマにしたBAR。交流会・飲み会・趣味の集まりなどを開いている。すすきの駅すぐそば、1階がミスタードーナツのビル。月〜木は18時半〜24時、金土祝前日は18時〜翌3時。",
-			url: "https://www.satsu-nomo.com/",
-			photo:
-				"https://www.satsu-nomo.com/asset/wp-content/uploads/2017/07/cb-1.jpg",
-			xHandle: "koru51515",
-			instagram: "heihachi0515",
-		},
-		role: "space",
-	},
 	// 鹿児島交流3cafe.Lab。交流会「鹿児島交流3cafe会」が天文館に開いた店（CAMPFIRE のページ）。扉の表記は 3cafe.Lab。
 	// 住所と行き方は、知人から聞いたもの。公式サイトも公開の予定表も無い（予約と予定は Instagram）ので、会は写さない。
 	// バナーは、知人が撮った扉の写真。アイコンは無い
@@ -1077,46 +1055,6 @@ export const SOURCES: Source[] = [
 				"天文館のコワーキングラウンジとカフェバー。交流会「鹿児島交流3cafe会」の拠点。天文館通駅から徒歩4分、鹿児島中央駅から徒歩20分。予約と予定は Instagram から。",
 			photo: "/sources/3cafe-lab.jpg",
 			instagram: "kagoshima_koryu3cafekai",
-		},
-		role: "space",
-	},
-	// Be²Bar（べべばー）。沖縄市コザの、日替わり店長制のソーシャルバー。
-	// 中身と住所は公式の LP（peraichi.com/landing_pages/view/be2bar）から。営業時間と定休は Instagram（@bebebar_okinawa）のプロフィールのもの。
-	// 公開の予定表は無いので、会は写さない。バナーは LP の og:image。アイコンは無い
-	{
-		id: "bebebar",
-		area: "沖縄",
-		actor: {
-			handle: "bebebar",
-			kind: "space",
-			name: "Be²Bar",
-			address: "沖縄県沖縄市中央1-7-6 HOPEビル102",
-			summary:
-				"べべばー。沖縄市コザの、日替わり店長制のソーシャルバー。その日の店長によって、店の雰囲気や客層が変わる。2021年10月オープン。18時30分〜24時（日により変わる）、火・水定休。",
-			url: "https://peraichi.com/landing_pages/view/be2bar/",
-			photo:
-				"https://cdn.peraichi.com/userData/5ccff5cb-eb38-49a1-a4ae-0f310a00002b/img/616327b3b45c9/original.png",
-			xHandle: "bebebarokinawa",
-			instagram: "bebebar_okinawa",
-		},
-		role: "space",
-	},
-	// 新城サカバー。武蔵新城の、マスターが日替わりのバー。セシーズイシイ（南荘石井事務所）の店。
-	// 中身と住所は公式ページ（sakabar.seses-ishii.jp → seses-ishii.jp/renovate/service/1803/）から。
-	// 公式ページの予定表は Google カレンダーを読んで描いているが、カレンダーの ID が外から読めないので、会は写さない。
-	// 店だけの画像が公式ページに無いので、バナーとアイコンは無い
-	{
-		id: "shinjo-sakabar",
-		area: "神奈川",
-		actor: {
-			handle: "shinjosakabar",
-			kind: "space",
-			name: "新城サカバー",
-			address: "神奈川県川崎市中原区上新城2丁目7-5 セシーズイシイ23 C111",
-			summary:
-				"さまざまな人がその日のマスターになって店に立つ、武蔵新城のバー。コンセプトはマスターによって変わる。2023年12月オープン、2026年10月にリニューアル。JR南武線 武蔵新城駅から徒歩2分。営業時間はマスターによって変わる。",
-			url: "https://sakabar.seses-ishii.jp/",
-			instagram: "shinjosakabar_seses.ishii",
 		},
 		role: "space",
 	},
