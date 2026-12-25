@@ -1090,7 +1090,7 @@ export const SOURCES: Source[] = [
 	},
 	// なんとかBAR。高円寺の、店主が日替わりのバー（素人の乱）。2010 年オープン。
 	// 中身は公式ページ（shirouto.org/nantokabar）と、高円寺中通り商店街の店舗ページ（nakadori.jp/shop/nantokabar.html）から。住所は商店街のページのもの。
-	// 予定は公式ページの表にあるだけで、読める予定表（iCal）は無いので、会は写さない。
+	// 予定表は公式の月ごとのページ（/nantokabar/schedule/YYYYMM）の表。iCal は無いので、表を読む（nantokabar.ts）。
 	// バナーは商店街のページの、店の入口の写真。アイコンは素人の乱のサイト（shirouto.org）の、なんとかBAR のボタンの絵。X は無い
 	{
 		id: "nantoka-bar",
@@ -1108,6 +1108,7 @@ export const SOURCES: Source[] = [
 			icon: "/sources/nantoka-bar-icon.png",
 		},
 		role: "space",
+		calendar: "https://www.shirouto.org/nantokabar/schedule/",
 	},
 	// BAR moja2。江古田の、みんなが営業するバー。中身と住所は X（@bar_moja2）のプロフィールから。公式サイトは無い。
 	// 予定表は X のプロフィールに貼ってある公開の Google カレンダー。店の「通常営業」と貸切も書いてあるので、それは写さない。

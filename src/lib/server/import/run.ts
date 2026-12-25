@@ -29,6 +29,7 @@ import { setHeaderKey } from "../spaces.ts";
 import { alertCalendar, shouldAlert } from "./alert.ts";
 import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
+import { fetchNantokabar, isNantokabar } from "./nantokabar";
 import {
 	allDays,
 	describedFee,
@@ -99,7 +100,7 @@ async function fetchIcs(url: string): Promise<IcsCalendar> {
 	return parseIcs(text);
 }
 
-// 公開 iCal か、フリカレ（freecalend.com）か
+// 公開 iCal か、フリカレ（freecalend.com）か、なんとかBAR の予定のページか
 async function fetchCalendar(
 	url: string,
 	from: Date,
@@ -108,6 +109,7 @@ async function fetchCalendar(
 ): Promise<IcsCalendar> {
 	try {
 		if (freecalendMemNo(url)) return await fetchFreecalend(url, from, to, shop);
+		if (isNantokabar(url)) return await fetchNantokabar(from, to);
 		return await fetchIcs(url);
 	} catch (e) {
 		throw new CalendarFetchError(String(e));

@@ -29,6 +29,7 @@ describe("サーバーからの通信", () => {
 			// 取り込み元（sources.ts に運営が書いた公開カレンダー）
 			"/src/lib/server/import/run.ts",
 			"/src/lib/server/import/freecalend.ts",
+			"/src/lib/server/import/nantokabar.ts",
 			// 運営への知らせ（REPORT_WEBHOOK_URL）
 			"/src/lib/server/moderation.ts",
 			// 通知の配り先（isPushEndpoint で、ブラウザの会社のホストに限っている）
