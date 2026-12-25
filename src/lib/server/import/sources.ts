@@ -1088,4 +1088,108 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// なんとかBAR。高円寺の、店主が日替わりのバー（素人の乱）。2010 年オープン。
+	// 中身は公式ページ（shirouto.org/nantokabar）と、高円寺中通り商店街の店舗ページ（nakadori.jp/shop/nantokabar.html）から。住所は商店街のページのもの。
+	// 予定は公式ページの表にあるだけで、読める予定表（iCal）は無いので、会は写さない。
+	// バナーは商店街のページの、店の入口の写真。X は無く、アイコンも無い
+	{
+		id: "nantoka-bar",
+		area: "東京",
+		actor: {
+			handle: "nantoka_bar",
+			kind: "space",
+			name: "なんとかBAR",
+			address: "東京都杉並区高円寺北3-4-12",
+			summary:
+				"高円寺にある、日替わり店主のBAR。その日の店主によって、メニューも値段も雰囲気も客層も変わる。キタコレビルの角を入ってすぐ、高円寺駅から徒歩3分。夜はだいたい19時オープン、不定休。",
+			url: "https://www.shirouto.org/nantokabar/",
+			photo: "/sources/nantoka-bar.jpg",
+			instagram: "nantoka_bar",
+		},
+		role: "space",
+	},
+	// BAR moja2。江古田の、みんなが営業するバー。中身と住所は X（@bar_moja2）のプロフィールから。公式サイトは無い。
+	// 予定表は X のプロフィールに貼ってある公開の Google カレンダー。店の「通常営業」と貸切も書いてあるので、それは写さない。
+	// バナーとアイコンは X のヘッダー画像とアイコン
+	{
+		id: "bar-moja2",
+		area: "東京",
+		actor: {
+			handle: "bar_moja2",
+			kind: "space",
+			name: "BAR moja2",
+			address: "東京都練馬区栄町21-10 サンライズ江古田 地下1階",
+			summary:
+				"みんなが営業するバー。新桜台駅から徒歩1分、江古田駅から徒歩5分。1日店長はノルマなし。チャージ500円、ソフトドリンク500円〜、アルコール700円〜。",
+			photo: "/sources/bar-moja2.jpg",
+			xHandle: "bar_moja2",
+			icon: "/sources/bar-moja2-icon.jpg",
+		},
+		role: "space",
+		calendar: gcal("moja.ekoda@gmail.com"),
+		skipTitles: ["通常営業", "貸切", "貸し切り"],
+	},
+	// Queer+s。名古屋・栄の、LGBTIQA ミックスのダイニング＆シーシャバー。中身と住所は X（@Queer_s）のプロフィールから。
+	// 公開の予定表は見つからない（予定は X で知らせている）ので、会は写さない。
+	// アイコンは X のアイコン。X のヘッダー画像はその時々の会の告知なので、バナーは入れない
+	{
+		id: "queer-s",
+		area: "愛知",
+		actor: {
+			handle: "queer_s",
+			kind: "space",
+			name: "Queer+s",
+			address: "愛知県名古屋市中区栄4丁目13-18 栄スパークビル5階",
+			summary:
+				"名古屋・栄の、LGBTIQA ミックスのダイニング＆シーシャバー。セクマイ、女装、性別違和、迷子ほか、誰でも入れる。夕飯・水タバコ・ノンアルコールドリンク多数。水金土日の19時〜25時頃。支払いは現金のみ。",
+			xHandle: "Queer_s",
+			icon: "/sources/queer-s-icon.jpg",
+		},
+		role: "space",
+	},
+	// Layover（レイオーバー）。新宿の、毎日ちがう人が 1 日店長をするバー。中身と住所は公式サイト（layover-shinjyuku.com）から。
+	// 予定表は公式サイトと X（@layovershinjuku）に貼ってある公開の Google カレンダー。店休日と通常営業は写さない。
+	// バナーとアイコンは X のヘッダー画像とアイコン
+	{
+		id: "layover",
+		area: "東京",
+		actor: {
+			handle: "layover",
+			kind: "space",
+			name: "Layover",
+			address: "東京都新宿区大久保1-11-1 大森ビル5F",
+			summary:
+				"日替わりで毎日ちがう人が1日店長をしているBAR。箱代・ノルマなし。東新宿駅 A1出口から徒歩4分、西武新宿駅から徒歩6分、JR新大久保駅から徒歩9分。18時〜23時か24時、不定休。",
+			url: "https://layover-shinjyuku.com/",
+			photo: "/sources/layover.jpg",
+			xHandle: "layovershinjuku",
+			instagram: "lay_over_shinjuku",
+			icon: "/sources/layover-icon.jpg",
+		},
+		role: "space",
+		calendar: gcal("barkisi2018@gmail.com"),
+		skipTitles: ["店休日", "通常営業"],
+		storeHours: { hours: ["18:00", "23:00"] },
+	},
+	// 性格分析barカラクト。板橋・大山のバー。中身は X（@barcharact）のプロフィールから。住所はプロフィールに貼ってある Google マップのもの。
+	// 予定表は X のプロフィールに貼ってある公開の Google カレンダー（2025 年 10 月から先は入っていない。予定は X に画像で出している）。
+	// バナーとアイコンは X のヘッダー画像とアイコン
+	{
+		id: "charact",
+		area: "東京",
+		actor: {
+			handle: "charact",
+			kind: "space",
+			name: "性格分析barカラクト",
+			address: "東京都板橋区大山金井町34-9",
+			summary:
+				"あなたの性格に合ったお酒や出会いが楽しめるバー。東武東上線 大山駅から徒歩5分。18時〜23時、火・水定休。チャージ1000円（お通し付き）。支払いは現金か PayPay。店内禁煙。",
+			photo: "/sources/charact.jpg",
+			xHandle: "barcharact",
+			icon: "/sources/charact-icon.jpg",
+		},
+		role: "space",
+		calendar: gcal("charact2034@gmail.com"),
+		storeHours: { hours: ["18:00", "23:00"], dayHours: ["13:00", "17:30"] },
+	},
 ];
