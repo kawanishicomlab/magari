@@ -419,6 +419,7 @@ export const SOURCES: Source[] = [
 			url: "https://waseda-akane.jimdosite.com/",
 			photo: "/sources/waseda-akane.webp",
 			xHandle: "waseda_akane",
+			instagram: "waseda.akane",
 			icon: "/sources/waseda-akane-icon.webp",
 		},
 		role: "space",
