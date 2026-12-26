@@ -1,5 +1,15 @@
 import { tick } from "svelte";
-import { EASE, still, swipeStep } from "./swipe-tabs.ts";
+import {
+	band,
+	EASE,
+	glideMs,
+	LEAVE,
+	type Sample,
+	still,
+	swipeStep,
+	track,
+	velocity,
+} from "./swipe-tabs.ts";
 
 // フライヤーとポスターを大きく見せる窓（.poster-viewer の <dialog>）を、指で扱う。写真のアプリと同じ:
 // 横に送ると画像が指について動いて、めくれる。下へ引くと閉じる。つまむと拡大し、拡大している間は 1 本指で動かせる。2 度押すと拡大・戻す
@@ -64,6 +74,12 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 	let base = REST;
 	let grip: Grip = { mid: { x: 0, y: 0 }, dist: 1 };
 	let tapped = 0;
+	let trail: Sample[] = [];
+	// 下へ引いているあいだ、後ろの暗さを引いたぶんだけ薄くする（閉じかけていると分かる。layout.css の --dim）
+	const dim = (to: number | null) =>
+		to === null
+			? dialog.style.removeProperty("--dim")
+			: dialog.style.setProperty("--dim", String(to));
 
 	const transformOf = (v: View) =>
 		v.scale === 1 && !v.x && !v.y
@@ -73,12 +89,16 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 		if (img) img.style.transform = transformOf(view);
 	};
 	// 離したあと、いまの見え方から落ち着く先へ滑らせる
-	const glide = (to: string, last = img?.style.transform || "none") => {
+	const glide = (
+		to: string,
+		last = img?.style.transform || "none",
+		duration = 240,
+	) => {
 		if (!img) return;
 		img.style.transform = to === "none" ? "" : to;
 		if (!still())
 			img.animate([{ transform: last }, { transform: to }], {
-				duration: 200,
+				duration,
 				easing: EASE,
 			});
 	};
@@ -94,6 +114,7 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 	});
 	const hold = (t: Touch, at: number) => {
 		from = { x: t.clientX, y: t.clientY, at };
+		trail = [];
 		base = view;
 		mode = view.scale > 1 ? "pan" : "wait";
 	};
@@ -128,6 +149,7 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 		}
 		const dx = e.touches[0].clientX - from.x;
 		const dy = e.touches[0].clientY - from.y;
+		track(trail, { x: dx, y: dy, t: e.timeStamp });
 		if (mode === "pan") {
 			view = clampPan(
 				{ scale: base.scale, x: base.x + dx, y: base.y + dy },
@@ -141,11 +163,14 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 			mode = Math.abs(dx) > Math.abs(dy) ? "turn" : "pull";
 		}
 		if (still()) return;
-		// めくる先が無いほうへ、また上へは、少しだけ動いて止まる
-		if (mode === "turn")
-			img.style.transform = `translateX(${opts.turn ? dx : dx * 0.2}px)`;
-		else
-			img.style.transform = `translateY(${dy > 0 ? dy : dy * 0.2}px) scale(${1 - Math.min(Math.max(dy, 0) / 1500, 0.2)})`;
+		// めくる先が無いほうへ、また上へは、引くほど重くなって止まる
+		if (mode === "turn") {
+			img.style.transform = `translateX(${opts.turn ? dx : band(dx, innerWidth)}px)`;
+			return;
+		}
+		const down = Math.max(dy, 0);
+		img.style.transform = `translateY(${dy > 0 ? dy : band(dy, innerHeight)}px) scale(${1 - Math.min(down / 1500, 0.2)})`;
+		dim(1 - Math.min(down / 500, 0.6));
 	}
 
 	async function end(e: TouchEvent) {
@@ -156,6 +181,7 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 		const dx = t.clientX - from.x;
 		const dy = t.clientY - from.y;
 		const ms = e.timeStamp - from.at;
+		const speed = velocity(trail);
 		if (was === "pinch") {
 			// ほぼ元の大きさまで戻したら、元の位置に収める
 			if (view.scale < 1.05) {
@@ -184,7 +210,12 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 						{ transform: img.style.transform },
 						{ transform: `translateX(${-step * 100}vw)` },
 					],
-					{ duration: 150, easing: "ease-out", fill: "forwards" },
+					{
+						// 残りの幅を、離したときの速さのまま滑りきる
+						duration: glideMs(innerWidth - Math.abs(dx), Math.abs(speed.x)),
+						easing: LEAVE,
+						fill: "forwards",
+					},
 				).finished;
 			}
 			opts.turn(step);
@@ -197,17 +228,49 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 							{ transform: `translateX(${step * 100}vw)` },
 							{ transform: "none" },
 						],
-						{ duration: 200, easing: EASE },
+						{ duration: 260, easing: EASE },
 					);
 			return;
 		}
 		if (was === "pull") {
-			if (pulledShut(dy, ms)) dialog.close();
-			else glide("none");
+			if (!pulledShut(dy, ms)) {
+				dim(null);
+				return glide("none");
+			}
+			// 引いた向きのまま画面の下へ送り出し、後ろを明るく戻してから閉じる（指を離した所で、ふっと消さない）
+			if (!still()) {
+				dim(0);
+				await img.animate(
+					[
+						{ transform: img.style.transform },
+						{ transform: `translateY(${innerHeight}px) scale(0.8)` },
+					],
+					{
+						duration: glideMs(innerHeight - dy, Math.abs(speed.y)),
+						easing: LEAVE,
+						fill: "forwards",
+					},
+				).finished;
+			}
+			dialog.close();
 			return;
 		}
+		// 拡大した画像を払って離したら、その速さのぶん少し滑って止まる（指を離した所で、ぴたりと止めない）
+		if (Math.hypot(dx, dy) >= 8) {
+			if (was !== "pan" || Math.hypot(speed.x, speed.y) < 0.2) return;
+			const last = transformOf(view);
+			view = clampPan(
+				{
+					scale: view.scale,
+					x: view.x + speed.x * 160,
+					y: view.y + speed.y * 160,
+				},
+				size,
+				{ w: innerWidth, h: innerHeight },
+			);
+			return glide(transformOf(view), last, 380);
+		}
 		// 動かさずに離した。画像を続けて 2 度押したら、押した所を拡大する。拡大していれば戻す
-		if (Math.hypot(dx, dy) >= 8) return;
 		if (e.timeStamp - tapped > 300 || e.target !== img) {
 			tapped = e.timeStamp;
 			return;
@@ -233,12 +296,14 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 
 	// 閉じたら、次に開くときは元の大きさから
 	const closed = () => {
+		dim(null);
 		view = REST;
 		img = null;
 		mode = null;
 	};
 	const cancel = () => {
 		if (mode === "turn" || mode === "pull") glide("none");
+		dim(null);
 		mode = null;
 	};
 

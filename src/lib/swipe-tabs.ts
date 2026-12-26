@@ -19,9 +19,36 @@ export function swipeStep(
 	return has.prev ? -1 : 0;
 }
 
+// 指の軌跡。離す直前の速さを出すのに使う（直前 100ms ぶんだけ持つ。前半をゆっくり動かしていても、最後にはじいた速さが出る）
+export type Sample = { x: number; y: number; t: number };
+export function track(trail: Sample[], sample: Sample) {
+	trail.push(sample);
+	while (trail.length > 2 && sample.t - trail[0].t > 100) trail.shift();
+}
+// 離す直前の速さ（px/ms）
+export function velocity(trail: Sample[]): { x: number; y: number } {
+	const from = trail[0];
+	const to = trail.at(-1);
+	if (!from || !to || to.t <= from.t) return { x: 0, y: 0 };
+	const ms = to.t - from.t;
+	return { x: (to.x - from.x) / ms, y: (to.y - from.y) / ms };
+}
+
+// 離したあと、残りの距離を滑りきる時間（ms）。離したときの速さを引き継ぐ: 速くはじけば短く、ゆっくり離せば長く。
+// どれだけ遅くても待たせず、どれだけ近くても一瞬では終わらせない（動いたことが見える）
+export const glideMs = (distance: number, speed: number) =>
+	Math.round(Math.min(Math.max(distance / Math.max(speed, 0.5), 120), 280));
+
+// その先が無いほうへ引いたときの手応え。引くほど重くなり、size の半分ほどで頭打ちになる（急には止めない）
+export const band = (d: number, size: number) =>
+	Math.sign(d) * (1 - 1 / ((Math.abs(d) * 0.55) / size + 1)) * size;
+
 // 画面の端から始めた指は、ブラウザの「戻る」に譲る
 const EDGE = 24;
+// 落ち着く動き: はじめ速く、止まりぎわをゆっくり（layout.css のテープを貼る動きと同じ曲線）
 export const EASE = "cubic-bezier(0.2, 0.8, 0.3, 1)";
+// 送り出す動き: 指の速さのまま出ていき、最後だけ少し緩める（止まってから次が入るように見せない）
+export const LEAVE = "cubic-bezier(0.3, 0.3, 0.6, 1)";
 
 // 送って替えている途中の向き。着いたページの中身を、その向きから入れる
 let entering: -1 | 0 | 1 = 0;
@@ -59,7 +86,7 @@ export function swipeArrived(main: HTMLElement | undefined) {
 	for (const p of panes(main)) {
 		p.animate(
 			[{ transform: `translateX(${from * 100}%)` }, { transform: "none" }],
-			{ duration: 200, easing: EASE },
+			{ duration: 260, easing: EASE },
 		);
 	}
 }
@@ -92,6 +119,7 @@ export function swipeTabs(main: HTMLElement) {
 		next: HTMLAnchorElement | null;
 		// 横に送っていると決まるまでは null
 		panes: HTMLElement[] | null;
+		trail: Sample[];
 	};
 	let drag: Drag | null = null;
 
@@ -116,6 +144,7 @@ export function swipeTabs(main: HTMLElement) {
 			prev: tab(current.previousElementSibling),
 			next: tab(current.nextElementSibling),
 			panes: null,
+			trail: [],
 		};
 	}
 
@@ -135,10 +164,11 @@ export function swipeTabs(main: HTMLElement) {
 			const to = dx < 0 ? drag.next : drag.prev;
 			if (to) preloadData(to.href).catch(() => {});
 		}
+		track(drag.trail, { x: dx, y: dy, t: e.timeStamp });
 		if (still()) return;
-		// その先にタブが無いほうへは、少しだけ動いて止まる
+		// その先にタブが無いほうへは、引くほど重くなって止まる
 		const open = dx < 0 ? drag.next : drag.prev;
-		const shift = open ? dx : dx * 0.2;
+		const shift = open ? dx : band(dx, main.clientWidth);
 		for (const p of drag.panes) p.style.transform = `translateX(${shift}px)`;
 	}
 
@@ -150,6 +180,7 @@ export function swipeTabs(main: HTMLElement) {
 			prev: !!prev,
 			next: !!next,
 		});
+		const speed = Math.abs(velocity(drag.trail).x);
 		drag = null;
 		const from = moved.map((p) => p.style.transform || "none");
 		for (const p of moved) p.style.transform = "";
@@ -158,7 +189,7 @@ export function swipeTabs(main: HTMLElement) {
 			if (still()) return;
 			for (const [i, p] of moved.entries())
 				p.animate([{ transform: from[i] }, { transform: "none" }], {
-					duration: 200,
+					duration: 240,
 					easing: EASE,
 				});
 			return;
@@ -171,7 +202,12 @@ export function swipeTabs(main: HTMLElement) {
 		leaving = moved.map((p, i) =>
 			p.animate(
 				[{ transform: from[i] }, { transform: `translateX(${-step * 100}%)` }],
-				{ duration: 150, easing: "ease-out", fill: "forwards" },
+				{
+					// 残りの幅を、離したときの速さのまま滑りきる
+					duration: glideMs(main.clientWidth - Math.abs(dx), speed),
+					easing: LEAVE,
+					fill: "forwards",
+				},
 			),
 		);
 		leaving[0]?.finished.then(

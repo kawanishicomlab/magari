@@ -89,7 +89,7 @@ function seen() {
 
 <!-- ナビの下から降りてくる丸い印。引いている間は指について降り、離すと戻る。読み直している間は回る -->
 <div class="pull" class:settling={!pulling} class:ready={pull >= PULL_READY} style:--pull="{pull}px" aria-hidden={!refreshing}>
-	<svg viewBox="0 0 24 24" class="h-4 w-4 {refreshing ? 'spin' : ''}" style:rotate={refreshing ? undefined : `${pull * 4}deg`} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" /></svg>
+	<svg viewBox="0 0 24 24" class="h-4 w-4 {refreshing ? 'spin' : ''}" style:rotate="{pull * 4}deg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" /></svg>
 	{#if refreshing}<span class="sr-only" role="status">読み直しています</span>{/if}
 </div>
 
@@ -113,22 +113,37 @@ function seen() {
 		opacity: min(1, calc(var(--pull) / 24px));
 		pointer-events: none;
 	}
+	/* 色は、引いている途中でも変わり目を見せる。位置は、指を離してから動かす（引いているあいだは指に付ける） */
+	.pull {
+		transition:
+			border-color 0.15s,
+			color 0.15s;
+	}
+	.pull svg {
+		transition: scale 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
 	.pull.settling {
 		transition:
-			translate 0.2s,
-			opacity 0.2s;
+			translate 0.25s cubic-bezier(0.2, 0.8, 0.3, 1),
+			opacity 0.25s,
+			border-color 0.15s,
+			color 0.15s;
 	}
-	/* 離せば読み直す深さまで来た */
+	/* 離せば読み直す深さまで来た。色のほかに、矢印がひと回り大きくなって、手応えとして伝える */
 	.pull.ready {
 		border-color: var(--color-accent-border);
 		color: var(--color-accent-ink);
 	}
+	.pull.ready svg {
+		scale: 1.2;
+	}
+	/* 回すのは transform で。引いた角度（rotate）に足されるので、離した向きからそのまま回り出す */
 	.spin {
 		animation: pull-spin 0.7s linear infinite;
 	}
 	@keyframes pull-spin {
 		to {
-			rotate: 360deg;
+			transform: rotate(360deg);
 		}
 	}
 </style>

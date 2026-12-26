@@ -2,15 +2,22 @@ import { describe, expect, it } from "vitest";
 import { awayLong, PULL_READY, pullBy } from "./pull-refresh.ts";
 
 describe("pullBy", () => {
-	it("下に引いたぶんの半分だけ、印が降りる", () => {
-		expect(pullBy(60)).toBe(30);
+	it("引き始めは、指の半分ほどの速さで印が降りる", () => {
+		expect(pullBy(20)).toBeGreaterThan(8);
+		expect(pullBy(20)).toBeLessThan(12);
 	});
 	it("上に戻したら降りない", () => {
 		expect(pullBy(-20)).toBe(0);
 	});
-	it("どれだけ引いても、決めた深さで止まる", () => {
-		expect(pullBy(2000)).toBe(pullBy(4000));
-		expect(pullBy(2000)).toBeGreaterThan(PULL_READY);
+	it("引くほど重くなり、急には止まらない（どこまで引いても、少しずつは降りる）", () => {
+		const step = (from: number) => pullBy(from + 40) - pullBy(from);
+		expect(step(0)).toBeGreaterThan(step(100));
+		expect(step(100)).toBeGreaterThan(step(300));
+		expect(step(300)).toBeGreaterThan(0);
+	});
+	it("親指で届く長さを引けば、読み直す深さに届く", () => {
+		expect(pullBy(100)).toBeLessThan(PULL_READY);
+		expect(pullBy(160)).toBeGreaterThan(PULL_READY);
 	});
 });
 
