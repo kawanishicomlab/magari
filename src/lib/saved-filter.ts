@@ -5,6 +5,15 @@ export const AREA_KEY = "magari-area";
 export const QUERY_KEY = "magari-query";
 export const WALL_KEY = "magari-wall";
 export const SORT_KEY = "magari-space-sort";
+// 最後に見ていたイベントの見せ方（フライヤーかカレンダー）。ホーム画面から開いたときに、そこから始める（app.html の script）
+export const VIEW_KEY = "magari-view";
+// いまのページから、覚える見せ方を決める。タイムラインは既定なので消す（null）。見せ方でないページでは変えない（undefined）
+export function keptView(pathname: string): string | null | undefined {
+	if (pathname === "/events") return null;
+	return ["/wall", "/calendar"].find(
+		(p) => pathname === p || pathname.startsWith(`${p}/`),
+	);
+}
 // 言葉で絞った結果。開き直しても続きから見られるよう、タブを閉じるまで（sessionStorage）覚える
 export const WISH_KEY = "magari-wish";
 // 覚えた結果を使う間。サーバーが同じ言葉の結果を使い回す間（/api/events/match）に揃える

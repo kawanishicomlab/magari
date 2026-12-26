@@ -4,10 +4,22 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
-		<!-- 覚えている絞り込みか、URL に載せた絞り込みがあれば、戻し終わるまで一覧を隠す印を付ける（外すのは +layout.svelte。届かなければ 3 秒で外す）。
+		<!-- ホーム画面から開いたときに、前に見ていた見せ方へ移る（覚えるのは +layout.svelte）。続けて、
+		     覚えている絞り込みか、URL に載せた絞り込みがあれば、戻し終わるまで一覧を隠す印を付ける（外すのは +layout.svelte。届かなければ 3 秒で外す）。
 		     書き換えたら vite.config.ts の CSP のハッシュも直す（saved-filter.spec.ts が確かめる） -->
 		<script>
 			try {
+				// ホーム画面から開いたら、前に見ていた見せ方（フライヤーかカレンダー）から始める。起動先はタイムライン（/events）で、
+				// HTML は全員に同じものを配るので、描く前にここで移る。見るのは開いた最初の 1 回だけ（あとでタイムラインへ来たときは移さない）
+				if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+					const view =
+						!sessionStorage["magari-launched"] &&
+						location.pathname === "/events" &&
+						!location.search &&
+						localStorage["magari-view"];
+					sessionStorage["magari-launched"] = "1";
+					if (view === "/wall" || view === "/calendar") location.replace(view);
+				}
 				if (
 					localStorage["magari-area"] ||
 					localStorage["magari-wall"] ||

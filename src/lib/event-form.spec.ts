@@ -6,6 +6,7 @@ import {
 	parseWelcomeForm,
 	pickRoom,
 	readEventForm,
+	sharedUrl,
 	statusAfterEdit,
 } from "./event-form";
 
@@ -318,5 +319,26 @@ describe("parseWelcomeForm", () => {
 		// アカウントから ID を決められないとき（Misskey で入った人など）は、打ってもらう
 		const r = parseWelcomeForm("", "", { handle: "", name: "カレー屋" });
 		expect(r.ok).toBe(false);
+	});
+});
+
+describe("sharedUrl", () => {
+	const from = (q: string) => sharedUrl(new URLSearchParams(q));
+	it("url で渡された URL を受け取る", () => {
+		expect(from("url=https%3A%2F%2Fx.com%2Fa%2Fstatus%2F1")).toBe(
+			"https://x.com/a/status/1",
+		);
+	});
+	it("文の中に入れて渡された URL を拾う（X などは text に入れる）", () => {
+		expect(
+			from(
+				`text=${encodeURIComponent("今夜やります https://x.com/a/status/1 来てね")}`,
+			),
+		).toBe("https://x.com/a/status/1");
+	});
+	it("URL が無ければ空", () => {
+		expect(from("text=hello")).toBe("");
+		expect(from("")).toBe("");
+		expect(from("url=javascript%3Aalert(1)")).toBe("");
 	});
 });

@@ -7,6 +7,17 @@
 	"background_color": "#151617",
 	"theme_color": "#151617",
 	"lang": "ja",
+	"shortcuts": [
+		{ "name": "まがり（間を開ける）", "short_name": "まがり", "url": "/new" },
+		{ "name": "フライヤー", "url": "/wall" },
+		{ "name": "カレンダー", "url": "/calendar" },
+		{ "name": "ハコ", "url": "/spaces" }
+	],
+	"share_target": {
+		"action": "/new",
+		"method": "GET",
+		"params": { "title": "title", "text": "text", "url": "url" }
+	},
 	"icons": [
 		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
 		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

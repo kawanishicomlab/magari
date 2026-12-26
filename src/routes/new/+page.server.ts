@@ -7,6 +7,7 @@ import {
 	isSameSubmission,
 	parseEventForm,
 	readEventForm,
+	sharedUrl,
 } from "#lib/event-form.ts";
 import { type FlyerLook, parseFlyerLook } from "#lib/flyer.ts";
 import { isShortId, shortId } from "#lib/id.ts";
@@ -54,6 +55,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		...EMPTY_EVENT_FORM,
 		date: dayKey(new Date()),
 		space: url.searchParams.get("space") ?? "",
+		// X や Misskey のポストを「共有」でここへ渡されたら（share_target）、告知の欄に入れておく
+		url: sharedUrl(url.searchParams),
 	};
 	// 運営者にだけ、管理者のいないハコ。そこへは店の許しを得て代わりに載せるので、はじめから「ほかの人の会」にしておく
 	// （印を付け忘れると、運営者が主催の会になる）

@@ -26,6 +26,16 @@ export type EventFormValues = {
 	status: "published" | "draft";
 };
 
+// ほかのアプリの「共有」から受け取った URL（manifest.webmanifest の share_target。/new が告知の欄に入れる）。
+// X などは、URL を url でなく text に、文と一緒に入れて渡す
+export function sharedUrl(params: URLSearchParams): string {
+	for (const raw of [params.get("url"), params.get("text")]) {
+		const found = raw?.match(/https?:\/\/\S+/)?.[0];
+		if (found && URL.canParse(found)) return found;
+	}
+	return "";
+}
+
 export const EMPTY_EVENT_FORM: EventFormValues = {
 	title: "",
 	date: "",

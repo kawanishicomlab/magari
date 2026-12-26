@@ -18,9 +18,11 @@ import favicon from "#lib/assets/favicon.svg";
 import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
+import InstallHint from "#lib/components/InstallHint.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import PullRefresh from "#lib/components/PullRefresh.svelte";
 import { faceSrc } from "#lib/media.ts";
+import { keptView, VIEW_KEY } from "#lib/saved-filter.ts";
 import { eventText } from "#lib/search.ts";
 import { MISSKEY_ICON } from "#lib/sns.ts";
 import { spaceGroups } from "#lib/space-groups.ts";
@@ -62,6 +64,14 @@ beforeNavigate((navigation) => {
 afterNavigate((navigation) => {
 	const y = arriveTab(viewKey(navigation.to?.url) ?? "");
 	if (y) scrollTo(0, y);
+	// 最後に見ていた見せ方を覚える。ホーム画面から開いたとき、そこから始める（app.html の script）
+	const view = keptView(location.pathname);
+	try {
+		if (view) localStorage.setItem(VIEW_KEY, view);
+		else if (view === null) localStorage.removeItem(VIEW_KEY);
+	} catch {
+		// 覚えられなくても、次はタイムラインから始まるだけ
+	}
 	// 指で送ってタブを替えたのなら、中身を送った向きから入れる
 	swipeArrived(main);
 	// 絞り込みを URL に書き直しただけ（下の $effect）。ページは移っていない
@@ -360,6 +370,7 @@ const wordless = $derived(
 	{#if offline}
 		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}
+	<InstallHint show={!!filterItems} />
 	{#if filterItems}
 		<!-- 探す欄は 1 つ。ふだんは畳んでおき、下の行の虫めがねで開く（横いっぱいの 1 行）。見た目はほかの入力欄とボタンに揃える。
 			打っている間は語句で絞り、会の一覧では、送る（Enter か右のボタン）と言葉として読んで絞る（wishFilter） -->

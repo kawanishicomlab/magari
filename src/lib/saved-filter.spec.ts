@@ -5,6 +5,7 @@ import {
 	AREA_KEY,
 	coversAreas,
 	filterSearch,
+	keptView,
 	parseAreas,
 	parseSort,
 	parseWall,
@@ -12,6 +13,7 @@ import {
 	QUERY_KEY,
 	readUrlFilter,
 	SORT_KEY,
+	VIEW_KEY,
 	WALL_DEFAULT,
 	WALL_KEY,
 	WISH_KEEP_MS,
@@ -182,6 +184,9 @@ describe("app.html の script", () => {
 		for (const key of [AREA_KEY, QUERY_KEY, WALL_KEY, SORT_KEY, WISH_KEY])
 			expect(script).toContain(`"${key}"`);
 	});
+	it("ホーム画面から開いたときに戻す見せ方の鍵も見ている", () => {
+		expect(script).toContain(`"${VIEW_KEY}"`);
+	});
 	it("URL に載せた絞り込みも見ている", () => {
 		expect(script).toContain("(area|q|sort)=");
 	});
@@ -192,5 +197,21 @@ describe("app.html の script", () => {
 		expect(readFileSync("vite.config.ts", "utf8")).toContain(
 			`"sha256-${hash}"`,
 		);
+	});
+});
+
+describe("keptView", () => {
+	it("フライヤーとカレンダーは覚える（カレンダーは、どの週や月でも）", () => {
+		expect(keptView("/wall")).toBe("/wall");
+		expect(keptView("/calendar")).toBe("/calendar");
+		expect(keptView("/calendar/2027-01")).toBe("/calendar");
+	});
+	it("タイムラインは既定なので、覚えたものを消す", () => {
+		expect(keptView("/events")).toBeNull();
+	});
+	it("見せ方でないページでは、覚えたものを変えない", () => {
+		expect(keptView("/spaces")).toBeUndefined();
+		expect(keptView("/e/abc")).toBeUndefined();
+		expect(keptView("/wallpaper")).toBeUndefined();
 	});
 });
