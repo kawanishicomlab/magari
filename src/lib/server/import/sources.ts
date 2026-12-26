@@ -1276,4 +1276,63 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// 川西市まちなか交流拠点マチノマ。川西市中心市街地活性化協議会が営む、駅前の交流スペース。
+	// 中身と住所は公式ページ（kawanishi-machi.com/machinoma）から。定休日は Instagram（@machinoma.kawanishi）のプロフィールのもの。
+	// 開室時間と設備は、公式ページにあるパンフレット（2025-04）から。
+	// 予定表は TimeTree の公開カレンダー（予約状況）で、取り込みでは読めないので、会は写さずリンクだけ出す。
+	// バナーは公式ページのロゴ、アイコンは Instagram のアイコン
+	{
+		id: "machinoma",
+		area: "兵庫",
+		actor: {
+			handle: "machinoma",
+			kind: "space",
+			name: "マチノマ",
+			address: "兵庫県川西市栄町20-1 ベルフローラ・かわにし1階",
+			summary:
+				"川西市まちなか交流拠点。まちのにぎわいづくりをめざして、みんなで育てていく施設。交流スペースは、セミナー・会議・イベント・ワークショップ・交流会に使え、予約が無いときは誰でも自由に使える（自習やワークスペースにも）。定員20名、3時間以内、申込みは利用日の7日前まで。参加費を取るなら資料・材料費程度まで。机・椅子・プロジェクター・ホワイトボード・ワイヤレスマイク、Wi-Fi、キッズスペースがある。商品を木箱1つぶん展示・販売できる「まちなか木箱ショップ」（月2000円）も。10時〜16時、水曜と年末年始は休み。阪急川西能勢口駅と川西バスターミナルからすぐ。",
+			url: "https://www.kawanishi-machi.com/machinoma/",
+			links: [
+				{
+					label: "マチノマカレンダー",
+					url: "https://timetreeapp.com/public_calendars/machinoma_kawanishi",
+				},
+				{
+					label: "Facebook",
+					url: "https://www.facebook.com/machinoma.kawanishi",
+				},
+			],
+			photo: "/sources/machinoma.jpg",
+			xHandle: "machinoma_kawa",
+			instagram: "machinoma.kawanishi",
+			icon: "/sources/machinoma-icon.jpg",
+			// 公式ページにあるパンフレット（2025-04）の見取り図から、升目で起こした。寸法の資料は無く、区画の広さと家具の位置は絵からの読み取り。
+			// 上の棚は絵では 1 本で、左を情報コーナー、右を木箱ショップと見立てた。扉の絵のある下の色の違う床を入口と見立てた（絵に「入口」の字は無い）。
+			// 席は絵の椅子の数のまま（交流スペース 17、事務と受付に 1 つずつ）
+			floorPlan: `J■ J J J J■ A I■ I■ M■ M■ A C C C
+J■ J J J J■ A○ A A A A A C C C
+J■ J J J J■ A○ A A○ A○ A A A○ A○ A
+J■ J J J J■ A○ A A□ A□ A□ A A□ A□ A□
+J■ J J J J■ A A A○ A○ A A A○ A○ A
+J■ J J J□ J A A A A A A A○ A○ A
+J■ J J J○ U U■ A A□ A□ A A A□ A□ A□
+J■ J J J U○ U■ A A A A A A A○ A○
+J J J J U U E E E E E A○ A□ A○
+K K K K U U E E E E E A A A
+. S S W W W . . . . . T T T
+. S S W W W . . . . . T T T
+J = 事務スペース
+A = 交流スペース
+I = 情報コーナー
+M = まちなか木箱ショップ
+C = キッズスペース
+U = 受付
+K = キッチン
+E = 入口
+S = 倉庫
+W = 女性専用W.C
+T = W.C`,
+		},
+		role: "space",
+	},
 ];
