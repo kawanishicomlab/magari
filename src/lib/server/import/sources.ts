@@ -1406,6 +1406,7 @@ T = W.C`,
 	// アイコンは Instagram のアイコン。バナーは Instagram の店内の写真（2026-12-01）から切り出したもの
 	{
 		id: "hosuli",
+		group: "miyakojimawonderland",
 		area: "大阪",
 		actor: {
 			handle: "hosuli_bc",
