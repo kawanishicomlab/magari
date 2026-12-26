@@ -109,6 +109,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event, {
 		// 公開ページの load が、元にした API の cache-control を読んで HTML にも付ける（src/lib/cache.ts）
 		filterSerializedResponseHeaders: (name) => name === "cache-control",
+		// HTML に埋め込んだ API の応答を、ブラウザで使い回させない。SvelteKit は、埋め込みに期限（data-ttl。s-maxage の 5 分）が
+		// 付いていると、そのあいだは読み直しても埋め込みを返す。引っぱって更新（PullRefresh.svelte）で、開いた直後でも取り直せるようにする
+		transformPageChunk: ({ html }) =>
+			html.replace(
+				/(<script [^>]*data-sveltekit-fetched[^>]*?) data-ttl="-?\d+"/g,
+				"$1",
+			),
 	});
 	const path = event.url.pathname;
 	// よそのサイトに貼るための 1 枚（/@handle/embed）だけは、枠に入れてよい

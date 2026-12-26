@@ -19,6 +19,7 @@ import logo from "#lib/assets/logo.svg";
 import AreaFilter from "#lib/components/AreaFilter.svelte";
 import Graffiti from "#lib/components/Graffiti.svelte";
 import Picture from "#lib/components/Picture.svelte";
+import PullRefresh from "#lib/components/PullRefresh.svelte";
 import { faceSrc } from "#lib/media.ts";
 import { eventText } from "#lib/search.ts";
 import { MISSKEY_ICON } from "#lib/sns.ts";
@@ -143,6 +144,27 @@ const clearBusy = () => {
 	for (const f of document.querySelectorAll("form[data-busy]"))
 		f.removeAttribute("data-busy");
 };
+// いまいる所（ナビの「イベント」「ハコ」、選んでいるタブ）をもう一度押したら、一番上へ戻る（X や Misskey と同じ）。
+// SvelteKit がリンクを受けるより先に見る（同じページへ移り直させない）
+onMount(() => {
+	const toTop = (e: MouseEvent) => {
+		if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		const a = (e.target as Element).closest<HTMLAnchorElement>(
+			"header nav a[aria-current], nav.tabs > a[aria-current]",
+		);
+		// ナビの「イベント」は、フライヤーやカレンダーにいる間はタイムラインへ行くリンク（そのまま移る）
+		if (!a || (a.closest("header") && a.pathname !== location.pathname)) return;
+		e.preventDefault();
+		scrollTo({
+			top: 0,
+			behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+				? "auto"
+				: "smooth",
+		});
+	};
+	document.addEventListener("click", toTop, true);
+	return () => document.removeEventListener("click", toTop, true);
+});
 const nav = [
 	// icon は 24×24 の線画（svg の path）。イベントは切符、ハコは店先
 	{
@@ -311,6 +333,7 @@ const wordless = $derived(
 	</div>
 </header>
 
+<PullRefresh />
 <Graffiti />
 
 <main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" bind:this={main} use:swipeTabs data-restores={filterItems ? '' : undefined}>

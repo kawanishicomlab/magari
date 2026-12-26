@@ -81,6 +81,8 @@ html {
 	line-height: 1.75;
 	scroll-padding-top: calc(var(--spacing-header) + 1rem);
 	overflow-x: clip;
+	/* 引っぱって更新は自前で持つ（PullRefresh.svelte）。ブラウザのものと二重に動かさない */
+	overscroll-behavior-y: contain;
 	-webkit-tap-highlight-color: transparent;
 	scrollbar-color: var(--color-surface-2) var(--color-bg);
 	/* 黒地に白い字は太って見えるので、細く出す */
