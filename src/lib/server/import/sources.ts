@@ -1255,4 +1255,25 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// The Velvet House（ザ・ベルベット・ハウス）。川西のクィア・フェミニストカフェ。中身は Instagram（@the_velvet_house）のプロフィールと公式の note から。
+	// 住所は地元の媒体の開店の記事（kawanishi.love、2023-04-30）から。店のページには「川西能勢口駅から徒歩3分」としか無い。
+	// 公開の予定表は見つからないので、会は写さない。店の X は無い（店主の個人の X だけ）。
+	// バナーとアイコンは note のヘッダー画像とアイコン
+	{
+		id: "velvet-house",
+		area: "兵庫",
+		actor: {
+			handle: "the_velvet_house",
+			kind: "space",
+			name: "The Velvet House",
+			address: "兵庫県川西市小花1-5-7",
+			summary:
+				"みんなのためのクィア・フェミニストカフェ。金・土の11時〜16時。阪急川西能勢口駅から徒歩3分。",
+			url: "https://note.com/the_velvet_house",
+			photo: "/sources/velvet-house.jpg",
+			instagram: "the_velvet_house",
+			icon: "/sources/velvet-house-icon.jpg",
+		},
+		role: "space",
+	},
 ];
