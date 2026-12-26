@@ -154,3 +154,14 @@ describe("fullAddress", () => {
 		expect(fullAddress("大阪", ADDRESS_HIDDEN)).toBeNull();
 	});
 });
+
+describe("onlyTitles", () => {
+	it("マチノマは、参加者を募っている予定だけを写す", () => {
+		const only = SOURCES.find((s) => s.id === "machinoma")?.onlyTitles ?? [];
+		expect(titleBlocked("【募集】りんごの会", only)).toBe(true);
+		expect(titleBlocked("【貸切・募集】おやつミーテイング", only)).toBe(true);
+		expect(titleBlocked("予約あり", only)).toBe(false);
+		expect(titleBlocked("貸切:親子学級", only)).toBe(false);
+		expect(titleBlocked("定休日", only)).toBe(false);
+	});
+});

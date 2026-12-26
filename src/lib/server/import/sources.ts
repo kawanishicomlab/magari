@@ -67,6 +67,8 @@ export type Source = {
 	calendarShop?: string;
 	// 店の営業日や休みも書いてある予定表の、会ではない予定の題に入る語。題に入っていれば写さない
 	skipTitles?: string[];
+	// 場所の予約も書いてある予定表の、だれでも来られる会の題に入る語（「募集」）。題に入っている予定だけを写す
+	onlyTitles?: string[];
 	// 会場の名前（LOCATION）にこの語が入った予定は写さない。その会場の予定表から、もう写している会のため
 	skipPlaces?: string[];
 	// 題が地名や回数だけの予定表で、題の頭に付ける会の名前
@@ -1063,7 +1065,7 @@ export const SOURCES: Source[] = [
 	},
 	// 鹿角ラボ。鹿角タコスが営む、秋田・鹿角のイベントバー。出店にはエデン横浜が関わっている（知人の話）。エデンの店ではないので、界隈には入れない。
 	// 中身は X（@kazunolab）のプロフィールと、鹿角タコスの note（2024-05-24「鹿角ラボの遊ばれ方あるいは遊び方」）から。住所は X のプロフィールとポケモンカードの店舗検索のもの。
-	// 予定表は TimeTree の公開カレンダーで、取り込みでは読めないので、会は写さずリンクだけ出す。
+	// 予定表は TimeTree の公開カレンダー（X のプロフィールにある）。
 	// バナーとアイコンは X のヘッダー画像とアイコン
 	{
 		id: "kazuno-lab",
@@ -1075,18 +1077,13 @@ export const SOURCES: Source[] = [
 			address: "秋田県鹿角市花輪字堰向11 2階",
 			summary:
 				"イベントスペースであり、カフェであり、飲食店。誰でも1日店長ができ、ハコ代はかからない。鹿角タコスが営み、ブルーコーンを使った料理が食べられる。2022年11月オープン。チャージ500円のワンオーダー制、高校生以下はチャージ無料。JR花輪線 鹿角花輪駅から徒歩約5分。",
-			links: [
-				{
-					label: "イベントスケジュール",
-					url: "https://timetr.ee/p/kazunolab",
-				},
-			],
 			photo: "/sources/kazuno-lab.jpg",
 			xHandle: "kazunolab",
 			instagram: "kazuno_laboratory",
 			icon: "/sources/kazuno-lab-icon.jpg",
 		},
 		role: "space",
+		calendar: "https://timetr.ee/p/kazunolab",
 	},
 	// なんとかBAR。高円寺の、店主が日替わりのバー（素人の乱）。2010 年オープン。
 	// 中身は公式ページ（shirouto.org/nantokabar）と、高円寺中通り商店街の店舗ページ（nakadori.jp/shop/nantokabar.html）から。住所は商店街のページのもの。
@@ -1279,7 +1276,8 @@ export const SOURCES: Source[] = [
 	// 川西市まちなか交流拠点マチノマ。川西市中心市街地活性化協議会が営む、駅前の交流スペース。
 	// 中身と住所は公式ページ（kawanishi-machi.com/machinoma）から。定休日は Instagram（@machinoma.kawanishi）のプロフィールのもの。
 	// 開室時間と設備は、公式ページにあるパンフレット（2025-04）から。
-	// 予定表は TimeTree の公開カレンダー（予約状況）で、取り込みでは読めないので、会は写さずリンクだけ出す。
+	// 予定表は、公式ページにある TimeTree の公開カレンダー（予約状況）。場所の予約（「予約あり」「貸切:親子学級」）や休みも
+	// 書いてあるので、店が参加者を募っている印（「【募集】」「【貸切・募集】」）の付いた予定だけを写す。
 	// バナーは公式ページのロゴ、アイコンは Instagram のアイコン
 	{
 		id: "machinoma",
@@ -1293,10 +1291,6 @@ export const SOURCES: Source[] = [
 				"川西市まちなか交流拠点。まちのにぎわいづくりをめざして、みんなで育てていく施設。交流スペースは、セミナー・会議・イベント・ワークショップ・交流会に使え、予約が無いときは誰でも自由に使える（自習やワークスペースにも）。定員20名、3時間以内、申込みは利用日の7日前まで。参加費を取るなら資料・材料費程度まで。机・椅子・プロジェクター・ホワイトボード・ワイヤレスマイク、Wi-Fi、キッズスペースがある。商品を木箱1つぶん展示・販売できる「まちなか木箱ショップ」（月2000円）も。10時〜16時、水曜と年末年始は休み。阪急川西能勢口駅と川西バスターミナルからすぐ。",
 			url: "https://www.kawanishi-machi.com/machinoma/",
 			links: [
-				{
-					label: "マチノマカレンダー",
-					url: "https://timetreeapp.com/public_calendars/machinoma_kawanishi",
-				},
 				{
 					label: "Facebook",
 					url: "https://www.facebook.com/machinoma.kawanishi",
@@ -1334,5 +1328,7 @@ W = 女性専用W.C
 T = W.C`,
 		},
 		role: "space",
+		calendar: "https://timetreeapp.com/public_calendars/machinoma_kawanishi",
+		onlyTitles: ["募集"],
 	},
 ];

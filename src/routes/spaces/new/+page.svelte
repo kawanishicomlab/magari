@@ -52,7 +52,7 @@ let kind = $derived(form?.kind ?? "space");
 			<input name="region" value={form?.region ?? ''} maxlength="10" class="input" placeholder="東京都" />
 		</Field>
 		{#if kind === 'space'}
-			<Field label="予定表の URL" hint="無くても作れます。Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal、フリカレ。だれでも見られる設定（一般公開）にしてください。写すのは題・日時・場所・説明の冒頭 120 字と、元の告知へのリンクだけ">
+			<Field label="予定表の URL" hint="無くても作れます。Google カレンダー（共有や埋め込みの URL、カレンダー ID、iCal の URL のどれでも）、iCloud や Outlook などの公開 iCal、フリカレ、TimeTree の公開カレンダー。だれでも見られる設定（一般公開）にしてください。写すのは題・日時・場所・説明の冒頭 120 字と、元の告知へのリンクだけ">
 				<input name="calendar" value={form?.calendar ?? ''} maxlength="2000" class="input" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://calendar.google.com/…" />
 			</Field>
 		{/if}

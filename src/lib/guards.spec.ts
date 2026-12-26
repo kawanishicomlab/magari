@@ -30,6 +30,8 @@ describe("サーバーからの通信", () => {
 			"/src/lib/server/import/run.ts",
 			"/src/lib/server/import/freecalend.ts",
 			"/src/lib/server/import/nantokabar.ts",
+			// 宛先は timetreeapp.com で固定。URL から取るのはカレンダーの名前（英数字と _）だけ
+			"/src/lib/server/import/timetree.ts",
 			// 運営への知らせ（REPORT_WEBHOOK_URL）
 			"/src/lib/server/moderation.ts",
 			// 通知の配り先（isPushEndpoint で、ブラウザの会社のホストに限っている）

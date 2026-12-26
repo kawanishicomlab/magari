@@ -51,6 +51,7 @@ import {
 	unwrapUrl,
 } from "./normalize";
 import { SOURCES, type Source } from "./sources";
+import { fetchTimetree, timetreeAlias } from "./timetree";
 
 const DAY_MS = 86_400_000;
 const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
@@ -100,7 +101,7 @@ async function fetchIcs(url: string): Promise<IcsCalendar> {
 	return parseIcs(text);
 }
 
-// 公開 iCal か、フリカレ（freecalend.com）か、なんとかBAR の予定のページか
+// 公開 iCal か、フリカレ（freecalend.com）か、TimeTree の公開カレンダーか、なんとかBAR の予定のページか
 async function fetchCalendar(
 	url: string,
 	from: Date,
@@ -109,6 +110,7 @@ async function fetchCalendar(
 ): Promise<IcsCalendar> {
 	try {
 		if (freecalendMemNo(url)) return await fetchFreecalend(url, from, to, shop);
+		if (timetreeAlias(url)) return await fetchTimetree(url, from, to);
 		if (isNantokabar(url)) return await fetchNantokabar(from, to);
 		return await fetchIcs(url);
 	} catch (e) {
@@ -354,6 +356,7 @@ async function importCalendar(
 		// 載せないでと言われた主催の会は写さない。前に写したぶんは、下の「元から消えた会」と同じく消える
 		if (titleBlocked(ev.summary, blockedTitles)) continue;
 		if (titleBlocked(ev.summary, src.skipTitles ?? [])) continue;
+		if (src.onlyTitles && !titleBlocked(ev.summary, src.onlyTitles)) continue;
 		if (titleBlocked(ev.location ?? "", src.skipPlaces ?? [])) continue;
 		const summary = src.titlePrefix
 			? `${src.titlePrefix} ${ev.summary}`

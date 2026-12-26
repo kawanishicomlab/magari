@@ -40,7 +40,7 @@ export const actors = sqliteTable(
 			.$type<string[]>()
 			.notNull()
 			.default([]),
-		// 会を写してくる予定表（公開 iCal かフリカレの URL）。引き取った管理者が編集画面で入れる。管理者のいないページには sources.ts の控えが入る
+		// 会を写してくる予定表（公開 iCal かフリカレ、TimeTree の公開カレンダーの URL）。引き取った管理者が編集画面で入れる。管理者のいないページには sources.ts の控えが入る
 		calendarUrl: text("calendar_url"),
 		// 予定表が続けて読めなかった回数（読めたら 0 に戻す）。続いたら運営に知らせる（import/alert.ts）
 		calendarFails: integer("calendar_fails").notNull().default(0),
