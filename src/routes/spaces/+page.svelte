@@ -14,6 +14,8 @@ import { planRooms, planSeats } from "#lib/floor-plan.ts";
 import { spaceText } from "#lib/search.ts";
 import { sortSpaces } from "#lib/space-sort.ts";
 import { lead } from "#lib/text.ts";
+import type { SpaceSummary } from "#lib/types.ts";
+import { viewer } from "#lib/viewer.svelte.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
@@ -22,9 +24,25 @@ const area = $derived(areaFilter.value);
 const sort = $derived(spaceSort.value);
 // タグ（団体）。選んだタグは URL の ?group= に持つ（チップは、エリアと同じ行に +layout.svelte が出す）
 const group = $derived(page.url.searchParams.get("group"));
+// 運営者には、一覧に出さないハコ（ページだけ・URL を知っている人だけ）も並べる。
+// HTML は全員に同じものを配るので、運営者のブラウザだけが、あとから取り直す
+let everything = $state<SpaceSummary[] | null>(null);
+$effect(() => {
+	if (!viewer.admin) {
+		everything = null;
+		return;
+	}
+	// 取れなければ、ふつうの一覧のまま
+	fetch("/api/spaces/all")
+		.then(async (res) => {
+			everything = res.ok ? ((await res.json()) as SpaceSummary[]) : null;
+		})
+		.catch(() => {});
+});
+const HIDDEN_LABEL = { home: "ページだけ", unlisted: "URL 限定" } as const;
 const spaces = $derived(
 	sortSpaces(
-		inQuery(inArea(data.spaces), spaceText).filter(
+		inQuery(inArea(everything ?? data.spaces), spaceText).filter(
 			(s) => !group || s.group?.handle === group,
 		),
 		sort,
@@ -93,7 +111,7 @@ const words = (name: string) =>
 					<span class="relative block h-9 w-9 shrink-0"><ActorFace actor={{ handle: s.handle, name: s.name, kind: 'space', avatarUrl: s.avatarUrl }} fallbackUrl={s.headerUrl} /></span>
 					<span class="min-w-0 flex-1">
 						<span class="block truncate text-md font-bold leading-snug group-hover:text-accent-ink">{s.name}</span>
-						<span class="block truncate text-sm text-muted">{[s.area, s.hasManager ? null : '非公式'].filter(Boolean).join(' · ')}</span>
+						<span class="block truncate text-sm text-muted">{[s.area, s.hasManager ? null : '非公式', s.visibility && HIDDEN_LABEL[s.visibility]].filter(Boolean).join(' · ')}</span>
 					</span>
 					<span class="text-sm whitespace-nowrap text-muted tabular-nums"><span class="font-bold text-text">{s.upcoming}</span> 件</span>
 				</a>
@@ -147,6 +165,7 @@ const words = (name: string) =>
 								<span class="text-dim">いまは予定なし</span>
 							{/if}
 							{#if !s.hasManager}<span class="stamp" title="運営者がまだいない非公式のページ">非公式</span>{/if}
+							{#if s.visibility}<span class="text-dim" title="一覧には出していないハコ（運営者にだけ見えている）">{HIDDEN_LABEL[s.visibility]}</span>{/if}
 						</span>
 					</span>
 				</a>

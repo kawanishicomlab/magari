@@ -186,6 +186,8 @@ export type SpaceSummary = {
 	group: { handle: string; name: string; avatarUrl: string | null } | null;
 	// 間取り（floor-plan.ts の記法のまま。一覧の「間取り」で描く）。無ければ null
 	floorPlan: string | null;
+	// 一覧に出さないハコの公開範囲。運営者に見せる一覧（/api/spaces/all）にだけ入る
+	visibility?: "home" | "unlisted";
 };
 
 // R2 に置いた画像の公開 URL

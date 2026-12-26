@@ -38,9 +38,11 @@ export type ManagedRef = {
 
 // ハコ一覧。エリア順（region の都道府県）、同じエリアでは今から先の間が多い順。
 // showSamples: 開発環境で、取り込んだ見本のハコを紹介文つきで出す（nameOnlyIfUnmanaged）
+// all: 運営者に見せる一覧。一覧に出さないハコ（ページだけ・URL を知っている人だけ）も並べ、その公開範囲を添える
 export async function listSpaces(
 	db: Db,
 	showSamples = false,
+	all = false,
 ): Promise<SpaceSummary[]> {
 	const upcoming = db
 		.select({
@@ -79,6 +81,7 @@ export async function listSpaces(
 			nextAt: upcoming.nextAt,
 			createdAt: actors.createdAt,
 			floorPlan: actors.floorPlan,
+			visibility: actors.visibility,
 			group: {
 				handle: groups.handle,
 				name: groups.name,
@@ -98,15 +101,27 @@ export async function listSpaces(
 				eq(actors.kind, "space"),
 				isNull(actors.hiddenAt),
 				// 一覧に出さないハコ（ページだけ・URL を知っている人だけ）は並べない
-				inArray(actors.visibility, visibilitiesWhere("lists")),
+				all
+					? undefined
+					: inArray(actors.visibility, visibilitiesWhere("lists")),
 			),
 		);
 	return rows
 		.map(
-			({ region, headerKey, managerId, upcoming, nextAt, createdAt, ...r }) =>
+			({
+				region,
+				headerKey,
+				managerId,
+				upcoming,
+				nextAt,
+				createdAt,
+				visibility,
+				...r
+			}) =>
 				nameOnlyIfUnmanaged(
 					{
 						...r,
+						...(visibility === "public" ? {} : { visibility }),
 						area: detectArea(region),
 						headerUrl: mediaUrl(headerKey),
 						hasManager: managerId !== null,
