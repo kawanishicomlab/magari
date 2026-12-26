@@ -1375,4 +1375,49 @@ T = W.C`,
 		},
 		role: "space",
 	},
+	// げいじゅつ と、ごはん スペースAKEBI.。大阪・本庄西の、食堂と喫茶と店内ギャラリー。中身と住所は Instagram（@akebi.gohan）のプロフィールから。
+	// 公式サイトも公開の予定表も見つからない（月の予定は Instagram に画像で出している）ので、会は写さない。店の X は見つかっていない。
+	// アイコンは Instagram のアイコン。店の写真が見つからないので、バナーは、アイコンをその地の色でバナーの形に広げたもの
+	{
+		id: "akebi",
+		area: "大阪",
+		actor: {
+			handle: "akebi_gohan",
+			kind: "space",
+			name: "げいじゅつ と、ごはん スペースAKEBI.",
+			address: "大阪府大阪市北区本庄西2-12-1",
+			summary:
+				"合言葉は「季節を食べる！」。気軽な食堂・喫茶店で、店内のギャラリーでは展覧会も開く。場所を使ってみたい人を、ゆるく募集している。月・木・金・土の12時〜18時と、月曜の19時〜23時。",
+			links: [
+				{
+					label: "Facebook",
+					url: "https://www.facebook.com/akebi.gohan/",
+				},
+			],
+			photo: "/sources/akebi.jpg",
+			instagram: "akebi.gohan",
+			icon: "/sources/akebi-icon.jpg",
+		},
+		role: "space",
+	},
+	// HOSULI +CAFE（前の名前は HOSULI BAKERY+CAFE）。大阪・都島のカフェとバー。店でライブも開く。中身は Instagram（@hosuli.bc）のプロフィールから。
+	// 住所は、店が Instagram に出したライブの告知（2026-09-10「HOSULI LIVE '26」）のもの。
+	// 公式サイト（hosuli.com）は無くなっている。公開の予定表も見つからないので、会は写さない。店の X は見つかっていない。
+	// アイコンは Instagram のアイコン。バナーは Instagram の店内の写真（2026-12-01）から切り出したもの
+	{
+		id: "hosuli",
+		area: "大阪",
+		actor: {
+			handle: "hosuli_bc",
+			kind: "space",
+			name: "HOSULI +CAFE",
+			address: "大阪府大阪市都島区友渕町1-7-27",
+			summary:
+				"大阪・都島のカフェとバー。スペシャルティコーヒーとお酒が飲める。店でライブも開く。",
+			photo: "/sources/hosuli.jpg",
+			instagram: "hosuli.bc",
+			icon: "/sources/hosuli-icon.jpg",
+		},
+		role: "space",
+	},
 ];
