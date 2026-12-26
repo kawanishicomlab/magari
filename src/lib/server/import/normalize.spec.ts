@@ -466,8 +466,14 @@ describe("titleClosed", () => {
 			"お休みな雰囲気",
 			"ゆる営業",
 			"Busyな人のバー",
+			"仕込みバー",
+			"味噌の仕込み会",
 		])
 			expect(titleClosed(t), t).toBe(false);
+	});
+	it("店の仕込みの予定は、会ではない", () => {
+		for (const t of ["仕込み", "仕込", "仕込み(年越しそば)", "昼:仕込み"])
+			expect(titleClosed(t), t).toBe(true);
 	});
 });
 
