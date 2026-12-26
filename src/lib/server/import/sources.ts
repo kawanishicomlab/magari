@@ -1331,4 +1331,48 @@ T = W.C`,
 		calendar: "https://timetreeapp.com/public_calendars/machinoma_kawanishi",
 		onlyTitles: ["募集"],
 	},
+	// 羊の結論。梅田・堂山町の、ラムステーキ食べ放題の店（梅田羊肉串を継いだ）。
+	// 中身は Instagram（@hitujinoketuron）のプロフィールと、全日本一人呑み協会の掲載ページから。住所は X（@hitujinoketuron）のプロフィールのもの。
+	// 公式サイトも公開の予定表も見つからないので、会は写さない。ハコの一覧には出さない（運営の判断）。
+	// アイコンは X のアイコン（店の前の看板）。バナーは Instagram の動画（2026-11-23「ラムステーキバル 羊の結論 システムについて」）の表紙から、ラムステーキの皿を切り出したもの
+	{
+		id: "hitujinoketuron",
+		area: "大阪",
+		actor: {
+			handle: "hitujinoketuron",
+			visibility: "home",
+			kind: "space",
+			name: "羊の結論",
+			address: "大阪府大阪市北区堂山町6-14",
+			summary:
+				"梅田の、ラムステーキ食べ放題の店。1時間3000円でマトン汁と飲み放題が付き、以降は10分200円。支払いは電子決済のみ。18時頃〜終電頃、日曜定休。各線の梅田駅から徒歩5〜10分、阪急東通りの近く。",
+			photo: "/sources/hitujinoketuron.jpg",
+			xHandle: "hitujinoketuron",
+			instagram: "hitujinoketuron",
+			icon: "/sources/hitujinoketuron-icon.jpg",
+		},
+		role: "space",
+	},
+	// おともだちポーカー。天神橋の、初心者向けのポーカーの店。中身と住所は Instagram（@otomodachipoker）のプロフィールと、
+	// そこに貼ってある公式の予約サイト（otomodachi-poker.web.app）の料金のページから。営業時間は予約サイトの中で日ごとに出るだけなので書かない。
+	// 公開の予定表は無いので、会は写さない。店の X は確かめられていない。ハコの一覧には出さない（運営の判断）。
+	// アイコンは Instagram のアイコン。店の人の写っていない店の写真が見つからないので、バナーは、アイコンをその地の色でバナーの形に広げたもの
+	{
+		id: "otomodachipoker",
+		area: "大阪",
+		actor: {
+			handle: "otomodachipoker",
+			visibility: "home",
+			kind: "space",
+			name: "おともだちポーカー",
+			address: "大阪府大阪市北区天神橋1-19-16 木田鹿第一ビル2階",
+			summary:
+				"初心者やポーカーフェイスのできない人向けの、わいわいポーカー屋さん。ルールの説明は予約なしでいつでも受けられる。入場料は1日1000円（ドリンク1本付き）で、18歳未満は無料。支払いはキャッシュレスのみ。席の予約と空席の確認は公式サイトから。",
+			url: "https://otomodachi-poker.web.app/",
+			photo: "/sources/otomodachipoker.jpg",
+			instagram: "otomodachipoker",
+			icon: "/sources/otomodachipoker-icon.jpg",
+		},
+		role: "space",
+	},
 ];
