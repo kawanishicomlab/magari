@@ -21,6 +21,7 @@ import Graffiti from "#lib/components/Graffiti.svelte";
 import InstallHint from "#lib/components/InstallHint.svelte";
 import Picture from "#lib/components/Picture.svelte";
 import PullRefresh from "#lib/components/PullRefresh.svelte";
+import Shortcuts from "#lib/components/Shortcuts.svelte";
 import { faceSrc } from "#lib/media.ts";
 import { keptView, VIEW_KEY } from "#lib/saved-filter.ts";
 import { eventText } from "#lib/search.ts";
@@ -259,6 +260,14 @@ function chipHref(handle: string) {
 let searching = $state(false);
 let searchInput = $state<HTMLInputElement>();
 const searchOpen = $derived(searching || areaFilter.query.trim() !== "");
+// キー（/）で探す欄へ。欄のあるページ（一覧）でだけ
+let shortcuts = $state<Shortcuts>();
+async function focusSearch() {
+	if (!filterItems) return;
+	searching = true;
+	await tick();
+	searchInput?.focus();
+}
 async function toggleSearch() {
 	searching = !searchOpen;
 	if (!searching) {
@@ -364,6 +373,7 @@ const wordless = $derived(
 </header>
 
 <PullRefresh />
+<Shortcuts bind:this={shortcuts} onsearch={focusSearch} />
 <Graffiti />
 
 <main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" bind:this={main} use:swipeTabs data-restores={filterItems ? '' : undefined}>
@@ -442,6 +452,8 @@ const wordless = $derived(
 			<a href="/policy" class="footer-link -my-2.5 py-2.5">掲載方針</a>
 			<a href="/terms" class="footer-link -my-2.5 py-2.5">利用規約</a>
 			<a href="/privacy" class="footer-link -my-2.5 py-2.5">プライバシー</a>
+			<!-- キーボードのある端末（マウスで使う画面）にだけ、キー操作の一覧の入口を出す -->
+			<button type="button" class="footer-link -my-2.5 hidden py-2.5 [@media(pointer:fine)]:block" onclick={() => shortcuts?.open()}>キー操作</button>
 			<div class="ml-auto flex items-center gap-4">
 				<a href="/contact" class="footer-link -mx-2 -my-3 px-2 py-3" aria-label="連絡" title="連絡">
 					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg>

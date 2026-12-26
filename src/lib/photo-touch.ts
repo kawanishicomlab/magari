@@ -119,21 +119,27 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 		mode = view.scale > 1 ? "pan" : "wait";
 	};
 
-	function start(e: TouchEvent) {
-		mode = null;
-		// 閉じる・めくるのボタンは、今までどおり押すだけ
-		if ((e.target as Element).closest("button")) return;
+	// いま出ている画像の、元の大きさと位置を測る。画像が無ければ false
+	function measure() {
 		const now = dialog.querySelector("img");
 		// めくって替わった画像は、元の大きさから
 		if (now !== img) view = REST;
 		img = now;
-		if (!img) return;
+		if (!img) return false;
 		const r = img.getBoundingClientRect();
 		size = { w: r.width / view.scale, h: r.height / view.scale };
 		center = {
 			x: r.left + r.width / 2 - view.x,
 			y: r.top + r.height / 2 - view.y,
 		};
+		return true;
+	}
+
+	function start(e: TouchEvent) {
+		mode = null;
+		// 閉じる・めくるのボタンは、今までどおり押すだけ
+		if ((e.target as Element).closest("button")) return;
+		if (!measure()) return;
 		if (e.touches.length === 1) return hold(e.touches[0], e.timeStamp);
 		mode = "pinch";
 		base = view;
@@ -294,6 +300,40 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 		glide(transformOf(view), last);
 	}
 
+	// キーでも拡大できる。+ と - で拡大・縮小（画面の中心から）、0 で元の大きさ。
+	// 拡大している間の矢印は、めくらずに画像を動かす（めくるのは、元の大きさのとき。窓を置いているページがする）
+	const PAN: Record<string, [number, number]> = {
+		ArrowLeft: [1, 0],
+		ArrowRight: [-1, 0],
+		ArrowUp: [0, 1],
+		ArrowDown: [0, -1],
+	};
+	function key(e: KeyboardEvent) {
+		if (e.ctrlKey || e.metaKey || e.altKey || !measure()) return;
+		const screen = { w: innerWidth, h: innerHeight };
+		const last = transformOf(view);
+		const zoom = { "+": 1.5, "=": 1.5, "-": 1 / 1.5 }[e.key];
+		if (zoom) {
+			const mid = { x: innerWidth / 2, y: innerHeight / 2 };
+			const to = pinch(view, center, { mid, dist: 1 }, { mid, dist: zoom });
+			view = to.scale < 1.05 ? REST : clampPan(to, size, screen);
+		} else if (e.key === "0") view = REST;
+		else if (PAN[e.key] && view.scale > 1)
+			view = clampPan(
+				{
+					scale: view.scale,
+					x: view.x + PAN[e.key][0] * 120,
+					y: view.y + PAN[e.key][1] * 120,
+				},
+				size,
+				screen,
+			);
+		else return;
+		e.preventDefault();
+		e.stopPropagation();
+		glide(transformOf(view), last);
+	}
+
 	// 閉じたら、次に開くときは元の大きさから
 	const closed = () => {
 		dim(null);
@@ -313,6 +353,7 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 	dialog.addEventListener("touchend", end);
 	dialog.addEventListener("touchcancel", cancel);
 	dialog.addEventListener("close", closed);
+	dialog.addEventListener("keydown", key);
 	return {
 		update(next: Options) {
 			opts = next;
@@ -323,6 +364,7 @@ export function photoTouch(dialog: HTMLDialogElement, options: Options) {
 			dialog.removeEventListener("touchend", end);
 			dialog.removeEventListener("touchcancel", cancel);
 			dialog.removeEventListener("close", closed);
+			dialog.removeEventListener("keydown", key);
 		},
 	};
 }

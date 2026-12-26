@@ -89,7 +89,7 @@ const words = (name: string) =>
 		<!-- 一覧: 名前・エリア・これからの間の数だけを詰めて並べる（看板は 1 画面に数軒しか入らないので、見渡す用） -->
 		<div class="rule-list">
 			{#each spaces as s (s.handle)}
-				<a href="/@{s.handle}" class="group flex items-center gap-3 border-b border-line px-4 py-2.5 transition-colors last:border-b-0 hover:bg-text/5">
+				<a href="/@{s.handle}" data-item class="group flex items-center gap-3 border-b border-line px-4 py-2.5 transition-colors last:border-b-0 hover:bg-text/5">
 					<span class="relative block h-9 w-9 shrink-0"><ActorFace actor={{ handle: s.handle, name: s.name, kind: 'space', avatarUrl: s.avatarUrl }} fallbackUrl={s.headerUrl} /></span>
 					<span class="min-w-0 flex-1">
 						<span class="block truncate text-md font-bold leading-snug group-hover:text-accent-ink">{s.name}</span>
@@ -109,7 +109,7 @@ const words = (name: string) =>
 		{:else}
 			<div class="grid gap-6 sm:grid-cols-2">
 				{#each planned as s (s.handle)}
-					<a href="/@{s.handle}?tab=plan" class="panel group block p-4 transition-colors hover:border-line-strong">
+					<a href="/@{s.handle}?tab=plan" data-item class="panel group block p-4 transition-colors hover:border-line-strong">
 						<span class="flex items-baseline gap-3">
 							<span class="min-w-0 truncate text-md font-bold group-hover:text-accent-ink">{s.name}</span>
 							{#if s.area}<span class="text-sm text-muted">{s.area}</span>{/if}
