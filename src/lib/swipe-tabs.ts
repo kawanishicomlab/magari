@@ -21,7 +21,7 @@ export function swipeStep(
 
 // 画面の端から始めた指は、ブラウザの「戻る」に譲る
 const EDGE = 24;
-const EASE = "cubic-bezier(0.2, 0.8, 0.3, 1)";
+export const EASE = "cubic-bezier(0.2, 0.8, 0.3, 1)";
 
 // 送って替えている途中の向き。着いたページの中身を、その向きから入れる
 let entering: -1 | 0 | 1 = 0;
@@ -31,7 +31,8 @@ let giveUp: ReturnType<typeof setTimeout> | undefined;
 // 送って替えている途中か。この間は、ページ遷移の差し替え（+layout.svelte の onNavigate）を挟まない
 export const swiping = () => entering !== 0;
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const still = () =>
+	matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // タブより下の中身（指について動かすもの）
 function panes(main: HTMLElement) {

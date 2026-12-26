@@ -1503,6 +1503,11 @@ h4 {
 html:has(.poster-viewer[open]) {
 	overflow: hidden;
 }
+/* 指の動きは自前で受ける（photo-touch.ts。めくる・下へ引いて閉じる・つまんで拡大）。拡大した画像は、窓からはみ出しても送らせない */
+.poster-viewer {
+	overflow: hidden;
+	touch-action: none;
+}
 .poster-viewer-btn {
 	position: absolute;
 	display: grid;

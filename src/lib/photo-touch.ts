@@ -1,0 +1,263 @@
+import { tick } from "svelte";
+import { EASE, still, swipeStep } from "./swipe-tabs.ts";
+
+// フライヤーとポスターを大きく見せる窓（.poster-viewer の <dialog>）を、指で扱う。写真のアプリと同じ:
+// 横に送ると画像が指について動いて、めくれる。下へ引くと閉じる。つまむと拡大し、拡大している間は 1 本指で動かせる。2 度押すと拡大・戻す
+
+// 画像の見せ方。scale は元の大きさの何倍か、x と y は元の位置からのずれ（px）
+export type View = { scale: number; x: number; y: number };
+type Point = { x: number; y: number };
+// 2 本の指のあいだの点と、指どうしの距離
+type Grip = { mid: Point; dist: number };
+
+const REST: View = { scale: 1, x: 0, y: 0 };
+const MAX_SCALE = 4;
+// 2 度押しで拡大する倍率（ビラの細かい字が読める大きさ）
+const TAP_SCALE = 2.5;
+
+// つまんで拡大する。指のあいだにあった画像の点が、指のあいだに残るように動かす。
+// center: 画像の中心が、拡大もずれも無いときにある位置
+export function pinch(at: View, center: Point, from: Grip, to: Grip): View {
+	const scale = Math.min(
+		Math.max((at.scale * to.dist) / from.dist, 1),
+		MAX_SCALE,
+	);
+	const by = scale / at.scale;
+	return {
+		scale,
+		x: to.mid.x - center.x - by * (from.mid.x - center.x - at.x),
+		y: to.mid.y - center.y - by * (from.mid.y - center.y - at.y),
+	};
+}
+
+// 拡大した画像を動かせるのは、画面からはみ出したぶんだけ（画像の端より先を見せない）
+export function clampPan(
+	at: View,
+	size: { w: number; h: number },
+	screen: { w: number; h: number },
+): View {
+	const maxX = Math.max(0, (size.w * at.scale - screen.w) / 2);
+	const maxY = Math.max(0, (size.h * at.scale - screen.h) / 2);
+	return {
+		scale: at.scale,
+		x: Math.min(Math.max(at.x, -maxX), maxX),
+		y: Math.min(Math.max(at.y, -maxY), maxY),
+	};
+}
+
+// 下へ引いて離したとき、閉じるか。大きく引いたか、短くても下へはじいたとき
+export const pulledShut = (dy: number, ms: number) =>
+	dy > 120 || (dy > 30 && dy / Math.max(ms, 1) > 0.5);
+
+// turn: 左右へ 1 枚めくる（1 枚しか無ければ渡さない）
+type Options = { turn?: (by: number) => void };
+
+export function photoTouch(dialog: HTMLDialogElement, options: Options) {
+	let opts = options;
+	let img: HTMLImageElement | null = null;
+	let view = REST;
+	let center: Point = { x: 0, y: 0 };
+	let size = { w: 0, h: 0 };
+	// wait: 指を置いただけ。turn: 横に送っている。pull: 縦に引いている。pan: 拡大した画像を動かしている。pinch: つまんでいる
+	let mode: "wait" | "turn" | "pull" | "pan" | "pinch" | null = null;
+	let from = { x: 0, y: 0, at: 0 };
+	let base = REST;
+	let grip: Grip = { mid: { x: 0, y: 0 }, dist: 1 };
+	let tapped = 0;
+
+	const transformOf = (v: View) =>
+		v.scale === 1 && !v.x && !v.y
+			? "none"
+			: `translate(${v.x}px, ${v.y}px) scale(${v.scale})`;
+	const paint = () => {
+		if (img) img.style.transform = transformOf(view);
+	};
+	// 離したあと、いまの見え方から落ち着く先へ滑らせる
+	const glide = (to: string, last = img?.style.transform || "none") => {
+		if (!img) return;
+		img.style.transform = to === "none" ? "" : to;
+		if (!still())
+			img.animate([{ transform: last }, { transform: to }], {
+				duration: 200,
+				easing: EASE,
+			});
+	};
+	const gripOf = (t: TouchList): Grip => ({
+		mid: {
+			x: (t[0].clientX + t[1].clientX) / 2,
+			y: (t[0].clientY + t[1].clientY) / 2,
+		},
+		dist: Math.max(
+			Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY),
+			1,
+		),
+	});
+	const hold = (t: Touch, at: number) => {
+		from = { x: t.clientX, y: t.clientY, at };
+		base = view;
+		mode = view.scale > 1 ? "pan" : "wait";
+	};
+
+	function start(e: TouchEvent) {
+		mode = null;
+		// 閉じる・めくるのボタンは、今までどおり押すだけ
+		if ((e.target as Element).closest("button")) return;
+		const now = dialog.querySelector("img");
+		// めくって替わった画像は、元の大きさから
+		if (now !== img) view = REST;
+		img = now;
+		if (!img) return;
+		const r = img.getBoundingClientRect();
+		size = { w: r.width / view.scale, h: r.height / view.scale };
+		center = {
+			x: r.left + r.width / 2 - view.x,
+			y: r.top + r.height / 2 - view.y,
+		};
+		if (e.touches.length === 1) return hold(e.touches[0], e.timeStamp);
+		mode = "pinch";
+		base = view;
+		grip = gripOf(e.touches);
+	}
+
+	function move(e: TouchEvent) {
+		if (!mode || !img) return;
+		if (mode === "pinch") {
+			if (e.touches.length < 2) return;
+			view = pinch(base, center, grip, gripOf(e.touches));
+			return paint();
+		}
+		const dx = e.touches[0].clientX - from.x;
+		const dy = e.touches[0].clientY - from.y;
+		if (mode === "pan") {
+			view = clampPan(
+				{ scale: base.scale, x: base.x + dx, y: base.y + dy },
+				size,
+				{ w: innerWidth, h: innerHeight },
+			);
+			return paint();
+		}
+		if (mode === "wait") {
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+			mode = Math.abs(dx) > Math.abs(dy) ? "turn" : "pull";
+		}
+		if (still()) return;
+		// めくる先が無いほうへ、また上へは、少しだけ動いて止まる
+		if (mode === "turn")
+			img.style.transform = `translateX(${opts.turn ? dx : dx * 0.2}px)`;
+		else
+			img.style.transform = `translateY(${dy > 0 ? dy : dy * 0.2}px) scale(${1 - Math.min(Math.max(dy, 0) / 1500, 0.2)})`;
+	}
+
+	async function end(e: TouchEvent) {
+		if (!mode || !img) return;
+		const was = mode;
+		mode = null;
+		const t = e.changedTouches[0];
+		const dx = t.clientX - from.x;
+		const dy = t.clientY - from.y;
+		const ms = e.timeStamp - from.at;
+		if (was === "pinch") {
+			// ほぼ元の大きさまで戻したら、元の位置に収める
+			if (view.scale < 1.05) {
+				view = REST;
+				glide("none");
+			} else {
+				const last = transformOf(view);
+				view = clampPan(view, size, { w: innerWidth, h: innerHeight });
+				glide(transformOf(view), last);
+			}
+			// 指を 1 本残したら、そのまま動かせる
+			if (e.touches.length === 1 && view.scale > 1)
+				hold(e.touches[0], e.timeStamp);
+			return;
+		}
+		if (was === "turn") {
+			const step = swipeStep(dx, ms, dialog.clientWidth, {
+				prev: !!opts.turn,
+				next: !!opts.turn,
+			});
+			if (!step || !opts.turn) return glide("none");
+			if (!still()) {
+				// いまの 1 枚を送り出してから、次の 1 枚を送った向きから入れる
+				await img.animate(
+					[
+						{ transform: img.style.transform },
+						{ transform: `translateX(${-step * 100}vw)` },
+					],
+					{ duration: 150, easing: "ease-out", fill: "forwards" },
+				).finished;
+			}
+			opts.turn(step);
+			await tick();
+			if (!still())
+				dialog
+					.querySelector("img")
+					?.animate(
+						[
+							{ transform: `translateX(${step * 100}vw)` },
+							{ transform: "none" },
+						],
+						{ duration: 200, easing: EASE },
+					);
+			return;
+		}
+		if (was === "pull") {
+			if (pulledShut(dy, ms)) dialog.close();
+			else glide("none");
+			return;
+		}
+		// 動かさずに離した。画像を続けて 2 度押したら、押した所を拡大する。拡大していれば戻す
+		if (Math.hypot(dx, dy) >= 8) return;
+		if (e.timeStamp - tapped > 300 || e.target !== img) {
+			tapped = e.timeStamp;
+			return;
+		}
+		tapped = 0;
+		const last = transformOf(view);
+		const at = { x: t.clientX, y: t.clientY };
+		view =
+			view.scale > 1
+				? REST
+				: clampPan(
+						pinch(
+							view,
+							center,
+							{ mid: at, dist: 1 },
+							{ mid: at, dist: TAP_SCALE },
+						),
+						size,
+						{ w: innerWidth, h: innerHeight },
+					);
+		glide(transformOf(view), last);
+	}
+
+	// 閉じたら、次に開くときは元の大きさから
+	const closed = () => {
+		view = REST;
+		img = null;
+		mode = null;
+	};
+	const cancel = () => {
+		if (mode === "turn" || mode === "pull") glide("none");
+		mode = null;
+	};
+
+	const passive = { passive: true };
+	dialog.addEventListener("touchstart", start, passive);
+	dialog.addEventListener("touchmove", move, passive);
+	dialog.addEventListener("touchend", end);
+	dialog.addEventListener("touchcancel", cancel);
+	dialog.addEventListener("close", closed);
+	return {
+		update(next: Options) {
+			opts = next;
+		},
+		destroy() {
+			dialog.removeEventListener("touchstart", start);
+			dialog.removeEventListener("touchmove", move);
+			dialog.removeEventListener("touchend", end);
+			dialog.removeEventListener("touchcancel", cancel);
+			dialog.removeEventListener("close", closed);
+		},
+	};
+}

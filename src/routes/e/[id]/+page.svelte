@@ -10,6 +10,7 @@ import { eventClaimX } from "#lib/event-claim.ts";
 import { flyerStyle, flyerTitleChunks } from "#lib/flyer.ts";
 import { eventJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { linkify } from "#lib/linkify.ts";
+import { photoTouch } from "#lib/photo-touch.ts";
 import { postEmbed } from "#lib/post-embed.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import {
@@ -128,9 +129,11 @@ async function copyLink() {
 	await navigator.clipboard.writeText(cleanUrl);
 	copied = true;
 }
-// フライヤーの画像を添えて、端末の共有シートで共有する（X や Misskey の共有画面は、文とリンクしか受け取れない）。
-// 画像ファイルを渡せる端末（主にスマホ）でだけボタンを出す
+// 端末の共有シートで共有する（LINE やメモなど、X と Misskey のほかへも渡せる）。
+// フライヤーの画像があって、画像ファイルを渡せる端末（主にスマホ）なら、画像を添える（X や Misskey の共有画面は、文とリンクしか受け取れない）。
+// 画像が無い会では、指で使う端末でだけ、文とリンクを渡すボタンを出す（ボタンを増やすのは、共有シートがふだんの渡し方の端末だけ）
 let canShareFlyer = $state(false);
+let canShareText = $state(false);
 let flyerFile: File | null = null;
 // 画像を取るのに時間がかかり、端末に「押した直後ではない」と断られた。画像は取れているので、もう一度押せば開く
 let shareAgain = $state(false);
@@ -138,11 +141,16 @@ $effect(() => {
 	canShareFlyer = !!navigator.canShare?.({
 		files: [new File([], "f.jpg", { type: "image/jpeg" })],
 	});
+	canShareText = !!navigator.share && matchMedia("(pointer: coarse)").matches;
 });
-async function shareFlyer() {
-	if (!event.flyerUrl) return;
+const withFlyer = $derived(canShareFlyer && !!event.flyerUrl);
+async function share() {
 	warmCard();
 	try {
+		if (!withFlyer || !event.flyerUrl) {
+			await navigator.share({ text: eventShareText(event), url: cleanUrl });
+			return;
+		}
 		if (!flyerFile) {
 			const blob = await (await fetch(event.flyerUrl)).blob();
 			flyerFile = new File([blob], `flyer.${blob.type.split("/")[1]}`, {
@@ -223,7 +231,8 @@ const flyers = $derived<(string | null)[]>(
 const many = $derived(flyers.length > 1);
 
 // 上げた画像のフライヤーを押すと、ページを移らずに、暗くした上に大きく見せる（ハコのポスターと同じ窓。<dialog>、Esc でも閉じる）。
-// スクリプトが無ければ、リンクのまま元の画像が開く。自動のビラは画像でないので、押せない
+// スクリプトが無ければ、リンクのまま元の画像が開く。自動のビラは画像でないので、押せない。
+// 指では、横に送るとめくれ、下へ引くと閉じ、つまむと拡大する（photo-touch.ts）
 let zoom = $state<HTMLDialogElement>();
 let viewing = $state<number | null>(null);
 function view(e: MouseEvent, i: number) {
@@ -237,12 +246,6 @@ function view(e: MouseEvent, i: number) {
 function turn(by: number) {
 	const n = flyers.length;
 	if (viewing !== null) viewing = (viewing + by + n) % n;
-}
-// 指で横に払っても、めくれる
-let swipeFrom = 0;
-function swiped(e: TouchEvent) {
-	const dx = e.changedTouches[0].clientX - swipeFrom;
-	if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
 }
 
 // フライヤーだけを紙 1 枚に刷る。刷るのは 1 枚ずつで、刷っている 1 枚にだけ print-sheet を付ける
@@ -271,9 +274,10 @@ async function printFlyer(i: number) {
 	{#if !event.source && !event.postedBySpace && r.index && event.status !== 'draft' && !event.hidden}{@html jsonLdScript(eventJsonLd(event, page.url.origin))}{/if}
 </svelte:head>
 
-{#snippet flyerShare()}
-	{#if canShareFlyer && event.flyerUrl}
-		<button type="button" class="btn" onclick={shareFlyer}>{shareAgain ? 'もう一度押して共有' : '画像つきで共有'}</button>
+<!-- small: 題の下の、小さいボタンの 1 行に並べるとき -->
+{#snippet flyerShare(small = false)}
+	{#if withFlyer || canShareText}
+		<button type="button" class={small ? 'btn btn-sm' : 'btn'} onclick={share}>{shareAgain ? 'もう一度押して共有' : withFlyer ? '画像つきで共有' : '共有'}</button>
 	{/if}
 {/snippet}
 
@@ -340,8 +344,7 @@ async function printFlyer(i: number) {
 				onclose={() => (viewing = null)}
 				onclick={(e) => (e.target as Element).closest('img, button') || zoom?.close()}
 				onkeydown={(e) => e.key === 'ArrowLeft' ? turn(-1) : e.key === 'ArrowRight' && turn(1)}
-				ontouchstart={(e) => (swipeFrom = e.touches[0].clientX)}
-				ontouchend={swiped}
+				use:photoTouch={{ turn: many ? turn : undefined }}
 			>
 				{#if viewing !== null}
 					{#key viewing}
@@ -377,13 +380,15 @@ async function printFlyer(i: number) {
 			<!-- 開けた直後は、上の「あとは貼るだけ」が同じ役目なので出さない -->
 			{#if !opened}
 				<!-- 押すものは小さくして 1 行に収める（主役は上の「いつ・どこ」） -->
+				<!-- 端末の共有シートのボタンが出る狭い画面では、X と Misskey は図像だけにする（右の「共有」が字を兼ねる。読み上げには残る） -->
 				<div class="mt-6 flex flex-wrap gap-2 max-sm:[&>.btn]:px-3">
 					{#if r.share}
-						<a href={shareUrl} class="btn btn-sm btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg>で共有</a>
-						<a href={misskeyUrl} class="btn btn-sm" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg>で共有</a>
-						{@render flyerShare()}
+						<a href={shareUrl} class="btn btn-sm btn-primary" rel="noopener" onclick={warmCard} aria-label="X で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={SNS_ICON.x} /></svg><span class={withFlyer || canShareText ? 'max-sm:hidden' : ''}>で共有</span></a>
+						<a href={misskeyUrl} class="btn btn-sm" rel="noopener" onclick={warmCard} aria-label="Misskey で共有"><svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d={MISSKEY_ICON} /></svg><span class={withFlyer || canShareText ? 'max-sm:hidden' : ''}>で共有</span></a>
+						{@render flyerShare(true)}
 					{/if}
-					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn btn-sm" download>カレンダーに入れる</a>{/if}
+					<!-- 狭い画面では短くして、共有のボタンと 1 行に収める -->
+					{#if event.status !== 'draft' && !event.hidden}<a href="/e/{event.id}/event.ics" class="btn btn-sm" download>カレンダー<span class="max-sm:sr-only">に入れる</span></a>{/if}
 				</div>
 			{/if}
 			<dl class="defs mt-8">

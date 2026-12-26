@@ -28,6 +28,7 @@ import { flyerStyle } from "#lib/flyer.ts";
 import { firstOfRepeats } from "#lib/group.ts";
 import { actorJsonLd, jsonLdScript } from "#lib/jsonld.ts";
 import { faceSrc } from "#lib/media.ts";
+import { photoTouch } from "#lib/photo-touch.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
 import { lead } from "#lib/text.ts";
@@ -198,6 +199,7 @@ $effect(() => {
 // 検索エンジン向けの構造化データ（ハコと団体だけ）
 const ld = $derived(actorJsonLd(actor, page.url.origin));
 // ポスターを押すと、ページを移らずに、暗くした上に大きく見せる（<dialog>。Esc でも閉じる）。
+// 指では、横に送るとめくれ、下へ引くと閉じ、つまむと拡大する（photo-touch.ts）。
 // スクリプトが無ければ、リンクのまま元の画像が開く
 let zoom = $state<HTMLDialogElement>();
 let viewing = $state<number | null>(null);
@@ -212,12 +214,6 @@ function view(e: MouseEvent, i: number) {
 function turn(by: number) {
 	const n = actor.posterUrls.length;
 	if (viewing !== null) viewing = (viewing + by + n) % n;
-}
-// 指で横に払っても、めくれる
-let swipeFrom = 0;
-function swiped(e: TouchEvent) {
-	const dx = e.changedTouches[0].clientX - swipeFrom;
-	if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
 }
 // 刷るのは 1 枚ずつ。刷っている 1 枚にだけ print-sheet を付ける
 let sheets = $state<HTMLElement[]>([]);
@@ -384,8 +380,7 @@ async function printPoster(i: number) {
 		onclose={() => (viewing = null)}
 		onclick={(e) => (e.target as Element).closest('img, button') || zoom?.close()}
 		onkeydown={(e) => e.key === 'ArrowLeft' ? turn(-1) : e.key === 'ArrowRight' && turn(1)}
-		ontouchstart={(e) => (swipeFrom = e.touches[0].clientX)}
-		ontouchend={swiped}
+		use:photoTouch={{ turn: actor.posterUrls.length > 1 ? turn : undefined }}
 	>
 		{#if viewing !== null}
 			{#key viewing}
