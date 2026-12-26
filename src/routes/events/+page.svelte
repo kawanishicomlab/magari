@@ -1,5 +1,5 @@
 <script lang="ts">
-import { tick, untrack } from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 import {
 	areaFilter,
 	emptyTitle,
@@ -14,6 +14,7 @@ import EventViews from "#lib/components/EventViews.svelte";
 import { dayKey, weekBack } from "#lib/date.ts";
 import { nearView } from "#lib/near-view.ts";
 import { eventText } from "#lib/search.ts";
+import { keepTabState, tabKey, takeTabState } from "#lib/tab-scroll.ts";
 import { tagHref } from "#lib/tags.ts";
 import { type EventSummary, pastBefore } from "#lib/types.ts";
 import type { PageProps, Snapshot } from "./$types";
@@ -114,6 +115,14 @@ export const snapshot: Snapshot = {
 		({ more, moreWeeks, moreState, past, weeks, pastState } = v);
 	},
 };
+// フライヤーやカレンダーへ替えて戻ってきたときも、同じように戻す（tab-scroll.ts。送っていた位置は +layout.svelte が戻す）
+const kept = takeTabState<ReturnType<typeof snapshot.capture>>(
+	tabKey("/events", shownGroup),
+);
+if (kept) snapshot.restore(kept);
+onDestroy(() =>
+	keepTabState(tabKey("/events", shownGroup), snapshot.capture()),
+);
 </script>
 
 <svelte:head>

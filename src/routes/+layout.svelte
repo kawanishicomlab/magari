@@ -26,11 +26,17 @@ import { MISSKEY_ICON } from "#lib/sns.ts";
 import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, type SpaceSort } from "#lib/space-sort.ts";
 import { swipeArrived, swipeTabs, swiping } from "#lib/swipe-tabs.ts";
+import { arriveTab, leaveTab, tabKey } from "#lib/tab-scroll.ts";
 import { type Tag, tagHref } from "#lib/tags.ts";
 import type { EventSummary, SpaceSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
-import { afterNavigate, goto, onNavigate } from "$app/navigation";
+import {
+	afterNavigate,
+	beforeNavigate,
+	goto,
+	onNavigate,
+} from "$app/navigation";
 import { navigating, page } from "$app/state";
 import type { LayoutProps } from "./$types";
 import "./layout.css";
@@ -41,7 +47,21 @@ const follow = $derived(data.follow);
 // Cookie を読むまでは、ログインしているか分からない（ログイン中の人に「ログイン」を一瞬見せない）
 let viewerKnown = $state(false);
 let main = $state<HTMLElement>();
+// イベントの見せ方（タイムライン・フライヤー・カレンダー）を替えても、それぞれを送っていた位置に戻す（tab-scroll.ts）。
+// 戻る・進むは、今までどおり SvelteKit が位置を戻す
+const viewKey = (url: URL | undefined) =>
+	url && EVENT_VIEWS.some((p) => url.pathname.startsWith(p))
+		? tabKey(url.pathname, url.searchParams.get("group"))
+		: null;
+beforeNavigate((navigation) => {
+	const from = viewKey(navigation.from?.url);
+	const to = viewKey(navigation.to?.url);
+	if (from && to && from !== to && navigation.type !== "popstate")
+		leaveTab(from, to, scrollY);
+});
 afterNavigate((navigation) => {
+	const y = arriveTab(viewKey(navigation.to?.url) ?? "");
+	if (y) scrollTo(0, y);
 	// 指で送ってタブを替えたのなら、中身を送った向きから入れる
 	swipeArrived(main);
 	// 絞り込みを URL に書き直しただけ（下の $effect）。ページは移っていない
