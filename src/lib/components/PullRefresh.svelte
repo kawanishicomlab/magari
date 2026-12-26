@@ -1,5 +1,5 @@
 <script lang="ts">
-import { PULL_READY, pullBy } from "#lib/pull-refresh.ts";
+import { awayLong, PULL_READY, pullBy } from "#lib/pull-refresh.ts";
 import { invalidateAll } from "$app/navigation";
 
 // 引っぱって更新。ページの一番上で下へ引いて離すと、いまのページの中身を読み直す（ページごとは読み込み直さない）。
@@ -59,8 +59,32 @@ async function end() {
 	refreshing = false;
 	pull = 0;
 }
+
+// 戻ってきたら読み直す。ほかのアプリやタブへ行って、しばらくして戻ると、開いたままの中身は古い（中止や変更を、古いまま見せない）。
+// 印は出さず、静かに取り直す。回線が切れているあいだと、書きかけのフォームがあるページでは読み直さない（打った中身を消さない）
+let left: number | null = null;
+function seen() {
+	if (document.hidden) {
+		left = Date.now();
+		return;
+	}
+	const long = awayLong(left, Date.now());
+	left = null;
+	if (!long || refreshing || !navigator.onLine) return;
+	const writing = [
+		...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+			'form[method="post" i] :is(input:not([type="hidden"]), textarea)',
+		),
+	].some((el) =>
+		el instanceof HTMLInputElement && ["checkbox", "radio"].includes(el.type)
+			? el.checked !== el.defaultChecked
+			: el.value !== el.defaultValue,
+	);
+	if (!writing) invalidateAll().catch(() => {});
+}
 </script>
 
+<svelte:document onvisibilitychange={seen} />
 <svelte:window ontouchstart={start} ontouchmove={move} ontouchend={end} ontouchcancel={end} />
 
 <!-- ナビの下から降りてくる丸い印。引いている間は指について降り、離すと戻る。読み直している間は回る -->
