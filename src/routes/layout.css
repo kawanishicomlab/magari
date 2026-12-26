@@ -871,6 +871,10 @@ h4 {
 		transform-origin: left center;
 		animation: tape-draw 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 	}
+	/* タブのあるページは、指で横に送ってタブを替える（swipe-tabs.ts）。横の動きをブラウザに取らせない。縦に送るのと、つまんで拡大するのは今までどおり */
+	main:has(nav.tabs) {
+		touch-action: pan-y pinch-zoom;
+	}
 	/* 見せ方の中の道具（カレンダーの週・月の切り替えと前後のボタン、日付の欄）も、名刺のカードと同じく端まで丸くする */
 	.feed .btn,
 	.feed .input,

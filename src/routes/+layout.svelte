@@ -24,6 +24,7 @@ import { eventText } from "#lib/search.ts";
 import { MISSKEY_ICON } from "#lib/sns.ts";
 import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, type SpaceSort } from "#lib/space-sort.ts";
+import { swipeArrived, swipeTabs, swiping } from "#lib/swipe-tabs.ts";
 import { type Tag, tagHref } from "#lib/tags.ts";
 import type { EventSummary, SpaceSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
@@ -38,7 +39,10 @@ const follow = $derived(data.follow);
 // だれが見ているかは HTML に入っていない（公開ページは全員に同じものを配る）。開いた直後と、ページを移るたびに Cookie から読む
 // Cookie を読むまでは、ログインしているか分からない（ログイン中の人に「ログイン」を一瞬見せない）
 let viewerKnown = $state(false);
+let main = $state<HTMLElement>();
 afterNavigate((navigation) => {
+	// 指で送ってタブを替えたのなら、中身を送った向きから入れる
+	swipeArrived(main);
 	// 絞り込みを URL に書き直しただけ（下の $effect）。ページは移っていない
 	if (navigation.shallow) return;
 	// サイトの中のリンクでも、絞り込みの載った URL に来たら、それを選ぶ。
@@ -101,9 +105,10 @@ $effect(() => {
 	tick().then(() => delete document.documentElement.dataset.restoring);
 });
 // ページ遷移: 前のページを画面に残したまま次を組み、見えている画像が出せるようになってから一度に差し替える。
-// フェードはしない（前のページが透けて重なる）。対応していないブラウザでは何もしない
+// フェードはしない（前のページが透けて重なる）。対応していないブラウザでは何もしない。
+// 指で送ってタブを替えたときは挟まない（中身はもう画面の外へ送り出してあり、次の中身は横から入る）
 onNavigate((navigation) => {
-	if (navigation.shallow || !document.startViewTransition) return;
+	if (navigation.shallow || swiping() || !document.startViewTransition) return;
 	return new Promise((resolve) => {
 		document.startViewTransition(async () => {
 			resolve();
@@ -308,7 +313,7 @@ const wordless = $derived(
 
 <Graffiti />
 
-<main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" data-restores={filterItems ? '' : undefined}>
+<main id="main" class="mx-auto max-w-content px-4 pt-6 pb-20" bind:this={main} use:swipeTabs data-restores={filterItems ? '' : undefined}>
 	{#if offline}
 		<p class="mt-4 notice" role="status">オフラインです。出ているのは、前に見たときの内容です。行く前に、つながる所で確かめてください。</p>
 	{/if}
