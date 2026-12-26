@@ -1420,4 +1420,25 @@ T = W.C`,
 		},
 		role: "space",
 	},
+	// シェアハウス他力亭。中野区のシェアハウス。中身は X（@tarikitei）のプロフィールと、公式の note のプロフィールから。
+	// 人の住むシェアハウスで、X にも note にも番地は無い（「中野区、最寄り駅徒歩3分」とだけ）ので、住所は出さず、ハコの一覧にも出さない。
+	// 公開の予定表は無い（会の知らせは note と X に書いている）ので、会は写さない。
+	// アイコンは X のアイコン。X にも note にもヘッダー画像が無いので、バナーは無い
+	{
+		id: "tarikitei",
+		area: "東京",
+		actor: {
+			handle: "tarikitei",
+			visibility: "home",
+			kind: "space",
+			name: "シェアハウス他力亭",
+			address: "非公開",
+			summary:
+				"シェアするものがない者たちのシェアハウス。中野区、最寄り駅から徒歩3分。運営メンバーと、出入りする半住民たちがいる。住みたい人と半住民の問い合わせは、X の DM かリプライで。",
+			url: "https://note.com/tarikitei",
+			xHandle: "tarikitei",
+			icon: "/sources/tarikitei-icon.jpg",
+		},
+		role: "space",
+	},
 ];
