@@ -35,7 +35,7 @@ export default defineConfig({
 					"script-src": [
 						"self",
 						"https://static.cloudflareinsights.com",
-						"sha256-p5AgWuk9kT9XWCCHoDQEOX9pmSJpzAhLhvVa8V74JkI=",
+						"sha256-U1otYMaRGZbxSrno5HndnqkHfqZ3RamUQwaFLzPa7qA=",
 					],
 					// style 属性（ビラの傾きや色）を使うので inline を許す
 					"style-src": ["self", "unsafe-inline"],

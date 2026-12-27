@@ -17,6 +17,7 @@ import {
 } from "./saved-filter.ts";
 import { matchesQuery } from "./search.ts";
 import type { SpaceSort } from "./space-sort.ts";
+import { isSpaceList } from "./tab-url.ts";
 
 // 選んでいるエリアと検索語。絞り込みはナビのすぐ下（+layout.svelte）に 1 つだけ置き、イベントの各ページとハコで同じ選択を使う。
 // 書き換えるのはブラウザだけ（サーバーでは空のまま）
@@ -108,7 +109,7 @@ export function restoreFilters() {
 // URL に載っている絞り込み（?area= ?q= ?sort=）を選ぶ。載っていなければ何もしない。
 // 選んだものは、ふだんの絞り込みと同じく端末に覚える（saveFilters）
 export function applyUrlFilter(url: URL) {
-	const filter = readUrlFilter(url.searchParams, url.pathname === "/spaces");
+	const filter = readUrlFilter(url.searchParams, isSpaceList(url.pathname));
 	if (!filter) return;
 	areaFilter.value = filter.areas;
 	areaFilter.query = filter.query;
@@ -122,7 +123,7 @@ export function filterHref(url: { pathname: string; search: string }): string {
 			areas: areaFilter.value,
 			query:
 				wishResult() || wishFilter.state === "reading" ? "" : areaFilter.query,
-			sort: url.pathname === "/spaces" ? spaceSort.value : null,
+			sort: isSpaceList(url.pathname) ? spaceSort.value : null,
 		}),
 	);
 	return search ? `${url.pathname}?${search}` : url.pathname;

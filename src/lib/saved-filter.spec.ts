@@ -202,9 +202,9 @@ describe("app.html の script", () => {
 
 describe("keptView", () => {
 	it("フライヤーとカレンダーは覚える（カレンダーは、どの週や月でも）", () => {
-		expect(keptView("/wall")).toBe("/wall");
-		expect(keptView("/calendar")).toBe("/calendar");
-		expect(keptView("/calendar/2027-01")).toBe("/calendar");
+		expect(keptView("/events/wall")).toBe("/events/wall");
+		expect(keptView("/events/calendar")).toBe("/events/calendar");
+		expect(keptView("/events/calendar/2027-01")).toBe("/events/calendar");
 	});
 	it("タイムラインは既定なので、覚えたものを消す", () => {
 		expect(keptView("/events")).toBeNull();
@@ -212,6 +212,6 @@ describe("keptView", () => {
 	it("見せ方でないページでは、覚えたものを変えない", () => {
 		expect(keptView("/spaces")).toBeUndefined();
 		expect(keptView("/e/abc")).toBeUndefined();
-		expect(keptView("/wallpaper")).toBeUndefined();
+		expect(keptView("/events/wallpaper")).toBeUndefined();
 	});
 });

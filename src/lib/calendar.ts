@@ -94,7 +94,7 @@ export function actorDayHref(
 ): string {
 	// 始まってから 1 日は「これから」に残る（types.ts の pastBefore と同じ境目）
 	if (day >= dayKey(new Date(now.getTime() - 86_400_000)))
-		return `/@${handle}?tab=timeline#d-${day}`;
+		return `/@${handle}#d-${day}`;
 	const before = new Date(`${shiftDay(day, 1)}T00:00:00+09:00`).toISOString();
 	return `/@${handle}/past?before=${encodeURIComponent(before)}#d-${day}`;
 }

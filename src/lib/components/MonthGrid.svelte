@@ -31,11 +31,11 @@ let {
 	grid: string[][];
 	events: EventSummary[];
 	compact?: boolean;
-	// 週の表示（/calendar の既定）。grid は 1 週だけで、その日の会を省かずに全部並べる。year・month は月の表示へ切り替えるときの行き先
+	// 週の表示（/events/calendar の既定）。grid は 1 週だけで、その日の会を省かずに全部並べる。year・month は月の表示へ切り替えるときの行き先
 	week?: boolean;
 	// 同じページの一覧（DayList）に出ている日。狭い画面では、その日の升を押すと一覧のその日へ飛ぶ
 	anchorDays?: Set<string>;
-	// 一覧が別のタブにあるとき、そのタブへの行き先（ハコのページの "?tab=timeline"）
+	// 一覧が別のタブにあるとき、そのタブへの行き先（ハコのページの "/@handle"）
 	anchorHref?: string;
 	// 見出しと前後の移動を、ページの側が升目の上に出している（ハコのページ）。いつの升かは見出しで分かる
 	titled?: boolean;
@@ -100,7 +100,7 @@ $effect(() => {
 <svelte:window onscroll={hidePreview} onresize={hidePreview} />
 
 {#if !titled}
-	<!-- みんなのカレンダー（/calendar）は見出しを出さず、週・月の切り替えと前後の移動はページの側が見せ方の切り替えと同じ行に置く。
+	<!-- みんなのカレンダー（/events/calendar）は見出しを出さず、週・月の切り替えと前後の移動はページの側が見せ方の切り替えと同じ行に置く。
 	     いつの升かは、最初の升と毎月 1 日の「12/1」で分かる。見出しは読み上げにだけ残す -->
 	<h2 class="sr-only">{week ? weekLabel(grid[0]) : `${year}年${month}月`}</h2>
 {/if}

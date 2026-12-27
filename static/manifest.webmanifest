@@ -9,8 +9,8 @@
 	"lang": "ja",
 	"shortcuts": [
 		{ "name": "まがり（間を開ける）", "short_name": "まがり", "url": "/new" },
-		{ "name": "フライヤー", "url": "/wall" },
-		{ "name": "カレンダー", "url": "/calendar" },
+		{ "name": "フライヤー", "url": "/events/wall" },
+		{ "name": "カレンダー", "url": "/events/calendar" },
 		{ "name": "ハコ", "url": "/spaces" }
 	],
 	"share_target": {

@@ -2,6 +2,7 @@
 import {
 	areaFilter,
 	emptyTitle,
+	filterHref,
 	inArea,
 	inQuery,
 	spaceSort,
@@ -54,16 +55,14 @@ const TABS = [
 	{ id: "list", label: "一覧" },
 	{ id: "plan", label: "間取り" },
 ] as const;
-const tab = $derived(
-	TABS.find((t) => t.id === page.url.searchParams.get("tab"))?.id ?? "board",
-);
-// タグ（?group=）は持ち越す
-function tabHref(id: (typeof TABS)[number]["id"]) {
-	const q = new URLSearchParams(page.url.search);
-	if (id === "board") q.delete("tab");
-	else q.set("tab", id);
-	return q.size ? `?${q}` : page.url.pathname;
-}
+// いまの見せ方は URL の 2 段目に持つ（/spaces/list、/spaces/plan。看板は /spaces。tab-url.ts）
+const tab = $derived(TABS.find((t) => t.id === page.params.tab)?.id ?? "board");
+// タグ（?group=）と、いまの絞り込み（?area= ?q= ?sort=）は持ち越す
+const tabHref = (id: (typeof TABS)[number]["id"]) =>
+	filterHref({
+		pathname: id === "board" ? "/spaces" : `/spaces/${id}`,
+		search: group ? `?group=${group}` : "",
+	});
 // 間取りを載せているハコ（読めない記法は、無いものとして扱う）
 const planned = $derived(
 	spaces
@@ -84,7 +83,7 @@ const words = (name: string) =>
 </svelte:head>
 
 <!-- 一覧の上は、イベントと同じ並び: 絞り込みの行（+layout.svelte。虫めがね・並べ替え・エリア・タグ）、その下に見せ方のタブ、タブの下の行の右に添えるリンク。
-     見せ方は「看板」「一覧」「間取り」。いまの見せ方は URL の ?tab= に持つ（ハコのページのタブと同じ）。見出しは出さない（ナビの「ハコ」が兼ねる。読み上げには残す） -->
+     見せ方は「看板」「一覧」「間取り」。いまの見せ方は URL の 2 段目に持つ（ハコのページのタブと同じ）。見出しは出さない（ナビの「ハコ」が兼ねる。読み上げには残す） -->
 <nav class="tabs mt-5 mb-6" aria-label="見せ方">
 	{#each TABS as t (t.id)}
 		<a href={tabHref(t.id)} aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
@@ -127,7 +126,7 @@ const words = (name: string) =>
 		{:else}
 			<div class="grid gap-6 sm:grid-cols-2">
 				{#each planned as s (s.handle)}
-					<a href="/@{s.handle}?tab=plan" data-item class="panel group block p-4 transition-colors hover:border-line-strong">
+					<a href="/@{s.handle}/plan" data-item class="panel group block p-4 transition-colors hover:border-line-strong">
 						<span class="flex items-baseline gap-3">
 							<span class="min-w-0 truncate text-md font-bold group-hover:text-accent-ink">{s.name}</span>
 							{#if s.area}<span class="text-sm text-muted">{s.area}</span>{/if}

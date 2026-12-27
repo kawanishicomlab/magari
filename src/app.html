@@ -18,7 +18,7 @@
 						!location.search &&
 						localStorage["magari-view"];
 					sessionStorage["magari-launched"] = "1";
-					if (view === "/wall" || view === "/calendar") location.replace(view);
+					if (view === "/events/wall" || view === "/events/calendar") location.replace(view);
 				}
 				if (
 					localStorage["magari-area"] ||

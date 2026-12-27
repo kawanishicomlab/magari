@@ -4,8 +4,8 @@ import { tagHref } from "./tags";
 describe("tagHref", () => {
 	it("タグを選ぶと、その一覧を ?group= で絞る", () => {
 		expect(tagHref("/events", "misskey_bar")).toBe("/events?group=misskey_bar");
-		expect(tagHref("/calendar/2026-12", "eden")).toBe(
-			"/calendar/2026-12?group=eden",
+		expect(tagHref("/events/calendar/2026-12", "eden")).toBe(
+			"/events/calendar/2026-12?group=eden",
 		);
 	});
 

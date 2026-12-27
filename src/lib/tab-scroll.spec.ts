@@ -8,7 +8,7 @@ import {
 } from "./tab-scroll.ts";
 
 const events = tabKey("/events", null);
-const wall = tabKey("/wall", null);
+const wall = tabKey("/events/wall", null);
 
 describe("タブごとの送り位置", () => {
 	it("替えて戻ると、出たときの位置が返る", () => {

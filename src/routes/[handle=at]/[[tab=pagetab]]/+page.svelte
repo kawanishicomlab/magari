@@ -31,6 +31,7 @@ import { faceSrc } from "#lib/media.ts";
 import { photoTouch } from "#lib/photo-touch.ts";
 import { PRINT_ICON, printSheet } from "#lib/print-flyer.ts";
 import { actorSns, SNS_ICON, SNS_NAME } from "#lib/sns.ts";
+import { actorTabHref } from "#lib/tab-url.ts";
 import { lead } from "#lib/text.ts";
 import { type EventSummary, KIND_LABEL, pastBefore } from "#lib/types.ts";
 import { vacantDays } from "#lib/vacancy.ts";
@@ -162,8 +163,8 @@ const reviewsUrl = $derived(
 );
 // タイムライン・フライヤー・カレンダー・間取りは、同じ場所で切り替えて見せる（縦に並べると長い）。
 // 並びはイベントの一覧（EventViews）と揃える。
-// いまの見せ方は URL の ?tab= に持つ。指定が無ければタイムライン（初めて来た人がまず知りたいのは、ここで何が開かれるか）。
-// 会がひとつも無いハコは、空の一覧でなく間取りから見せる
+// いまの見せ方は URL の 2 段目に持つ（/@handle/wall。tab-url.ts）。2 段目が無ければタイムライン（初めて来た人がまず知りたいのは、ここで何が開かれるか）。
+// 会がひとつも無いハコは、空のタイムラインの下に間取りを添える
 const tabs = $derived(
 	[
 		{ id: "timeline", label: "タイムライン" },
@@ -173,10 +174,7 @@ const tabs = $derived(
 	].filter((t): t is { id: string; label: string } => !!t),
 );
 const tab = $derived(
-	tabs.find((t) => t.id === page.url.searchParams.get("tab"))?.id ??
-		(actor.rooms.length && !upcoming.length && !data.past.length
-			? "plan"
-			: "timeline"),
+	tabs.find((t) => t.id === page.params.tab)?.id ?? "timeline",
 );
 // SNS はアイコン付きのバッジで上に、それ以外のリンクは下に
 const social = $derived(actorSns(actor));
@@ -401,7 +399,7 @@ async function printPoster(i: number) {
      タブは X や Misskey のプロフィールと同じ: 幅いっぱいに等分して、選んでいるタブの下に線を一本（.tabs。みんなの一覧の EventViews と同じ） -->
 <nav class="tabs mb-6" aria-label="見せ方">
 	{#each tabs as t (t.id)}
-		<a href="?tab={t.id}" aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
+		<a href={actorTabHref(actor.handle, t.id)} aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
 	{/each}
 </nav>
 {#if tab === 'wall'}<div class="mb-6 flex justify-end"><FlyerFilter /></div>{/if}
@@ -452,7 +450,7 @@ async function printPoster(i: number) {
 				<DateJump value={span.week ? span.week[0] : `${monthKey(span.year, span.month)}-01`} onpick={(d) => d && move(jump(d))} />
 			</nav>
 		</div>
-		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="?tab=timeline" compact titled {vacant} vacantHref={actor.xHandle ? `https://x.com/${actor.xHandle}` : `/new?space=${actor.handle}`} />
+		<MonthGrid year={span.year} month={span.month} {grid} week={!!span.week} events={shown && isPast(grid[0][0]) ? shown.past : data.events} {anchorDays} anchorHref="/@{actor.handle}" compact titled {vacant} vacantHref={actor.xHandle ? `https://x.com/${actor.xHandle}` : `/new?space=${actor.handle}`} />
 	</section>
 {:else if tab === 'wall'}
 	<!-- これからの間のフライヤーを貼った壁。ここの会だけなので、まとめのビラには畳まない -->
@@ -473,6 +471,12 @@ async function printPoster(i: number) {
 		<Empty title="これからの間はまだありません。" hint="くねくねし始めたらここに出ます。" />
 	{/if}
 	<DayList events={upcoming} collapse={false} compact page={actor.handle} from={today} />
+	<!-- 会がひとつも無いハコは、空のままにせず、間取りを添える -->
+	{#if upcoming.length === 0 && data.past.length === 0 && actor.rooms.length > 0}
+		<a href={actorTabHref(actor.handle, 'plan')} class="mt-8 block" aria-label="間取りを見る" data-sveltekit-reset="false" data-sveltekit-replacestate>
+			<FloorPlan rooms={actor.rooms} maxHeight={42} />
+		</a>
+	{/if}
 	</section>
 
 	<!-- どんな会を開いてきたか。新しいほうから数件だけ出し、続きは /@handle/past -->

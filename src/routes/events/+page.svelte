@@ -178,7 +178,7 @@ onDestroy(() =>
 <!-- 下の端。近づくと次の 7 日ぶんを足し、予定が尽きたらカレンダーへ送る -->
 <p class="mt-2 text-sm text-muted">
 	{#if moreState === 'end'}
-		{#if comingEvents.length}ここまでです。<a href={tagHref('/calendar', data.group)} class="more">カレンダーで見る ›</a>{/if}
+		{#if comingEvents.length}ここまでです。<a href={tagHref('/events/calendar', data.group)} class="more">カレンダーで見る ›</a>{/if}
 	{:else if moreState === 'error'}
 		取得できませんでした。<button type="button" class="more ml-3" onclick={loadMore}>もう一度</button>
 	{:else}

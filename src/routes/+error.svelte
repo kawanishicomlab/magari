@@ -28,7 +28,7 @@ const said = $derived(
 			<a href="/events" class="more">これからの間 ›</a>
 		{:else}
 			<a href="/events" class="btn btn-primary">これからの間へ</a>
-			<a href="/calendar" class="more">カレンダー ›</a>
+			<a href="/events/calendar" class="more">カレンダー ›</a>
 		{/if}
 	</div>
 </section>

@@ -30,6 +30,7 @@ import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, type SpaceSort } from "#lib/space-sort.ts";
 import { swipeArrived, swipeTabs, swiping } from "#lib/swipe-tabs.ts";
 import { arriveTab, leaveTab, tabKey } from "#lib/tab-scroll.ts";
+import { isEventList, isSpaceList } from "#lib/tab-url.ts";
 import { type Tag, tagHref } from "#lib/tags.ts";
 import type { EventSummary, SpaceSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
@@ -53,7 +54,7 @@ let main = $state<HTMLElement>();
 // イベントの見せ方（タイムライン・フライヤー・カレンダー）を替えても、それぞれを送っていた位置に戻す（tab-scroll.ts）。
 // 戻る・進むは、今までどおり SvelteKit が位置を戻す
 const viewKey = (url: URL | undefined) =>
-	url && EVENT_VIEWS.some((p) => url.pathname.startsWith(p))
+	url && isEventList(url.pathname)
 		? tabKey(url.pathname, url.searchParams.get("group"))
 		: null;
 beforeNavigate((navigation) => {
@@ -210,7 +211,7 @@ const nav = [
 	},
 ];
 const REPO = "https://github.com/kawanishicomlab/magari";
-// 一覧・フライヤー・カレンダーはイベントの見せ方（EventViews）。どれにいてもナビは「イベント」
+// タイムライン・フライヤー・カレンダーはイベントの見せ方（EventViews）で、どれも /events の下にある。どれにいてもナビは「イベント」
 // 本文がナビの下に入ったら、ナビに地の色を敷く
 // 0（一番上）〜 1。スクロールし始めの 120px で、地の色を少しずつ濃くする
 let tint = $state(0);
@@ -219,16 +220,15 @@ const onScroll = () => {
 };
 // 途中までスクロールした位置で開き直したときも、最初から敷く
 $effect(onScroll);
-const EVENT_VIEWS = ["/events", "/wall", "/calendar"];
 const isActive = (href: string) =>
-	(href === "/events" ? EVENT_VIEWS : [href]).some((p) =>
-		page.url.pathname.startsWith(p),
-	);
+	href === "/events"
+		? isEventList(page.url.pathname)
+		: page.url.pathname.startsWith(href);
 // エリアの絞り込みは、イベントの各ページとハコの一覧で同じ位置（ナビのすぐ下）に出す。絞る対象はそのページのデータ
 const filterItems = $derived<{ area: string | null }[] | undefined>(
-	EVENT_VIEWS.some((p) => page.url.pathname.startsWith(p))
+	isEventList(page.url.pathname)
 		? page.data.events
-		: page.url.pathname === "/spaces"
+		: isSpaceList(page.url.pathname)
 			? page.data.spaces
 			: undefined,
 );
@@ -236,7 +236,7 @@ const filterItems = $derived<{ area: string | null }[] | undefined>(
 // ハコの一覧では、選んだエリアにハコのある団体だけ（探す欄の語では絞らない）。選んでいるタグは、エリアにハコが無くても残す（押して外せるように）
 const group = $derived(page.url.searchParams.get("group"));
 const tags = $derived.by(() => {
-	if (page.url.pathname !== "/spaces")
+	if (!isSpaceList(page.url.pathname))
 		return ((page.data.tags ?? []) as Tag[]).map((t) => ({
 			...t,
 			count: String(t.upcoming),
@@ -247,15 +247,8 @@ const tags = $derived.by(() => {
 		...all.filter((s) => group && s.group?.handle === group),
 	]).map((g) => ({ ...g, count: `${g.count} 軒` }));
 });
-// タグを押した行き先。ハコの一覧では、いまの見せ方（?tab=）を持ち越す
-function chipHref(handle: string) {
-	const href = tagHref(page.url.pathname, handle, group);
-	const tab =
-		page.url.pathname === "/spaces" && page.url.searchParams.get("tab");
-	return tab
-		? `${href}${href.includes("?") ? "&" : "?"}tab=${encodeURIComponent(tab)}`
-		: href;
-}
+// タグを押した行き先。いまの見せ方はパスにあるので、そのまま持ち越される
+const chipHref = (handle: string) => tagHref(page.url.pathname, handle, group);
 // 探す欄は、虫めがねを押すまで畳んでおく（一覧を上へ寄せる）。語句が入っているあいだは開いたまま
 let searching = $state(false);
 let searchInput = $state<HTMLInputElement>();
@@ -293,7 +286,7 @@ $effect(() => {
 	return () => clearTimeout(timer);
 });
 // 言葉で絞れるのは会だけ（ハコの一覧には出さない）
-const wishable = $derived(page.url.pathname !== "/spaces");
+const wishable = $derived(!isSpaceList(page.url.pathname));
 const wish = $derived(wishResult());
 // 言葉で絞ったあとでエリアを選び直したら、読んでいないエリアの会を読み直す
 $effect(() => {
@@ -415,7 +408,7 @@ const wordless = $derived(
 					<button type="button" class="chip {searchOpen ? 'chip-tape' : 'chip-plain'} px-2" aria-expanded={searchOpen} aria-controls="search" aria-label={wishable ? '名前や場所、言葉で探す' : '名前や場所で探す'} onclick={toggleSearch}>
 						<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.500-3.500" /></svg>
 					</button>
-				{#if page.url.pathname === '/spaces'}
+				{#if isSpaceList(page.url.pathname)}
 						<!-- ハコの並べ替え。絞り込みと同じ行に置く（見せ方の切り替えではないので、タブにはしない） -->
 						<select class="chip chip-plain sort-chip" aria-label="並べ替え" value={spaceSort.value} onchange={(e) => (spaceSort.value = e.currentTarget.value as SpaceSort)}>
 							{#each SPACE_SORTS as o (o.key)}<option value={o.key}>{o.label}</option>{/each}

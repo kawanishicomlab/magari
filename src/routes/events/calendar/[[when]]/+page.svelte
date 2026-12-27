@@ -61,12 +61,20 @@ const picked = $derived(
 // 日付を選んで、その日を含む週（月）へ飛ぶ
 function jump(day: string) {
 	if (!day) return;
-	goto(tagHref(`/calendar/${data.week ? day : day.slice(0, 7)}`, data.group), {
-		reset: false,
-	});
+	goto(
+		tagHref(
+			`/events/calendar/${data.week ? day : day.slice(0, 7)}`,
+			data.group,
+		),
+		{
+			reset: false,
+		},
+	);
 }
 const weekHref = $derived(
-	dayKey(new Date()).startsWith(ym) ? "/calendar" : `/calendar/${ym}-01`,
+	dayKey(new Date()).startsWith(ym)
+		? "/events/calendar"
+		: `/events/calendar/${ym}-01`,
 );
 </script>
 
@@ -80,11 +88,11 @@ const weekHref = $derived(
 	<nav class="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="{span}の移動" data-sveltekit-reset="false">
 		<span class="views mr-2">
 			<a href={tagHref(data.week ? page.url.pathname : weekHref, data.group)} aria-current={data.week ? 'page' : undefined}>週</a>
-			<a href={tagHref(`/calendar/${ym}`, data.group)} aria-current={data.week ? undefined : 'page'}>月</a>
+			<a href={tagHref(`/events/calendar/${ym}`, data.group)} aria-current={data.week ? undefined : 'page'}>月</a>
 		</span>
-		<a href={tagHref(`/calendar/${prev}`, data.group)} class="btn btn-sm" aria-label="前の{span}">‹</a>
-		<a href={tagHref(data.week ? '/calendar' : '/calendar/month', data.group)} class="btn btn-sm">今日</a>
-		<a href={tagHref(`/calendar/${next}`, data.group)} class="btn btn-sm" aria-label="次の{span}">›</a>
+		<a href={tagHref(`/events/calendar/${prev}`, data.group)} class="btn btn-sm" aria-label="前の{span}">‹</a>
+		<a href={tagHref(data.week ? '/events/calendar' : '/events/calendar/month', data.group)} class="btn btn-sm">今日</a>
+		<a href={tagHref(`/events/calendar/${next}`, data.group)} class="btn btn-sm" aria-label="次の{span}">›</a>
 		<DateJump value={picked} onpick={jump} />
 	</nav>
 </EventViews>

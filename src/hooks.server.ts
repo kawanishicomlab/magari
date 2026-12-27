@@ -13,6 +13,7 @@ import { isCrossSite } from "#lib/server/cross-site.ts";
 import { getDb } from "#lib/server/db/index.ts";
 import { getActorForUser, syncAvatar } from "#lib/server/me.ts";
 import { listManagedActors } from "#lib/server/spaces.ts";
+import { legacyTabRedirect } from "#lib/tab-url.ts";
 import { encodeViewer, VIEWER_COOKIE } from "#lib/viewer.ts";
 
 // 認証は一貫性が要るので常に primary。モジュールスコープで1回だけ生成する。
@@ -83,6 +84,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return new Response("別のサイトからの書き込みは受け付けません", {
 			status: 403,
 		});
+	// タブを ?tab= に持っていた頃の URL は、いまの URL へ送る（src/lib/tab-url.ts）
+	const moved = legacyTabRedirect(event.url);
+	if (moved)
+		return new Response(null, { status: 301, headers: { location: moved } });
 
 	const session = env.DB.withSession(
 		event.cookies.get(BOOKMARK_COOKIE) ?? "first-unconstrained",

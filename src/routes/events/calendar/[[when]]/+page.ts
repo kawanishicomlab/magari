@@ -34,7 +34,7 @@ function keep(fetch: typeof globalThis.fetch, url: string): Promise<Response> {
 	return hit.res.then((r) => r.clone());
 }
 
-// 開いている所。/calendar は今週。/calendar/2026-12-07 はその日を含む週、/calendar/2026-12 はその月、/calendar/month は今月
+// 開いている所。/events/calendar は今週。/events/calendar/2026-12-07 はその日を含む週、/events/calendar/2026-12 はその月、/events/calendar/month は今月
 function spanOf(when: string) {
 	const ym = when === "month" ? currentMonth() : parseMonth(when);
 	const day = when === "" ? dayKey(new Date()) : parseDay(when);

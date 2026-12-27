@@ -6,8 +6,8 @@ import type { RequestHandler } from "./$types";
 const PAGES = [
 	"/",
 	"/events",
-	"/calendar",
-	"/wall",
+	"/events/calendar",
+	"/events/wall",
 	"/spaces",
 	"/eventers",
 	"/owners",

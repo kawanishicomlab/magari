@@ -10,7 +10,7 @@ export const VIEW_KEY = "magari-view";
 // いまのページから、覚える見せ方を決める。タイムラインは既定なので消す（null）。見せ方でないページでは変えない（undefined）
 export function keptView(pathname: string): string | null | undefined {
 	if (pathname === "/events") return null;
-	return ["/wall", "/calendar"].find(
+	return ["/events/wall", "/events/calendar"].find(
 		(p) => pathname === p || pathname.startsWith(`${p}/`),
 	);
 }
@@ -82,7 +82,7 @@ export const parseSort = (raw: string | null): SpaceSort =>
 	SPACE_SORTS.find((o) => o.key === raw)?.key ?? "many";
 
 // URL に載せる絞り込み（?area=東京,大阪&q=カレー&sort=soon）。開いている一覧の URL を渡せば、踏んだ人にも同じ絞り込みで出る。
-// タグ（?group=）と見せ方（?tab=）は前から URL にある。言葉で絞った文は載せない（保存しない決まり。DESIGN.md）
+// タグ（?group=）は前から URL にある（見せ方はパスに持つ。tab-url.ts）。言葉で絞った文は載せない（保存しない決まり。DESIGN.md）
 export type UrlFilter = {
 	areas: string[];
 	query: string;

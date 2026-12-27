@@ -301,7 +301,16 @@ check("公開ページは公開の応答で、書き込みで消せる札が付�
 	);
 	for (const id of ["events", "spaces", "areas"])
 		assert.match(top, new RegExp(`<section[^>]* id="${id}"`), id);
-	for (const path of ["/", "/events", "/calendar", "/wall", "/spaces"]) {
+	for (const path of [
+		"/",
+		"/events",
+		"/events/calendar",
+		"/events/calendar/month",
+		"/events/wall",
+		"/spaces",
+		"/spaces/list",
+		"/spaces/plan",
+	]) {
 		const res = await get(path);
 		assert.equal(res.status, 200, path);
 		assert.match(cacheControl(res), /public/, path);
@@ -319,6 +328,26 @@ check("前の一覧の URL（/home）は /events へ送る", async () => {
 		`/events?area=${encodeURIComponent("東京都")}`,
 	);
 });
+
+check(
+	"タブの前の URL（/wall、/calendar、?tab=）は、いまの URL へ送る",
+	async () => {
+		for (const [from, to] of [
+			["/wall", "/events/wall"],
+			["/calendar/month?group=eden", "/events/calendar/month?group=eden"],
+			["/spaces?tab=list", "/spaces/list"],
+			["/spaces?tab=board&group=eden", "/spaces?group=eden"],
+			["/@nobody_here?tab=wall", "/@nobody_here/wall"],
+			["/@nobody_here?tab=timeline", "/@nobody_here"],
+		]) {
+			const res = await get(from);
+			assert.equal(res.status, 301, from);
+			assert.equal(res.headers.get("location"), to, from);
+		}
+		// 無いタブは、ページとして無い
+		assert.equal((await get("/spaces/nope")).status, 404);
+	},
+);
 
 check("公開と書いていない応答は、キャッシュに載せない", async () => {
 	for (const path of ["/terms", "/login", "/contact", "/e/zzzzzzzzzz"])
@@ -1170,7 +1199,12 @@ check(
 		assert(tagged.every((e) => e.title === "煙のまとめの会"));
 		const tags = await json("/api/groups");
 		assert.equal(tags.find((t) => t.handle === "smoke_scene").upcoming, 2);
-		for (const path of ["/events", "/wall", "/calendar", "/spaces"]) {
+		for (const path of [
+			"/events",
+			"/events/wall",
+			"/events/calendar",
+			"/spaces",
+		]) {
 			const page = await get(`${path}?group=smoke_scene`);
 			assert.equal(page.status, 200, path);
 		}
@@ -1667,6 +1701,28 @@ check(
 		assert.equal(JSON.parse(ld).name, "引き取った店");
 	},
 );
+
+check("ページのタブは、2 段目に持つ（タイムラインは 2 段目なし）", async () => {
+	for (const [path, current] of [
+		["/@smoke_kept", "タイムライン"],
+		["/@smoke_kept/wall", "フライヤー"],
+		["/@smoke_kept/calendar", "カレンダー"],
+	]) {
+		const res = await get(path);
+		assert.equal(res.status, 200, path);
+		assert.match(cacheControl(res), /public/, path);
+		const html = await res.text();
+		assert.match(
+			html,
+			new RegExp(`<a href="[^"]*" aria-current="page"[^>]*>${current}</a>`),
+			path,
+		);
+		// どのタブからも、ほかのタブへはパスで行く
+		assert.match(html, /href="\/@smoke_kept\/wall"/, path);
+		assert.doesNotMatch(html, /\?tab=/, path);
+	}
+	assert.equal((await get("/@smoke_kept/nope")).status, 404);
+});
 
 check(
 	"ハコの管理者は、開け方の案内と空きを出す曜日を決められ、外すこともできる",

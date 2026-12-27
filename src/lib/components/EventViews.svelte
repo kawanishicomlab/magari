@@ -7,11 +7,11 @@ import { page } from "$app/state";
 let { children }: { children?: Snippet } = $props();
 
 // イベントの見せ方の切り替え。一覧・フライヤー・カレンダーは同じイベントの別の見せ方で、それぞれ URL を持つ。
-// ナビの「イベント」の現在地（+layout.svelte の EVENT_VIEWS）と揃える
+// タイムラインは /events、ほかはその下（tab-url.ts）
 const views = [
 	{ href: "/events", label: "タイムライン" },
-	{ href: "/wall", label: "フライヤー" },
-	{ href: "/calendar", label: "カレンダー" },
+	{ href: "/events/wall", label: "フライヤー" },
+	{ href: "/events/calendar", label: "カレンダー" },
 ];
 // タグ（団体）。選んだタグは URL の ?group= に持ち、見せ方を替えても引き継ぐ（タグのチップは、エリアと同じ行に +layout.svelte が出す）
 const tags = $derived((page.data.tags ?? []) as Tag[]);
@@ -21,12 +21,13 @@ const current = $derived(tags.find((t) => t.handle === group));
 
 <!-- タグで絞った一覧は、絞らない一覧と中身が重なるので検索に載せない -->
 <svelte:head>{#if group}<meta name="robots" content="noindex" />{/if}</svelte:head>
-<!-- 絞り込み（エリアのチップ）とは別の物なので、形を変える。X や Misskey のタブと同じく、幅いっぱいに等分して、いまいる所の下に線を一本（.tabs）。
+<!-- 替えても履歴は足さない（戻るボタンでタブをたどらせない。ハコの一覧・各ページのタブと同じ）。送っていた位置はタブごとに覚えている（tab-scroll.ts）。
+     絞り込み（エリアのチップ）とは別の物なので、形を変える。X や Misskey のタブと同じく、幅いっぱいに等分して、いまいる所の下に線を一本（.tabs）。
      その見せ方だけのボタンは、タブの下の行の右に置く（何も無ければ行ごと消す） -->
 <nav class="tabs mt-5 mb-6" aria-label="見せ方">
 	{#each views as v (v.href)}
-		{@const active = page.url.pathname.startsWith(v.href)}
-		<a href={tagHref(v.href, group)} aria-current={active ? 'page' : undefined}>{v.label}</a>
+		{@const active = v.href === '/events' ? page.url.pathname === v.href : page.url.pathname.startsWith(v.href)}
+		<a href={tagHref(v.href, group)} aria-current={active ? 'page' : undefined} data-sveltekit-replacestate>{v.label}</a>
 	{/each}
 </nav>
 <div class="feed mb-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-3 [&:not(:has(*))]:hidden">

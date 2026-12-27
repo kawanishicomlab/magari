@@ -8,6 +8,12 @@ describe("viewTarget", () => {
 			key: "curry_shop",
 		});
 		expect(viewTarget("/e/abc123")).toEqual({ kind: "event", key: "abc123" });
+		// ページのタブ（フライヤー・カレンダー・間取り）は、同じページ
+		for (const tab of ["wall", "calendar", "plan"])
+			expect(viewTarget(`/@curry_shop/${tab}`)).toEqual({
+				kind: "actor",
+				key: "curry_shop",
+			});
 		expect(viewTarget("/@curry_shop/edit")).toBeNull();
 		expect(viewTarget("/@curry_shop/embed")).toBeNull();
 		expect(viewTarget("/e/abc123/edit")).toBeNull();

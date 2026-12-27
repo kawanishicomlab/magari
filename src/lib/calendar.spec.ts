@@ -137,12 +137,8 @@ describe("actorDayHref", () => {
 	// 2026-12-16 12:00 JST
 	const now = new Date("2026-12-16T03:00:00.000Z");
 	it("これからの日と、始まって 1 日以内の日は、ページのタイムラインのその日へ", () => {
-		expect(actorDayHref("eden", "2026-12-20", now)).toBe(
-			"/@eden?tab=timeline#d-2026-12-20",
-		);
-		expect(actorDayHref("eden", "2026-12-15", now)).toBe(
-			"/@eden?tab=timeline#d-2026-12-15",
-		);
+		expect(actorDayHref("eden", "2026-12-20", now)).toBe("/@eden#d-2026-12-20");
+		expect(actorDayHref("eden", "2026-12-15", now)).toBe("/@eden#d-2026-12-15");
 	});
 	it("それより前の日は、これまでの間の、その日から前へ", () => {
 		expect(actorDayHref("eden", "2026-12-10", now)).toBe(

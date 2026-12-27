@@ -1,12 +1,15 @@
 // ページと会が見られた回数。数えるのは回数だけで、誰が見たかは持たない。
 // 公開のページはキャッシュから配っていて Worker を通らないので、ブラウザから知らせてもらう
 import { dayKey } from "./date";
+import { PAGE_TABS } from "./tab-url";
 
 export type ViewTarget = { kind: "actor" | "event"; key: string };
 
-// 数えるのは、ページ（/@handle）と会のページ（/e/{id}）そのものだけ
+// 数えるのは、ページ（/@handle。どのタブでも同じページ）と会のページ（/e/{id}）そのものだけ
 export function viewTarget(pathname: string): ViewTarget | null {
-	const actor = /^\/@([a-z0-9_]+)$/.exec(pathname);
+	const actor = new RegExp(
+		`^/@([a-z0-9_]+)(?:/(?:${PAGE_TABS.join("|")}))?$`,
+	).exec(pathname);
 	if (actor) return { kind: "actor", key: actor[1] };
 	const event = /^\/e\/([a-z0-9]+)$/.exec(pathname);
 	return event ? { kind: "event", key: event[1] } : null;
@@ -31,7 +34,8 @@ export function reportView(pathname: string) {
 	const target = viewTarget(pathname);
 	if (!target) return;
 	try {
-		const seen = `viewed:${pathname}`;
+		// タブを替えても、同じページ
+		const seen = `viewed:${target.kind}:${target.key}`;
 		if (sessionStorage.getItem(seen)) return;
 		sessionStorage.setItem(seen, "1");
 	} catch {
