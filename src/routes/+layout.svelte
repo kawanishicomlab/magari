@@ -335,13 +335,13 @@ const wordless = $derived(
 	<div class="flex h-full items-center px-4 text-meta sm:text-sm">
 		<a href="/" class="-m-2 flex shrink-0 items-center p-2" aria-label="イベントカレンダー◱"><img src={logo} alt="" class="h-7 w-7" /></a>
 		<!-- 左の余白: 本文の左端（幅の半分 − 本文の半分）から、図像の幅（28px）と左右の詰め物の差を引いたもの。狭い画面ではただの間隔 -->
-		<nav class="ml-[max(0.75rem,calc(50%-28rem-12px))] flex gap-3 font-medium whitespace-nowrap sm:ml-[max(1.5rem,calc(50%-28rem-12px))] sm:gap-6">
+		<nav class="ml-[max(0.75rem,calc(50%-28rem-12px))] flex gap-5 font-medium whitespace-nowrap sm:ml-[max(1.5rem,calc(50%-28rem-12px))] sm:gap-6">
 			{#each nav as item (item.href)}
 				{@const active = isActive(item.href)}
-				<a href={item.href} class="nav-link -my-3 flex items-center gap-1.5 py-3 transition hover:text-text {active ? 'text-text' : 'text-muted'}" aria-current={active ? 'page' : undefined}>
-					<!-- 狭い画面ではアイコンを畳む（タブが 3 つになり、右の「まがり」「ログイン」まで入りきらない） -->
-					<svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={item.icon} /></svg>
-					{item.label}
+				<a href={item.href} class="nav-link -my-3 flex items-center gap-1.5 py-3 transition hover:text-text {active ? 'text-text' : 'text-muted'}" aria-current={active ? 'page' : undefined} aria-label={item.label} title={item.label}>
+					<!-- 狭い画面ではアイコンだけのボタンにする（タブが 3 つになり、字では右の「まがり」「ログイン」まで入りきらない） -->
+					<svg viewBox="0 0 24 24" class="h-[1.375rem] w-[1.375rem] sm:h-4 sm:w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={item.icon} /></svg>
+					<span class="hidden sm:inline">{item.label}</span>
 				</a>
 			{/each}
 		</nav>

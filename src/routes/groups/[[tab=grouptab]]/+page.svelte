@@ -297,11 +297,14 @@ $effect(() => {
 		border-radius: 0 0 3px 3px;
 		background: linear-gradient(#6a6761, #4a4844 30%, rgb(74 72 68 / 0.15));
 	}
-	/* 板: 切った板なので角は丸めない。上の辺に、差し色の細い線を一本 */
+	/* 板: 切った板なので角は丸めない。上の辺に、差し色の細い線を一本。
+	   どの札も同じ形（名前の長さやバナーの有無で、大きさと形を変えない。長い名前は 2 行で切る）。
+	   広い画面では真四角、2 列に並ぶ狭い画面では中身が入りきるよう少し縦長 */
 	.placard-board {
 		position: relative;
 		display: flex;
 		flex: 1;
+		aspect-ratio: 4 / 5;
 		flex-direction: column;
 		overflow: hidden;
 		border: 1px solid var(--color-line-strong);
@@ -316,10 +319,17 @@ $effect(() => {
 		box-shadow: var(--edge-light);
 		transition: border-color 0.2s;
 	}
+	@media (min-width: 40rem) {
+		.placard-board {
+			aspect-ratio: 1;
+		}
+	}
 	/* バナー: 写真が無ければ、板より少し明るい面に、差し色の薄い明かり */
 	.placard-banner {
 		display: block;
+		flex: none;
 		aspect-ratio: 3;
+		overflow: hidden;
 		border-bottom: 1px solid var(--color-line);
 		background:
 			radial-gradient(
@@ -340,7 +350,11 @@ $effect(() => {
 		font-weight: 900;
 		line-height: 1.2;
 		letter-spacing: -0.01em;
-		text-wrap: balance;
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		overflow-wrap: anywhere;
 		transition: color 0.2s;
 	}
