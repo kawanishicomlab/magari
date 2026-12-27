@@ -979,14 +979,25 @@ export const SOURCES: Source[] = [
 		},
 		role: "space",
 	},
+	// 川西のハコを束ねる団体。会は持たず、各ハコの会がこのページに並ぶ
+	{
+		id: "kawanishicomlab",
+		actor: {
+			handle: "kawanishicomlab",
+			kind: "group",
+			name: "かわにしコミュニティラボ",
+			summary: "",
+		},
+		role: "host",
+	},
 	// ケプリ。Instagram（@500biryani）の表示名は「500円ビリヤニのケプリ」で、名前はその屋号だけ。中身はプロフィールから。
 	// 住所は、プロフィールに貼ってある Google マップのもの。
-	// 系列店がスパイスカレーミルズ（プロフィールの記載）なので、同じ界隈に入れる。
+	// 系列店はスパイスカレーミルズ（プロフィールの記載）だが、店は川西にあるので、界隈は川西のほうに入れる。
 	// 公式サイトも公開の予定表も無いので、会は写さない。
 	// アイコンは Instagram のプロフィール画像、バナーは Instagram の投稿（2025-05-31）のビリヤニの写真
 	{
 		id: "500biryani",
-		group: "miyakojimawonderland",
+		group: "kawanishicomlab",
 		area: "兵庫",
 		actor: {
 			handle: "500biryani",
@@ -1258,6 +1269,7 @@ export const SOURCES: Source[] = [
 	// バナーとアイコンは note のヘッダー画像とアイコン
 	{
 		id: "velvet-house",
+		group: "kawanishicomlab",
 		area: "兵庫",
 		actor: {
 			handle: "the_velvet_house",
@@ -1281,6 +1293,7 @@ export const SOURCES: Source[] = [
 	// バナーは公式ページのロゴ、アイコンは Instagram のアイコン
 	{
 		id: "machinoma",
+		group: "kawanishicomlab",
 		area: "兵庫",
 		actor: {
 			handle: "machinoma",
