@@ -77,10 +77,10 @@ export const PLAN = {
 	rows: 16,
 	max: 20,
 	nameMax: 30,
-	textMax: 2000,
+	textMax: 4000,
 	unit: 30,
 	sizeMin: 50,
-	sizeMax: 3000,
+	sizeMax: 6000,
 	pointsMax: 12,
 	partsMax: 200,
 };
