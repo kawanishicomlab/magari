@@ -1443,4 +1443,33 @@ T = W.C`,
 		},
 		role: "space",
 	},
+	// Blooming Camp。さくらインターネットが開いている、大阪・うめきた（グラングリーン大阪）の共創の拠点。中身と住所は公式サイトから。
+	// 予定は、公式のイベント一覧のページから読む（bloomingcamp.ts）。月ごとの「〜月のイベントまとめ」は会の一覧の知らせなので写さない。
+	// アイコンは X のアイコン。バナーは公式サイトの拠点の見取り図の絵
+	{
+		id: "bloomingcamp",
+		area: "大阪",
+		actor: {
+			handle: "bloomingcamp_umd",
+			kind: "space",
+			name: "Blooming Camp",
+			address: "大阪府大阪市北区大深町6-38 グラングリーン大阪 北館 JAM BASE 3F",
+			summary:
+				"さくらインターネットが開いている、「やりたいこと」を「できる」に変える共創の拠点。カフェ（Blooming Kitchen）のあるオープンコミュニケーションエリアは誰でも使える。勉強会や交流会を年に200回以上開く。平日10時〜20時（カフェは土日も）。JR 大阪駅から徒歩約7分。",
+			url: "https://bloomingcamp.sakura.ad.jp/",
+			links: [
+				{
+					label: "Facebook",
+					url: "https://www.facebook.com/people/Blooming-Camp大阪梅田/61562108983972/",
+				},
+			],
+			photo: "/sources/bloomingcamp.jpg",
+			xHandle: "BloomingCampUmd",
+			instagram: "bloomingcamp_umd",
+			icon: "/sources/bloomingcamp-icon.jpg",
+		},
+		role: "space",
+		calendar: "https://bloomingcamp.sakura.ad.jp/events/",
+		skipTitles: ["イベントまとめ"],
+	},
 ];

@@ -27,6 +27,7 @@ import { listOptOuts } from "../opt-out.ts";
 import { putPostFlyers } from "../post-flyer.ts";
 import { setHeaderKey } from "../spaces.ts";
 import { alertCalendar, shouldAlert } from "./alert.ts";
+import { fetchBloomingCamp, isBloomingCamp } from "./bloomingcamp";
 import { fetchFreecalend, freecalendMemNo, IMPORTER_UA } from "./freecalend";
 import { type IcsCalendar, parseIcs } from "./ics";
 import { fetchNantokabar, isNantokabar } from "./nantokabar";
@@ -101,7 +102,7 @@ async function fetchIcs(url: string): Promise<IcsCalendar> {
 	return parseIcs(text);
 }
 
-// 公開 iCal か、フリカレ（freecalend.com）か、TimeTree の公開カレンダーか、なんとかBAR の予定のページか
+// 公開 iCal か、フリカレ（freecalend.com）か、TimeTree の公開カレンダーか、なんとかBAR・Blooming Camp の予定のページか
 async function fetchCalendar(
 	url: string,
 	from: Date,
@@ -112,6 +113,7 @@ async function fetchCalendar(
 		if (freecalendMemNo(url)) return await fetchFreecalend(url, from, to, shop);
 		if (timetreeAlias(url)) return await fetchTimetree(url, from, to);
 		if (isNantokabar(url)) return await fetchNantokabar(from, to);
+		if (isBloomingCamp(url)) return await fetchBloomingCamp();
 		return await fetchIcs(url);
 	} catch (e) {
 		throw new CalendarFetchError(String(e));
