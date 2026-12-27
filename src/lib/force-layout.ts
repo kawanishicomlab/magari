@@ -36,11 +36,17 @@ export function seed(items: { id: string; r: number }[]): Body[] {
 	});
 }
 
-// 1 こま進める。heat（1 → 0）は力の効き。冷めるにつれて動きが小さくなり、止まる
-export function step(bodies: Body[], springs: Spring[], heat: number): void {
+// 1 こま進める。heat（1 → 0）は力の効き。冷めるにつれて動きが小さくなり、止まる。
+// squeeze は横向きの重力の倍率。1 より大きいと横に絞られ、縦に長く並ぶ（狭い画面用）
+export function step(
+	bodies: Body[],
+	springs: Spring[],
+	heat: number,
+	squeeze = 1,
+): void {
 	const at = new Map(bodies.map((b) => [b.id, b]));
 	for (const [i, a] of bodies.entries()) {
-		a.vx -= a.x * GRAVITY * heat;
+		a.vx -= a.x * GRAVITY * squeeze * heat;
 		a.vy -= a.y * GRAVITY * heat;
 		for (const b of bodies.slice(i + 1)) {
 			const dx = b.x - a.x || 0.01;
@@ -100,8 +106,9 @@ export function step(bodies: Body[], springs: Spring[], heat: number): void {
 }
 
 // 落ち着くまで進める（はじめの配置。サーバーでも同じ結果になる）
-export function settle(bodies: Body[], springs: Spring[], steps = 400): void {
-	for (let i = 0; i < steps; i++) step(bodies, springs, 1 - i / steps);
+export function settle(bodies: Body[], springs: Spring[], squeeze = 1): void {
+	const steps = 400;
+	for (let i = 0; i < steps; i++) step(bodies, springs, 1 - i / steps, squeeze);
 	// 冷めきったあと、重なりだけをもう一度解く
-	for (let i = 0; i < 20; i++) step(bodies, springs, 0);
+	for (let i = 0; i < 20; i++) step(bodies, springs, 0, squeeze);
 }

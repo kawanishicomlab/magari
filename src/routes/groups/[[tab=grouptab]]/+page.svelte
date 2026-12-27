@@ -12,7 +12,7 @@ import {
 	step,
 } from "#lib/force-layout.ts";
 import { faceSrc } from "#lib/media.ts";
-import type { ActorRef } from "#lib/types.ts";
+import type { ActorRef, SpaceSummary } from "#lib/types.ts";
 import { page } from "$app/state";
 import type { PageProps } from "./$types";
 
@@ -49,6 +49,34 @@ const groups = $derived(
 const HUB = 58;
 const NODE = 40;
 const PAD = 36;
+// 狭い画面では、横向きの重力を強めて縦に長く並べる（横に送らなくても、ページを縦に送れば全部見える）。
+// サーバーは幅を知らないので広い画面の配置で出し、狭い画面ではブラウザで置き直す
+let narrow = $state(false);
+$effect(() => {
+	const q = matchMedia("(max-width: 39.99rem)");
+	const set = () => {
+		narrow = q.matches;
+	};
+	set();
+	q.addEventListener("change", set);
+	return () => q.removeEventListener("change", set);
+});
+const squeeze = $derived(narrow ? 9 : 1);
+// ばねの長さ（グループの顔からハコまで）。束ねているハコが多いほど長く（輪に並びきるように）。
+// 短くても、グループの名前がハコに被らないだけ離す
+const reach = (spaces: number) => Math.max(124, spaces * 12.5);
+// グループの顔は、束ねているハコが多いほど大きく（64〜88px）
+const hubSize = (spaces: number) => 64 + Math.min(spaces, 10) * 2.4;
+// ハコの名前は、グループの名前と重なる頭を落とす（「イベントバーエデン難波」→「難波」。同じ字が輪に並ぶと読めない）。
+// いくつものグループに入るハコは、そのまま
+const shortName = (s: SpaceSummary) => {
+	const [g] = s.groups;
+	if (s.groups.length !== 1 || !g || !s.name.startsWith(g.name)) return s.name;
+	return s.name.slice(g.name.length).trim() || s.name;
+};
+// 指しているグループ（そのつながりだけを浮かせ、ほかは沈める）
+let focus = $state<string | null>(null);
+const faded = (handles: string[]) => focus !== null && !handles.includes(focus);
 const world = $derived.by(() => {
 	const shown = new Set(groups.map((g) => g.handle));
 	const members = data.spaces.filter((s) =>
@@ -58,7 +86,6 @@ const world = $derived.by(() => {
 		...groups.map((g) => ({ id: `g:${g.handle}`, r: HUB })),
 		...members.map((s) => ({ id: `s:${s.handle}`, r: NODE })),
 	]);
-	// ばねの長さは、束ねているハコが多いほど長く（輪に並びきるように）
 	const size = new Map(groups.map((g) => [g.handle, g.spaces]));
 	const springs: Spring[] = members.flatMap((s) =>
 		s.groups
@@ -66,10 +93,10 @@ const world = $derived.by(() => {
 			.map((g) => ({
 				a: `g:${g.handle}`,
 				b: `s:${s.handle}`,
-				length: Math.max(88, (size.get(g.handle) ?? 0) * 11),
+				length: reach(size.get(g.handle) ?? 0),
 			})),
 	);
-	settle(bodies, springs);
+	settle(bodies, springs, squeeze);
 	// 図の大きさは、落ち着いた配置で決める（掴んで動かしても変えない）
 	const xs = bodies.map((b) => b.x);
 	const ys = bodies.map((b) => b.y);
@@ -105,7 +132,7 @@ let frame = 0;
 function tick() {
 	if (!live) return;
 	const next = live.map((b) => ({ ...b }));
-	step(next, world.springs, heat);
+	step(next, world.springs, heat, squeeze);
 	live = next;
 	if (!held) heat *= 0.94;
 	frame = heat > 0.02 || held ? requestAnimationFrame(tick) : 0;
@@ -118,7 +145,8 @@ const point = (e: PointerEvent) => {
 	};
 };
 function grab(e: PointerEvent, id: string) {
-	if (e.button !== 0) return;
+	// 指では掴まない（顔に触れたままでも、ページを送れるように）
+	if (e.button !== 0 || e.pointerType === "touch") return;
 	(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 	held = { id, moved: false, x: e.clientX, y: e.clientY };
 }
@@ -201,39 +229,44 @@ $effect(() => {
 		</div>
 	{:else if tab === 'map'}
 		<!-- 相関図: 界隈のつながりを、黒板にチョークで描いた 1 枚の図にする。グループとハコを力学で置き、入っているグループへ線で結ぶ。
-		     顔は掴んで動かせる（放すと、ばねと重力で落ち着く）。狭い画面では図を縦横に送って見る -->
+		     グループごとに、薄い明かりの円（縄張り）を敷いてまとまりを見せる。グループを指すと、そのつながりだけが浮く。
+		     顔は掴んで動かせる（放すと、ばねと重力で落ち着く） -->
 		<div class="cosmos" bind:this={scroller}>
 			<div class="cosmos-stage" bind:this={stage} style="width: {world.width}px; height: {world.height}px">
+				{#each groups as g (g.handle)}
+					{@const p = spot(`g:${g.handle}`)}
+					{@const r = g.spaces ? reach(g.spaces) + 52 : 84}
+					<span class="cosmos-turf" class:faded={faded([g.handle])} style="left: {p.x}px; top: {p.y}px; width: {r * 2}px; height: {r * 2}px"></span>
+				{/each}
 				<svg class="cosmos-lines" width={world.width} height={world.height} aria-hidden="true">
 					{#each world.springs as l (l.a + l.b)}
 						{@const p = spot(l.a)}
 						{@const q = spot(l.b)}
-						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} />
+						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} class:lit={focus === l.a.slice(2)} class:faded={faded([l.a.slice(2)])} />
 					{/each}
 				</svg>
 				{#each world.members as m (m.handle)}
 					{@const p = spot(`s:${m.handle}`)}
-					<a href="/@{m.handle}" class="cosmos-node group" style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
+					<a href="/@{m.handle}" class="cosmos-node group" class:faded={faded(m.groups.map((g) => g.handle))} style="left: {p.x}px; top: {p.y}px" title={m.name} aria-label={m.name} draggable="false" onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
 						<span class="big-face cosmos-face relative block h-11 w-11">{@render bigFace({ handle: m.handle, name: m.name, kind: 'space', avatarUrl: m.avatarUrl }, m.headerUrl)}</span>
-						<span class="cosmos-label group-hover:text-accent-ink">{m.name}</span>
+						<span class="cosmos-label group-hover:text-accent-ink">{shortName(m)}</span>
 					</a>
 				{/each}
 				{#each groups as g (g.handle)}
 					{@const p = spot(`g:${g.handle}`)}
-					<a href="/@{g.handle}" class="cosmos-node cosmos-hub group" style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerdown={(e) => grab(e, `g:${g.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
-						<span class="big-face cosmos-face relative block h-[4.5rem] w-[4.5rem]">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
+					<a href="/@{g.handle}" class="cosmos-node cosmos-hub group" class:faded={faded([g.handle])} style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerenter={(e) => e.pointerType === 'mouse' && (focus = g.handle)} onpointerleave={() => (focus = null)} onpointerdown={(e) => grab(e, `g:${g.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
+						<span class="big-face cosmos-face relative block" style="width: {hubSize(g.spaces)}px; height: {hubSize(g.spaces)}px">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
 						<span class="cosmos-caption">
 							<span class="cosmos-name group-hover:text-accent-ink">{g.name}</span>
-							<span class="flex items-center justify-center gap-1.5 text-2xs text-muted">
-								{count(g) || 'いまは予定なし'}
-								{#if g.unofficial}<span class="stamp">非公式</span>{/if}
+							<span class="cosmos-meta">
+								{count(g) || 'いまは予定なし'}{#if g.unofficial}<span aria-hidden="true"> · </span>非公式{/if}
 							</span>
 						</span>
 					</a>
 				{/each}
 			</div>
 		</div>
-		<p class="mt-3 text-center text-xs text-dim">顔は掴んで動かせます。線は、ハコが入っているグループです。</p>
+		<p class="mt-3 text-center text-xs text-dim"><span class="grab-hint">顔は掴んで動かせます。</span>線は、ハコが入っているグループです。</p>
 	{:else}
 		<!-- プラカード: 集まりの目印に掲げる札（ハコが店先の立て看板なら、グループは人が持って集まる札）。
 		     ほかのカードと同じ暗い面の板に、名前を標語のように大きく置き、板の下へ細い持ち手を長く出す。素材は足さず、輪郭と字の大きさで見せる。
@@ -383,15 +416,42 @@ $effect(() => {
 		position: relative;
 		margin-inline: auto;
 	}
+	/* 縄張り: グループのまわりに敷く薄い明かり。真ん中が差し色で、ハコの輪のあたりで消える。輪の位置に、細い破線を一本 */
+	.cosmos-turf {
+		position: absolute;
+		translate: -50% -50%;
+		border-radius: 999px;
+		background: radial-gradient(
+			closest-side,
+			color-mix(in srgb, var(--color-accent) 13%, transparent),
+			rgb(255 255 255 / 0.035) 62%,
+			transparent
+		);
+		pointer-events: none;
+		transition: opacity 0.25s;
+	}
 	.cosmos-lines {
 		position: absolute;
 		inset: 0;
 		overflow: visible;
 		fill: none;
-		stroke: rgb(241 239 233 / 0.3);
-		stroke-width: 1.2;
+		stroke: rgb(241 239 233 / 0.2);
+		stroke-width: 1;
 		stroke-linecap: round;
 		pointer-events: none;
+	}
+	.cosmos-lines line {
+		transition:
+			stroke 0.25s,
+			opacity 0.25s;
+	}
+	.cosmos-lines .lit {
+		stroke: var(--color-accent);
+		stroke-width: 1.5;
+	}
+	/* 指していないグループのつながりは沈める */
+	.faded {
+		opacity: 0.25;
 	}
 	/* 顔の真ん中を、力学の点に置く。名前は顔の下へぶら下げる（点の位置に数えない） */
 	.cosmos-node {
@@ -402,9 +462,14 @@ $effect(() => {
 		translate: -50% -50%;
 		text-align: center;
 		cursor: grab;
-		touch-action: none;
 		user-select: none;
 		-webkit-user-drag: none;
+		transition: opacity 0.25s;
+	}
+	@media (pointer: coarse) {
+		.grab-hint {
+			display: none;
+		}
 	}
 	.cosmos-node:active {
 		cursor: grabbing;
@@ -416,53 +481,65 @@ $effect(() => {
 	.cosmos-face {
 		border-radius: 999px;
 		box-shadow:
-			0 0 0 3px var(--color-bg),
-			0 0 0 4px var(--color-line-strong);
+			0 0 0 2px var(--color-bg),
+			0 0 0 3px rgb(241 239 233 / 0.28);
 		transition: scale 0.15s;
 	}
 	.cosmos-hub .cosmos-face {
 		box-shadow:
 			0 0 0 3px var(--color-bg),
 			0 0 0 5px var(--color-accent),
-			0 0 24px 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+			0 6px 28px 4px color-mix(in srgb, var(--color-accent) 30%, transparent);
 	}
 	.cosmos-face :global(img) {
 		pointer-events: none;
 	}
+	/* 字は面を敷かず、地の色の影で縁を取る（下を通る線に負けない） */
+	.cosmos-caption,
+	.cosmos-label {
+		text-shadow:
+			0 0 3px var(--color-bg),
+			0 0 6px var(--color-bg),
+			0 0 10px var(--color-bg);
+	}
 	.cosmos-caption {
 		position: absolute;
-		top: calc(100% + 0.4rem);
+		top: calc(100% + 0.55rem);
 		display: grid;
-		gap: 0.15rem;
+		gap: 0.2rem;
 		width: max-content;
 		max-width: 13rem;
-		padding: 0.15rem 0.5rem;
-		border-radius: 4px;
-		background: color-mix(in srgb, var(--color-bg) 85%, transparent);
 	}
 	.cosmos-name {
-		font-size: var(--text-md);
+		font-size: var(--text-lg);
 		font-weight: 900;
-		line-height: 1.2;
+		line-height: 1.15;
+		letter-spacing: -0.01em;
 		text-wrap: balance;
 		overflow-wrap: anywhere;
+		transition: color 0.2s;
+	}
+	.cosmos-meta {
+		color: var(--color-muted);
+		font-size: var(--text-2xs);
+		letter-spacing: 0.04em;
 	}
 	.cosmos-label {
 		position: absolute;
-		top: calc(100% + 0.2rem);
+		top: calc(100% + 0.35rem);
 		display: -webkit-box;
 		overflow: hidden;
-		width: 4.75rem;
+		width: 6rem;
+		text-wrap: balance;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
-		font-size: var(--text-2xs);
-		font-weight: 700;
+		color: var(--color-text);
+		font-size: var(--text-xs);
+		font-weight: 500;
 		line-height: 1.25;
 		overflow-wrap: anywhere;
-		text-shadow:
-			0 0 4px var(--color-bg),
-			0 0 4px var(--color-bg);
+		transition: color 0.2s;
 	}
 	@media (hover: hover) {
 		.cosmos-node:hover > .cosmos-face {

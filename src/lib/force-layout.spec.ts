@@ -67,4 +67,15 @@ describe("settle", () => {
 		settle(bodies, springs);
 		expect([a.x, a.y]).toEqual([123, -45]);
 	});
+	it("横を絞ると、縦に長く並ぶ（狭い画面用）", () => {
+		const span = (bodies: Body[], k: "x" | "y") =>
+			Math.max(...bodies.map((b) => b[k])) -
+			Math.min(...bodies.map((b) => b[k]));
+		const wide = world();
+		settle(wide.bodies, wide.springs);
+		const tall = world();
+		settle(tall.bodies, tall.springs, 8);
+		expect(span(tall.bodies, "x")).toBeLessThan(span(wide.bodies, "x"));
+		expect(span(tall.bodies, "y")).toBeGreaterThan(span(tall.bodies, "x"));
+	});
 });
