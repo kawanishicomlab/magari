@@ -110,6 +110,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "shinitai_bar",
 			kind: "group",
+			// バナー: 公式の X（@shinitai_bar）のヘッダー
+			photo: "/sources/shinitai-bar.jpg",
 			name: "死にたいバー",
 			summary: "",
 			// 死にたいバー公式の X（@shinitai_bar）のアイコン
@@ -1004,8 +1006,13 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "kawanishicomlab",
 			kind: "group",
+			// バナー: 公式の lit.link（lit.link/kawanishicomlab）に載っている鹿の絵を、横長に切り出した（元が幅 400px なので少し甘い）
+			photo: "/sources/kawanishicomlab.jpg",
 			name: "かわにしコミュニティラボ",
 			summary: "",
+			url: "https://lit.link/kawanishicomlab",
+			// GitHub の組織（kawanishicomlab）のアイコン。lit.link のアイコンと同じ鹿の絵
+			icon: "/sources/kawanishicomlab-icon.jpg",
 		},
 		role: "host",
 	},
@@ -1598,6 +1605,8 @@ T = W.C`,
 		actor: {
 			handle: "shibuhouse",
 			kind: "group",
+			// バナー: 公式の X（@shibuhouse）のヘッダー
+			photo: "/sources/shibuhouse.jpg",
 			name: "渋家",
 			summary:
 				"渋家（シブハウス）。2008年にランドアートとして設立された現代美術作品。作品をつくるうえでのコミュニティや場でもあり、池尻大橋・駒場東大前・恵比寿・南平台・本町・北新宿と家を移ってきた。",
