@@ -143,7 +143,7 @@ const hasAccess = $derived(
 		actor.hours ||
 		actor.closedDays ||
 		actor.operator ||
-		actor.group
+		actor.groups.length
 	),
 );
 // 管理者のいないハコ・団体は、店や団体の公式ページではない。名前とリンクと店の写真だけを出す（アイコンと紹介文はサーバーが落とす）
@@ -310,7 +310,7 @@ async function printPoster(i: number) {
 			{#if actor.hours}<div><dt>営業時間</dt><dd class="whitespace-pre-line">{actor.hours}</dd></div>{/if}
 			{#if actor.closedDays}<div><dt>定休日</dt><dd class="whitespace-pre-line">{actor.closedDays}</dd></div>{/if}
 			{#if actor.operator}<div><dt>運営</dt><dd>{actor.operator}</dd></div>{/if}
-			{#if actor.group}<div><dt>界隈</dt><dd><a href="/spaces?group={actor.group.handle}" class="chip">{actor.group.name}</a></dd></div>{/if}
+			{#if actor.groups.length}<div><dt>界隈</dt><dd class="flex flex-wrap gap-1.5">{#each actor.groups as g (g.handle)}<a href="/spaces?group={g.handle}" class="chip">{g.name}</a>{/each}</dd></div>{/if}
 		</dl>
 	{/if}
 	{#if actor.kind === 'space' && !unofficial}

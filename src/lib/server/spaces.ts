@@ -25,7 +25,7 @@ import {
 import { visibilitiesWhere } from "#lib/visibility.ts";
 import { user } from "./db/auth-schema.ts";
 import type { Db } from "./db/index.ts";
-import { actorMembers, actors, events } from "./db/schema.ts";
+import { actorGroups, actorMembers, actors, events } from "./db/schema.ts";
 import { isBlockedHandle } from "./moderation.ts";
 
 export type ManagedActor = typeof actors.$inferSelect;
@@ -67,8 +67,23 @@ export async function listSpaces(
 		.groupBy(actorMembers.actorId)
 		.as("managers");
 	const groups = alias(actors, "space_group");
+	// 入っている界隈（運営が非表示にした団体は出さない）
+	const joined = await db
+		.select({
+			actorId: actorGroups.actorId,
+			handle: groups.handle,
+			name: groups.name,
+			avatarUrl: groups.avatarUrl,
+		})
+		.from(actorGroups)
+		.innerJoin(
+			groups,
+			and(eq(groups.id, actorGroups.groupId), isNull(groups.hiddenAt)),
+		)
+		.orderBy(groups.name);
 	const rows = await db
 		.select({
+			id: actors.id,
 			handle: actors.handle,
 			name: actors.name,
 			catch: actors.catch,
@@ -82,20 +97,10 @@ export async function listSpaces(
 			createdAt: actors.createdAt,
 			floorPlan: actors.floorPlan,
 			visibility: actors.visibility,
-			group: {
-				handle: groups.handle,
-				name: groups.name,
-				avatarUrl: groups.avatarUrl,
-			},
 		})
 		.from(actors)
 		.leftJoin(upcoming, eq(upcoming.actorId, actors.id))
 		.leftJoin(managers, eq(managers.actorId, actors.id))
-		// 運営が非表示にした団体は出さない
-		.leftJoin(
-			groups,
-			and(eq(groups.id, actors.groupId), isNull(groups.hiddenAt)),
-		)
 		.where(
 			and(
 				eq(actors.kind, "space"),
@@ -109,6 +114,7 @@ export async function listSpaces(
 	return rows
 		.map(
 			({
+				id,
 				region,
 				headerKey,
 				managerId,
@@ -121,6 +127,9 @@ export async function listSpaces(
 				nameOnlyIfUnmanaged(
 					{
 						...r,
+						groups: joined
+							.filter((j) => j.actorId === id)
+							.map(({ actorId, ...g }) => g),
 						...(visibility === "public" ? {} : { visibility }),
 						area: detectArea(region),
 						headerUrl: mediaUrl(headerKey),
@@ -444,6 +453,30 @@ export async function getGroupRef(
 	return row ?? null;
 }
 
+// ハコが入っている界隈（団体のページ）すべて。名前の順。運営が非表示にした団体は出さない
+export async function listGroupsOf(
+	db: Db,
+	spaceId: string,
+): Promise<ActorRef[]> {
+	return db
+		.select({
+			handle: actors.handle,
+			name: actors.name,
+			kind: actors.kind,
+			avatarUrl: actors.avatarUrl,
+		})
+		.from(actorGroups)
+		.innerJoin(actors, eq(actors.id, actorGroups.groupId))
+		.where(
+			and(
+				eq(actorGroups.actorId, spaceId),
+				eq(actors.kind, "group"),
+				isNull(actors.hiddenAt),
+			),
+		)
+		.orderBy(actors.name);
+}
+
 // 団体が束ねているハコ。エリア順、同じエリアでは名前の順
 export async function listGroupSpaces(
 	db: Db,
@@ -464,11 +497,12 @@ export async function listGroupSpaces(
 			region: actors.region,
 			managerId: managers.actorId,
 		})
-		.from(actors)
+		.from(actorGroups)
+		.innerJoin(actors, eq(actors.id, actorGroups.actorId))
 		.leftJoin(managers, eq(managers.actorId, actors.id))
 		.where(
 			and(
-				eq(actors.groupId, groupId),
+				eq(actorGroups.groupId, groupId),
 				eq(actors.kind, "space"),
 				isNull(actors.hiddenAt),
 				inArray(actors.visibility, visibilitiesWhere("lists")),
@@ -489,19 +523,44 @@ export async function listGroupSpaces(
 		);
 }
 
-// ハコを界隈（団体）に入れる。handle が null なら抜ける。入れるのは 1 つまで（入り直すと移る）。
+// ハコの入る界隈（団体）を、渡した並びに揃える（無いものには入り、外したものからは抜ける。空なら全部抜ける）。
 // 管理者のいない団体には入れない（勝手に入ったハコを外せる人がいないため。そういう団体のハコは sources.ts で書く）
-export async function setGroup(
+export const GROUPS_MAX = 8;
+export async function setGroups(
 	db: Db,
-	space: { id: string; groupId: string | null },
-	groupHandle: string | null,
+	space: { id: string },
+	groupHandles: string[],
 ): Promise<{ ok: true } | { error: string }> {
-	const group = await joinableGroup(db, groupHandle, space.groupId);
-	if ("error" in group) return group;
-	await db
-		.update(actors)
-		.set({ groupId: group.id, updatedAt: new Date() })
-		.where(and(eq(actors.id, space.id), eq(actors.kind, "space")));
+	const handles = [...new Set(groupHandles)];
+	if (handles.length > GROUPS_MAX)
+		return { error: `入れる団体は ${GROUPS_MAX} 個までです` };
+	const current = (
+		await db
+			.select({ groupId: actorGroups.groupId })
+			.from(actorGroups)
+			.where(eq(actorGroups.actorId, space.id))
+	).map((r) => r.groupId);
+	const ids: string[] = [];
+	for (const handle of handles) {
+		const group = await joinableGroup(db, handle, current);
+		if ("error" in group) return group;
+		if (group.id) ids.push(group.id);
+	}
+	const leaving = current.filter((id) => !ids.includes(id));
+	if (leaving.length)
+		await db
+			.delete(actorGroups)
+			.where(
+				and(
+					eq(actorGroups.actorId, space.id),
+					inArray(actorGroups.groupId, leaving),
+				),
+			);
+	const joining = ids.filter((id) => !current.includes(id));
+	if (joining.length)
+		await db
+			.insert(actorGroups)
+			.values(joining.map((groupId) => ({ actorId: space.id, groupId })));
 	return { ok: true };
 }
 
@@ -510,7 +569,7 @@ export async function setGroup(
 async function joinableGroup(
 	db: Db,
 	groupHandle: string | null,
-	currentId: string | null,
+	current: string[],
 ): Promise<{ id: string | null } | { error: string }> {
 	if (!groupHandle) return { id: null };
 	const [group] = await db
@@ -525,7 +584,7 @@ async function joinableGroup(
 			),
 		)
 		.limit(1);
-	if (!group || (!group.managerId && group.id !== currentId))
+	if (!group || (!group.managerId && !current.includes(group.id)))
 		return {
 			error: `@${groupHandle} という団体のページは無いか、まだ管理者がいません`,
 		};
@@ -538,7 +597,11 @@ export async function setEventGroup(
 	event: { id: string; seriesId: string | null; groupId: string | null },
 	groupHandle: string | null,
 ): Promise<{ ok: true } | { error: string }> {
-	const group = await joinableGroup(db, groupHandle, event.groupId);
+	const group = await joinableGroup(
+		db,
+		groupHandle,
+		event.groupId ? [event.groupId] : [],
+	);
 	if ("error" in group) return group;
 	await db
 		.update(events)
@@ -557,8 +620,15 @@ export async function dropFromGroup(
 	groupId: string,
 	spaceHandle: string,
 ): Promise<void> {
+	const [space] = await db
+		.select({ id: actors.id })
+		.from(actors)
+		.where(eq(actors.handle, spaceHandle))
+		.limit(1);
+	if (!space) return;
 	await db
-		.update(actors)
-		.set({ groupId: null, updatedAt: new Date() })
-		.where(and(eq(actors.handle, spaceHandle), eq(actors.groupId, groupId)));
+		.delete(actorGroups)
+		.where(
+			and(eq(actorGroups.actorId, space.id), eq(actorGroups.groupId, groupId)),
+		);
 }

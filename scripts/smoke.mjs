@@ -82,7 +82,8 @@ INSERT INTO event_hosts (event_id,actor_id) VALUES ('smkleaving','a7');
 INSERT INTO user (id,name,email,email_verified,created_at,updated_at) VALUES ('u6','店のアカウント','shop@example.invalid',0,${now}000,${now}000);
 INSERT INTO session (id,token,user_id,expires_at,created_at,updated_at) VALUES ('s6','${SHOP_TOKEN}','u6',${now + 3600}000,${now}000,${now}000);
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a9','smoke_orphan','group','管理者のいない界隈','[]','[]',${now},${now});
-INSERT INTO actors (id,handle,kind,name,facilities,links,group_id,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]','a9',${now},${now});
+INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a8','smoke_shop','space','X で引き取った店','[]','[]',${now},${now});
+INSERT INTO actor_groups (actor_id,group_id,created_at) VALUES ('a8','a9',${now});
 INSERT INTO actor_members (actor_id,user_id,role,created_at) VALUES ('a8','u6','owner',${now});
 INSERT INTO account (id,account_id,provider_id,user_id,created_at,updated_at) VALUES ('ac6','misskey_bar@misskey.io','miauth','u6',${now}000,${now}000);
 INSERT INTO actors (id,handle,kind,name,facilities,links,created_at,updated_at) VALUES ('a10','misskey_bar','group','Misskeyバー','[]','[]',${now},${now});
@@ -310,6 +311,9 @@ check("公開ページは公開の応答で、書き込みで消せる札が付�
 		"/spaces",
 		"/spaces/list",
 		"/spaces/plan",
+		"/groups",
+		"/groups/list",
+		"/groups/map",
 	]) {
 		const res = await get(path);
 		assert.equal(res.status, 200, path);
@@ -1081,7 +1085,10 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 	assert.equal((await join("@smoke_nowhere")).status, 400);
 	assert.equal((await join("@smoke_scene")).status, 200);
 	const kept = await json("/api/actors/smoke_kept");
-	assert.equal(kept.actor.group.handle, "smoke_scene");
+	assert.deepEqual(
+		kept.actor.groups.map((g) => g.handle),
+		["smoke_scene"],
+	);
 	assert(kept.events.length > 0);
 	const scene = await json("/api/actors/smoke_scene");
 	assert.deepEqual(
@@ -1091,13 +1098,15 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 	for (const e of kept.events) assert(scene.events.some((x) => x.id === e.id));
 	// ハコの一覧にも、入っている団体が付く（一覧の上の帯に使う）
 	const listedSpaces = await json("/api/spaces");
-	assert.equal(
-		listedSpaces.find((x) => x.handle === "smoke_kept").group.handle,
-		"smoke_scene",
+	assert.deepEqual(
+		listedSpaces
+			.find((x) => x.handle === "smoke_kept")
+			.groups.map((g) => g.handle),
+		["smoke_scene"],
 	);
-	assert.equal(
-		listedSpaces.find((x) => x.handle === "smoke_house").group,
-		null,
+	assert.deepEqual(
+		listedSpaces.find((x) => x.handle === "smoke_house").groups,
+		[],
 	);
 	// 団体の側から外せる（団体の管理者だけ）
 	const drop = (opts) =>
@@ -1107,11 +1116,11 @@ check("ハコは団体（界隈）に入れて、団体のページに会が並�
 	const after = await json("/api/actors/smoke_scene");
 	assert.deepEqual(after.actor.spaces, []);
 	assert.deepEqual(after.events, []);
-	assert.equal((await json("/api/actors/smoke_kept")).actor.group, null);
+	assert.deepEqual((await json("/api/actors/smoke_kept")).actor.groups, []);
 	// ハコの側から、空で保存しても抜けられる
 	assert.equal((await join("@smoke_scene")).status, 200);
 	assert.equal((await join("")).status, 200);
-	assert.equal((await json("/api/actors/smoke_kept")).actor.group, null);
+	assert.deepEqual((await json("/api/actors/smoke_kept")).actor.groups, []);
 });
 
 check(
@@ -1121,9 +1130,33 @@ check(
 			post(`/@${handle}/edit?/group`, { group }, { cookie });
 		// 管理者のいない団体に、いま入っているハコは、欄をそのまま保存できる
 		assert.equal((await join("smoke_shop", "@smoke_orphan", SHOP)).status, 200);
+		assert.deepEqual(
+			(await json("/api/actors/smoke_shop")).actor.groups.map((g) => g.handle),
+			["smoke_orphan"],
+		);
+		// ハコは、いくつもの団体に入れる（@ID を空白で区切って並べる）。どちらの団体のページにも並ぶ
 		assert.equal(
-			(await json("/api/actors/smoke_shop")).actor.group.handle,
-			"smoke_orphan",
+			(await join("smoke_shop", "@smoke_orphan @smoke_scene", SHOP)).status,
+			200,
+		);
+		assert.deepEqual(
+			(await json("/api/actors/smoke_shop")).actor.groups
+				.map((g) => g.handle)
+				.sort(),
+			["smoke_orphan", "smoke_scene"],
+		);
+		for (const g of ["smoke_orphan", "smoke_scene"])
+			assert(
+				(await json(`/api/actors/${g}`)).actor.spaces.some(
+					(s) => s.handle === "smoke_shop",
+				),
+				g,
+			);
+		// 1 つだけ残して保存すると、外した団体からだけ抜ける
+		assert.equal((await join("smoke_shop", "@smoke_orphan", SHOP)).status, 200);
+		assert.deepEqual(
+			(await json("/api/actors/smoke_shop")).actor.groups.map((g) => g.handle),
+			["smoke_orphan"],
 		);
 		// 入っていないハコは、管理者のいない団体には入れない
 		assert.equal(

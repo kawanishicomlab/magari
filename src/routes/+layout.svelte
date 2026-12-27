@@ -30,8 +30,8 @@ import { spaceGroups } from "#lib/space-groups.ts";
 import { SPACE_SORTS, type SpaceSort } from "#lib/space-sort.ts";
 import { swipeArrived, swipeTabs, swiping } from "#lib/swipe-tabs.ts";
 import { arriveTab, leaveTab, tabKey } from "#lib/tab-scroll.ts";
-import { isEventList, isSpaceList } from "#lib/tab-url.ts";
-import { type Tag, tagHref } from "#lib/tags.ts";
+import { isEventList, isGroupList, isSpaceList } from "#lib/tab-url.ts";
+import { type GroupSummary, type Tag, tagHref } from "#lib/tags.ts";
 import type { EventSummary, SpaceSummary } from "#lib/types.ts";
 import { refreshViewer, viewer } from "#lib/viewer.svelte.ts";
 import { reportView } from "#lib/views.ts";
@@ -198,7 +198,7 @@ onMount(() => {
 	return () => document.removeEventListener("click", toTop, true);
 });
 const nav = [
-	// icon は 24×24 の線画（svg の path）。イベントは切符、ハコは店先
+	// icon は 24×24 の線画（svg の path）。イベントは切符、ハコは店先、グループは人の並び
 	{
 		href: "/events",
 		label: "イベント",
@@ -208,6 +208,11 @@ const nav = [
 		href: "/spaces",
 		label: "ハコ",
 		icon: "M3 10l2-6h14l2 6M3 10h18M5 10v10h14V10M10 20v-6h4v6",
+	},
+	{
+		href: "/groups",
+		label: "グループ",
+		icon: "M17 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-1a4 4 0 0 0-3-3.9M15.5 4.2a3.5 3.5 0 0 1 0 6.6",
 	},
 ];
 const REPO = "https://github.com/kawanishicomlab/magari";
@@ -224,13 +229,18 @@ const isActive = (href: string) =>
 	href === "/events"
 		? isEventList(page.url.pathname)
 		: page.url.pathname.startsWith(href);
-// エリアの絞り込みは、イベントの各ページとハコの一覧で同じ位置（ナビのすぐ下）に出す。絞る対象はそのページのデータ
+// エリアの絞り込みは、イベントの各ページとハコ・グループの一覧で同じ位置（ナビのすぐ下）に出す。絞る対象はそのページのデータ
 const filterItems = $derived<{ area: string | null }[] | undefined>(
 	isEventList(page.url.pathname)
 		? page.data.events
 		: isSpaceList(page.url.pathname)
 			? page.data.spaces
-			: undefined,
+			: isGroupList(page.url.pathname)
+				? // グループは、ハコや会のあるエリアをいくつも持つ。エリアごとに 1 件と数える
+					((page.data.groups ?? []) as GroupSummary[]).flatMap((g) =>
+						g.areas.map((area) => ({ area })),
+					)
+				: undefined,
 );
 // タグ（団体）で絞るチップ。会の各ページとハコの一覧で、エリアと同じ行の後ろに並べる。選んだタグは URL の ?group= に持つ。
 // ハコの一覧では、選んだエリアにハコのある団体だけ（探す欄の語では絞らない）。選んでいるタグは、エリアにハコが無くても残す（押して外せるように）
@@ -244,7 +254,7 @@ const tags = $derived.by(() => {
 	const all = (page.data.spaces ?? []) as SpaceSummary[];
 	return spaceGroups(all, [
 		...inArea(all),
-		...all.filter((s) => group && s.group?.handle === group),
+		...all.filter((s) => group && s.groups.some((g) => g.handle === group)),
 	]).map((g) => ({ ...g, count: `${g.count} 軒` }));
 });
 // タグを押した行き先。いまの見せ方はパスにあるので、そのまま持ち越される
@@ -285,8 +295,8 @@ $effect(() => {
 	}, 250);
 	return () => clearTimeout(timer);
 });
-// 言葉で絞れるのは会だけ（ハコの一覧には出さない）
-const wishable = $derived(!isSpaceList(page.url.pathname));
+// 言葉で絞れるのは会だけ（ハコとグループの一覧には出さない）
+const wishable = $derived(isEventList(page.url.pathname));
 const wish = $derived(wishResult());
 // 言葉で絞ったあとでエリアを選び直したら、読んでいないエリアの会を読み直す
 $effect(() => {
@@ -329,7 +339,8 @@ const wordless = $derived(
 			{#each nav as item (item.href)}
 				{@const active = isActive(item.href)}
 				<a href={item.href} class="nav-link -my-3 flex items-center gap-1.5 py-3 transition hover:text-text {active ? 'text-text' : 'text-muted'}" aria-current={active ? 'page' : undefined}>
-					<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={item.icon} /></svg>
+					<!-- 狭い画面ではアイコンを畳む（タブが 3 つになり、右の「まがり」「ログイン」まで入りきらない） -->
+					<svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={item.icon} /></svg>
 					{item.label}
 				</a>
 			{/each}

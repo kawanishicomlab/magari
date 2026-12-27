@@ -172,6 +172,16 @@ const KIND_WORD: Record<string, string> = {
 		</div>
 		<Field label="運営" hint="会社名・個人名など"><input name="operator" value={v.operator} maxlength="100" class="input" /></Field>
 
+		{#if data.kind === 'group'}
+		<h3 class="pt-4 text-base">誰に見せるか</h3>
+		<Field label="団体の公開範囲" hint="決まるのは、このページがグループの一覧に並ぶかどうかです。入っている会とハコは、それぞれの公開範囲どおりに出ます。">
+			<select name="visibility" class="input">
+				<option value="public" selected={v.visibility === 'public'}>公開（グループの一覧に出る）</option>
+				<option value="home" selected={v.visibility === 'home'}>ページだけ（一覧には出さない）</option>
+				<option value="unlisted" selected={v.visibility === 'unlisted'}>URL を知っている人だけ（検索にも載せない）</option>
+			</select>
+		</Field>
+		{/if}
 		{#if data.kind === 'space'}
 		<h3 class="pt-4 text-base">誰に見せるか</h3>
 		<Field label="ハコの公開範囲" hint="決まるのは、このページがどこに並ぶかだけです。ここで開かれる会は、会の公開範囲どおりに出ます（会の行には、ハコの名前とこのページへのリンクが出ます）">
@@ -248,13 +258,13 @@ const KIND_WORD: Record<string, string> = {
 {#if data.kind === 'space' && !data.asOperator}
 	<section class="mb-12">
 		<div class="section-head"><h2 class="section-sub">界隈</h2></div>
-		<p class="mb-4 text-sm text-muted">系列や界隈の団体のページに入ると、そのページにこのハコと、ここで開かれる会が並びます。入れるのは 1 つまでです。</p>
+		<p class="mb-4 text-sm text-muted">系列や界隈の団体のページに入ると、そのページにこのハコと、ここで開かれる会が並びます。いくつでも入れます。</p>
 		{@render error('group')}
 		<form method="POST" action="?/group" class="flex max-w-md items-end gap-2">
-			<div class="min-w-0 flex-1"><Field label="入る団体" hint="団体のページの @ID。空にして保存すると抜けます"><input name="group" value={form?.section === 'group' && 'group' in form ? form.group : data.group ? `@${data.group.handle}` : ''} class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@example" /></Field></div>
+			<div class="min-w-0 flex-1"><Field label="入る団体" hint="団体のページの @ID。いくつも入るなら、空白で区切って並べます。消して保存すると抜けます"><input name="group" value={form?.section === 'group' && 'group' in form ? form.group : data.groups.map((g) => `@${g.handle}`).join(' ')} class="input" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@example @example2" /></Field></div>
 			<button type="submit" class="btn mb-6 shrink-0">保存する</button>
 		</form>
-		{#if data.group}<p class="text-xs text-dim">いまは <a href="/@{data.group.handle}" class="underline underline-offset-2 hover:text-accent-ink">{data.group.name}</a> に入っています。</p>{/if}
+		{#if data.groups.length}<p class="text-xs text-dim">いまは {#each data.groups as g, i (g.handle)}{i ? '、' : ''}<a href="/@{g.handle}" class="underline underline-offset-2 hover:text-accent-ink">{g.name}</a>{/each} に入っています。</p>{/if}
 	</section>
 {/if}
 

@@ -7,10 +7,14 @@ const eden = {
 	avatarUrl: null as string | null,
 };
 const miyako = { handle: "miyako", name: "都島", avatarUrl: "/i/a" };
-const space = (handle: string, area: string, group: typeof eden | null) => ({
+const space = (
+	handle: string,
+	area: string,
+	...groups: (typeof eden | null)[]
+) => ({
 	handle,
 	area,
-	group,
+	groups: groups.filter((g) => g !== null),
 });
 
 const all = [
@@ -45,5 +49,13 @@ describe("spaceGroups", () => {
 
 	it("団体に入っているハコが無ければ空", () => {
 		expect(spaceGroups([space("f", "東京", null)], [])).toEqual([]);
+	});
+
+	it("いくつもの団体に入っているハコは、それぞれの団体で 1 軒と数える", () => {
+		const both = [space("a", "東京", eden, miyako), space("b", "東京", eden)];
+		expect(spaceGroups(both, both)).toEqual([
+			{ ...eden, count: 2 },
+			{ ...miyako, count: 1 },
+		]);
 	});
 });

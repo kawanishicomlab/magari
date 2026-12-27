@@ -1,0 +1,473 @@
+<script lang="ts">
+import { onDestroy } from "svelte";
+import { areaFilter, emptyTitle, inQuery } from "#lib/area-filter.svelte.ts";
+import ActorFace from "#lib/components/ActorFace.svelte";
+import Empty from "#lib/components/Empty.svelte";
+import Picture from "#lib/components/Picture.svelte";
+import {
+	type Body,
+	type Spring,
+	seed,
+	settle,
+	step,
+} from "#lib/force-layout.ts";
+import { faceSrc } from "#lib/media.ts";
+import type { ActorRef } from "#lib/types.ts";
+import { page } from "$app/state";
+import type { PageProps } from "./$types";
+
+let { data }: PageProps = $props();
+// 見せ方は「プラカード」「一覧」「相関図」。いまの見せ方は URL の 2 段目に持つ（既定のプラカードは 2 段目なし。src/lib/tab-url.ts）
+const TABS = [
+	{ id: "placard", label: "プラカード", href: "/groups" },
+	{ id: "list", label: "一覧", href: "/groups/list" },
+	{ id: "map", label: "相関図", href: "/groups/map" },
+] as const;
+const tab = $derived(
+	TABS.find((t) => t.id === page.params.tab)?.id ?? "placard",
+);
+const count = (g: { spaces: number; upcoming: number }) =>
+	[
+		g.spaces ? `ハコ ${g.spaces} 軒` : null,
+		g.upcoming ? `${g.upcoming} 件の間` : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
+// 絞り込みはナビの下の行（+layout.svelte）。グループはエリアをいくつも持つので、選んだエリアのどれかにあれば出す
+const area = $derived(areaFilter.value);
+const groups = $derived(
+	inQuery(
+		area.length
+			? data.groups.filter((g) => g.areas.some((a) => area.includes(a)))
+			: data.groups,
+		(g) => [g.name, g.handle, ...g.areas],
+	),
+);
+// 相関図: グループとハコを 1 枚の図に置く。置き方は力学（src/lib/force-layout.ts。misspace と同じ、斥力・ばね・重力）:
+// ハコは入っているグループへばねで引かれるので、いくつものグループに入っているハコはそのあいだに落ち着き、
+// ハコを分け合うグループどうしは近くに、つながりの無いグループは離れて並ぶ
+const HUB = 58;
+const NODE = 40;
+const PAD = 36;
+const world = $derived.by(() => {
+	const shown = new Set(groups.map((g) => g.handle));
+	const members = data.spaces.filter((s) =>
+		s.groups.some((g) => shown.has(g.handle)),
+	);
+	const bodies = seed([
+		...groups.map((g) => ({ id: `g:${g.handle}`, r: HUB })),
+		...members.map((s) => ({ id: `s:${s.handle}`, r: NODE })),
+	]);
+	// ばねの長さは、束ねているハコが多いほど長く（輪に並びきるように）
+	const size = new Map(groups.map((g) => [g.handle, g.spaces]));
+	const springs: Spring[] = members.flatMap((s) =>
+		s.groups
+			.filter((g) => shown.has(g.handle))
+			.map((g) => ({
+				a: `g:${g.handle}`,
+				b: `s:${s.handle}`,
+				length: Math.max(88, (size.get(g.handle) ?? 0) * 11),
+			})),
+	);
+	settle(bodies, springs);
+	// 図の大きさは、落ち着いた配置で決める（掴んで動かしても変えない）
+	const xs = bodies.map((b) => b.x);
+	const ys = bodies.map((b) => b.y);
+	const left = Math.min(...xs) - HUB - PAD;
+	const top = Math.min(...ys) - HUB - PAD;
+	return {
+		bodies,
+		springs,
+		members,
+		left,
+		top,
+		width: Math.max(...xs) + HUB + PAD - left,
+		height: Math.max(...ys) + HUB + PAD + 24 - top,
+	};
+});
+// 掴んで動かしているあいだと、放して落ち着くまでは、こま送りで力学を回す（live）。止まれば、動かしたあとの配置のまま
+let live = $state.raw<Body[] | null>(null);
+$effect(() => {
+	world;
+	live = null;
+});
+const at = $derived(
+	new Map((live ?? world.bodies).map((b) => [b.id, b] as const)),
+);
+const spot = (id: string) => {
+	const b = at.get(id);
+	return { x: (b?.x ?? 0) - world.left, y: (b?.y ?? 0) - world.top };
+};
+let stage = $state<HTMLElement>();
+let held: { id: string; moved: boolean; x: number; y: number } | null = null;
+let heat = 0;
+let frame = 0;
+function tick() {
+	if (!live) return;
+	const next = live.map((b) => ({ ...b }));
+	step(next, world.springs, heat);
+	live = next;
+	if (!held) heat *= 0.94;
+	frame = heat > 0.02 || held ? requestAnimationFrame(tick) : 0;
+}
+const point = (e: PointerEvent) => {
+	const box = stage?.getBoundingClientRect();
+	return {
+		x: e.clientX - (box?.left ?? 0) + world.left,
+		y: e.clientY - (box?.top ?? 0) + world.top,
+	};
+};
+function grab(e: PointerEvent, id: string) {
+	if (e.button !== 0) return;
+	(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	held = { id, moved: false, x: e.clientX, y: e.clientY };
+}
+function drag(e: PointerEvent) {
+	if (!held) return;
+	if (!held.moved && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 5)
+		return;
+	held.moved = true;
+	const id = held.id;
+	const p = point(e);
+	live = (live ?? world.bodies).map((b) =>
+		b.id === id ? { ...b, ...p, held: true } : { ...b },
+	);
+	heat = 0.5;
+	frame ||= requestAnimationFrame(tick);
+}
+function drop() {
+	if (!held) return;
+	const id = held.id;
+	// 動かしたあとの click（リンク）は、1 度だけ止める
+	if (!held.moved) held = null;
+	else setTimeout(() => (held = null));
+	live = live?.map((b) => (b.id === id ? { ...b, held: false } : b)) ?? null;
+}
+const stay = (e: MouseEvent) => {
+	if (held?.moved) e.preventDefault();
+};
+onDestroy(() => {
+	if (frame) cancelAnimationFrame(frame);
+});
+// はじめは、図の真ん中が見えるように送っておく（狭い画面では図のほうが広い）
+let scroller = $state<HTMLElement>();
+$effect(() => {
+	if (!scroller) return;
+	scroller.scrollLeft = (world.width - scroller.clientWidth) / 2;
+});
+</script>
+
+<!-- 大きい顔（プラカードと相関図）。ActorFace は一覧用の 36px なので、画像があれば大きい版を直に出し、無ければ印を枠いっぱいに広げる -->
+{#snippet bigFace(actor: ActorRef, fallbackUrl: string | null = null)}
+	{@const src = actor.avatarUrl ?? fallbackUrl}
+	{#if src}
+		<Picture src={faceSrc(src)} alt="" sizes="5rem" lazy class="h-full w-full rounded-full object-cover" />
+	{:else}
+		<ActorFace {actor} />
+	{/if}
+{/snippet}
+
+<svelte:head>
+	<title>グループ | イベントカレンダー◱</title>
+	<meta name="description" content="ハコや会を束ねる団体（系列・界隈・会のシリーズ）の一覧。" />
+	<!-- 並ぶのは、ほとんどが管理者のいない非公式のページ（運営が括った名前もある）なので、検索には載せない -->
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<!-- 団体の一覧。見出しは出さない（ナビの「グループ」が兼ねる。読み上げには残す）。
+     非公式の団体は紹介文を出せないので、どの見せ方も名前と数（相関図は束ねているハコ）だけを出す -->
+<nav class="tabs mt-5 mb-6" aria-label="見せ方">
+	{#each TABS as t (t.id)}
+		<a href={t.href} aria-current={tab === t.id ? 'page' : undefined} data-sveltekit-reset="false" data-sveltekit-replacestate>{t.label}</a>
+	{/each}
+</nav>
+<section>
+	<h1 class="sr-only">グループ</h1>
+	<p class="mb-6 text-right text-sm"><a href="/spaces/new" class="more">自分のグループを載せる ›</a></p>
+	{#if groups.length === 0}
+		<Empty title={emptyTitle(area.length ? `${area.join('・')}のグループはまだありません。` : 'グループはまだありません。')} />
+	{:else if tab === 'list'}
+		<div class="rule-list">
+			{#each groups as g (g.handle)}
+				<a href="/@{g.handle}" class="group flex items-center gap-3 border-b border-line px-4 py-2.5 transition-colors last:border-b-0 hover:bg-text/5">
+					<span class="relative block h-9 w-9 shrink-0"><ActorFace actor={{ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl }} /></span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-md font-bold leading-snug group-hover:text-accent-ink">{g.name}</span>
+						<span class="block truncate text-sm text-muted">{[g.spaces ? `ハコ ${g.spaces} 軒` : null, ...g.areas, g.unofficial ? '非公式' : null].filter(Boolean).join(' · ')}</span>
+					</span>
+					{#if g.upcoming}<span class="text-sm whitespace-nowrap text-muted tabular-nums"><span class="font-bold text-text">{g.upcoming}</span> 件</span>{/if}
+				</a>
+			{/each}
+		</div>
+	{:else if tab === 'map'}
+		<!-- 相関図: 界隈のつながりを、黒板にチョークで描いた 1 枚の図にする。グループとハコを力学で置き、入っているグループへ線で結ぶ。
+		     顔は掴んで動かせる（放すと、ばねと重力で落ち着く）。狭い画面では図を縦横に送って見る -->
+		<div class="cosmos" bind:this={scroller}>
+			<div class="cosmos-stage" bind:this={stage} style="width: {world.width}px; height: {world.height}px">
+				<svg class="cosmos-lines" width={world.width} height={world.height} aria-hidden="true">
+					{#each world.springs as l (l.a + l.b)}
+						{@const p = spot(l.a)}
+						{@const q = spot(l.b)}
+						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} />
+					{/each}
+				</svg>
+				{#each world.members as m (m.handle)}
+					{@const p = spot(`s:${m.handle}`)}
+					<a href="/@{m.handle}" class="cosmos-node group" style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
+						<span class="big-face cosmos-face relative block h-11 w-11">{@render bigFace({ handle: m.handle, name: m.name, kind: 'space', avatarUrl: m.avatarUrl }, m.headerUrl)}</span>
+						<span class="cosmos-label group-hover:text-accent-ink">{m.name}</span>
+					</a>
+				{/each}
+				{#each groups as g (g.handle)}
+					{@const p = spot(`g:${g.handle}`)}
+					<a href="/@{g.handle}" class="cosmos-node cosmos-hub group" style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerdown={(e) => grab(e, `g:${g.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
+						<span class="big-face cosmos-face relative block h-[4.5rem] w-[4.5rem]">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
+						<span class="cosmos-caption">
+							<span class="cosmos-name group-hover:text-accent-ink">{g.name}</span>
+							<span class="flex items-center justify-center gap-1.5 text-2xs text-muted">
+								{count(g) || 'いまは予定なし'}
+								{#if g.unofficial}<span class="stamp">非公式</span>{/if}
+							</span>
+						</span>
+					</a>
+				{/each}
+			</div>
+		</div>
+		<p class="mt-3 text-center text-xs text-dim">顔は掴んで動かせます。線は、ハコが入っているグループです。</p>
+	{:else}
+		<!-- プラカード: 集まりの目印に掲げる札（ハコが店先の立て看板なら、グループは人が持って集まる札）。
+		     ほかのカードと同じ暗い面の板に、名前を標語のように大きく置き、板の下へ細い持ち手を長く出す。素材は足さず、輪郭と字の大きさで見せる。
+		     板の中は X のプロフィールと同じ並び（上にバナー、左下に重ねた顔、その下に名前）。同じ段の札は高さを揃える -->
+		<div class="grid grid-cols-2 gap-x-3 gap-y-14 pb-10 sm:gap-x-6 sm:gap-y-16 lg:grid-cols-3">
+			{#each groups as g (g.handle)}
+				<a href="/@{g.handle}" class="placard group">
+					<span class="placard-board">
+						<!-- X のプロフィールと同じ並び: 上にバナー、その下の端に顔を左へ重ね、名前は顔の下に左寄せ -->
+						<span class="placard-banner">
+							{#if g.headerUrl}<Picture src={g.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="h-full w-full object-cover" />{/if}
+						</span>
+						<span class="relative flex flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
+							<span class="big-face placard-face relative -mt-8 block h-16 w-16 sm:-mt-10 sm:h-20 sm:w-20">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
+							<h2 class="placard-name mt-2 group-hover:text-accent-ink">{g.name}</h2>
+						</span>
+						<span class="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line px-3 py-2 text-xs tracking-wide text-muted sm:px-4">
+							<span>{count(g) || 'いまは予定なし'}</span>
+							{#if g.unofficial}<span class="stamp" title="運営者がまだいない非公式のページ">非公式</span>{/if}
+						</span>
+					</span>
+				</a>
+			{/each}
+		</div>
+	{/if}
+	{#if groups.some((g) => g.unofficial)}
+		<p class="mt-10 text-xs text-dim">「非公式」は、運営者がまだいないページです。団体の方は<a href="/owners" class="underline underline-offset-2 hover:text-accent-ink">お店・団体の方へ</a>をご覧ください。</p>
+	{/if}
+</section>
+
+<style>
+	/* プラカード: ハコの立て看板（/spaces の .sign）と同じく、別の素材は持ち込まない。会のカードと同じ暗い面の板で、
+	   プラカードらしさは輪郭で出す: 板の下へ長く出る細い持ち手、持つ手でわずかに傾いた板、標語のように大きく置いた名前 */
+	.placard {
+		position: relative;
+		display: flex;
+		isolation: isolate;
+		rotate: var(--lean, -1deg);
+		transform-origin: 50% 130%;
+		filter: drop-shadow(0 16px 12px rgb(0 0 0 / 0.55));
+		transition:
+			translate 0.2s,
+			rotate 0.2s;
+	}
+	/* 並べた札は、傾きを一枚ずつ変える（同じ傾きが並ぶと機械的に見える） */
+	.placard:nth-child(3n + 2) {
+		--lean: 0.8deg;
+	}
+	.placard:nth-child(4n + 3) {
+		--lean: -0.3deg;
+	}
+	/* 持ち手: 板の下へ長く出る細い棒。立て看板の脚と同じ色で、下へ向かって闇に消える */
+	.placard::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		top: calc(100% - 2px);
+		left: calc(50% - 3px);
+		width: 6px;
+		height: 40px;
+		border-radius: 0 0 3px 3px;
+		background: linear-gradient(#6a6761, #4a4844 30%, rgb(74 72 68 / 0.15));
+	}
+	/* 板: 切った板なので角は丸めない。上の辺に、差し色の細い線を一本 */
+	.placard-board {
+		position: relative;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid var(--color-line-strong);
+		border-top: 2px solid var(--color-accent);
+		border-radius: 2px;
+		background-color: #1a1a1a;
+		background-image: radial-gradient(
+			120% 80% at 50% 0%,
+			rgb(255 255 255 / 0.06),
+			transparent 70%
+		);
+		box-shadow: var(--edge-light);
+		transition: border-color 0.2s;
+	}
+	/* バナー: 写真が無ければ、板より少し明るい面に、差し色の薄い明かり */
+	.placard-banner {
+		display: block;
+		aspect-ratio: 3;
+		border-bottom: 1px solid var(--color-line);
+		background:
+			radial-gradient(
+				90% 140% at 85% 0%,
+				color-mix(in srgb, var(--color-accent) 22%, transparent),
+				transparent 70%
+			),
+			#242424;
+	}
+	/* 顔は、バナーの下の端に重ねる。板の色で縁を取る */
+	.placard-face {
+		border-radius: 999px;
+		box-shadow: 0 0 0 3px #1a1a1a;
+	}
+	/* 名前は大きく、字間を詰めて置く */
+	.placard-name {
+		font-size: clamp(1.05rem, 4.6vw, 1.5rem);
+		font-weight: 900;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+		transition: color 0.2s;
+	}
+	@media (hover: hover) {
+		.placard:hover {
+			translate: 0 -8px;
+			rotate: 0deg;
+		}
+		.placard:hover .placard-board {
+			border-color: var(--color-accent-border, var(--color-line-strong));
+			border-top-color: var(--color-accent);
+		}
+	}
+	.placard:active {
+		translate: 0 0;
+	}
+	/* 相関図: 枠も面も持たず、アプリの地（アスファルト）にそのまま描く。本文の幅から出て、画面の幅いっぱいを使う。
+	   図のほうが広ければ横に送る（縦はページごと送る）。線はチョーク（トップの線と同じ白） */
+	.cosmos {
+		width: 100vw;
+		margin-left: calc(50% - 50vw);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.cosmos-stage {
+		position: relative;
+		margin-inline: auto;
+	}
+	.cosmos-lines {
+		position: absolute;
+		inset: 0;
+		overflow: visible;
+		fill: none;
+		stroke: rgb(241 239 233 / 0.3);
+		stroke-width: 1.2;
+		stroke-linecap: round;
+		pointer-events: none;
+	}
+	/* 顔の真ん中を、力学の点に置く。名前は顔の下へぶら下げる（点の位置に数えない） */
+	.cosmos-node {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		translate: -50% -50%;
+		text-align: center;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+	.cosmos-node:active {
+		cursor: grabbing;
+	}
+	.cosmos-hub {
+		z-index: 1;
+	}
+	/* 顔は、線の上に載るよう地の色で縁を取る */
+	.cosmos-face {
+		border-radius: 999px;
+		box-shadow:
+			0 0 0 3px var(--color-bg),
+			0 0 0 4px var(--color-line-strong);
+		transition: scale 0.15s;
+	}
+	.cosmos-hub .cosmos-face {
+		box-shadow:
+			0 0 0 3px var(--color-bg),
+			0 0 0 5px var(--color-accent),
+			0 0 24px 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+	}
+	.cosmos-face :global(img) {
+		pointer-events: none;
+	}
+	.cosmos-caption {
+		position: absolute;
+		top: calc(100% + 0.4rem);
+		display: grid;
+		gap: 0.15rem;
+		width: max-content;
+		max-width: 13rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+	}
+	.cosmos-name {
+		font-size: var(--text-md);
+		font-weight: 900;
+		line-height: 1.2;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+	.cosmos-label {
+		position: absolute;
+		top: calc(100% + 0.2rem);
+		display: -webkit-box;
+		overflow: hidden;
+		width: 4.75rem;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		font-size: var(--text-2xs);
+		font-weight: 700;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+		text-shadow:
+			0 0 4px var(--color-bg),
+			0 0 4px var(--color-bg);
+	}
+	@media (hover: hover) {
+		.cosmos-node:hover > .cosmos-face {
+			scale: 1.08;
+		}
+	}
+	/* 画像の無い顔の印（ActorFace）を、枠いっぱいに広げる */
+	.big-face :global(.face) {
+		width: 100%;
+		height: 100%;
+	}
+	/* 非公式の札: 赤いチョークで囲んだ小さな字（ハコの一覧と同じ） */
+	.stamp {
+		padding: 0.05rem 0.4rem;
+		border: 1.5px solid currentColor;
+		border-radius: 2px;
+		color: #e39a86;
+		font-size: var(--text-2xs);
+		font-weight: 800;
+		letter-spacing: 0.14em;
+	}
+</style>

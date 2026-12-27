@@ -56,8 +56,9 @@ export type Source = {
 	role: "space" | "host";
 	// 場の所在エリア（都道府県名）。会のエリアに使う
 	area?: string;
-	// このハコが入る界隈（団体の控えの handle）。管理者のいないあいだ、ページの界隈（actors.group_id）に入れておく
-	group?: string;
+	// このハコが入る界隈（団体の控えの handle。いくつも入るなら並べる）。取り込みのたびに、ページの界隈（actor_groups）をこれに揃える
+	// （管理者が自分で入った、控えに無い団体はそのまま残す）
+	group?: string | string[];
 	// 団体の控えだけ。題にこの語が入った写した会を、店や開く人を問わず、この団体に入れる（events.group_id）。
 	// 全角半角・大文字小文字・空白は区別しない（titleGroup）
 	titles?: string[];
@@ -81,6 +82,10 @@ export type Source = {
 const ABEER_LOGO =
 	"https://prd.storage.lit.link/images/creators/9c2bed52-c7b3-4b9c-bf90-67bfd7d3f9bb/f3a2cd12-b8a6-4bf5-a65b-f685bf2cb305.png";
 
+// 控えのハコが入る界隈（団体の handle の並び）
+export const sourceGroups = (src: Pick<Source, "group">): string[] =>
+	[src.group ?? []].flat();
+
 export const SOURCES: Source[] = [
 	// 同じ名前で、あちこちの店で開かれる会を束ねる団体。題の語で拾うので、開く人が違う会も同じページに並ぶ
 	{
@@ -88,6 +93,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "misskey_bar",
 			kind: "group",
+			// バナー: 公式の Misskey（Misskey_bar@misskey.io）のバナー。上下を切って横長にした
+			photo: "/sources/misskey-bar.jpg",
 			name: "Misskeyバー",
 			summary: "",
 			// Misskey のアイコン（misskey-dev/assets、CC BY-NC-SA 4.0）
@@ -124,6 +131,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "eventbar_eden",
 			kind: "group",
+			// バナー: 公式サイト（eventbareden.com）の og:image のロゴの所を、横長に切り出した
+			photo: "/sources/eventbar-eden.jpg",
 			name: "イベントバーエデン",
 			summary: "誰でも1日店長になれるイベントバー。",
 			url: "https://eventbareden.com/",
@@ -438,6 +447,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "miyakojimawonderland",
 			kind: "group",
+			// バナー: 束ねている 1 店（シーシャ SANGAMA）の写真。界隈そのものの画像は無い
+			photo: "/sources/shisha-sangama.jpg",
 			name: "都島ワンダーランド",
 			summary: "",
 			// スパイスカレーミルズの X（@spicecurrymills）のアイコン
@@ -497,6 +508,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "eventbar_abeer",
 			kind: "group",
+			// バナー: 公式の X（@eventbarabeer）のヘッダー。3 店のページと同じ画像
+			photo: "/sources/abeer-header.jpg",
 			name: "イベントバーABEER",
 			summary: "",
 			url: "https://lit.link/eventbarabeer",
@@ -653,6 +666,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "aruiha_amatsusae",
 			kind: "group",
+			// バナー: 系列の 1 店（祇園 あるいは）の写真。アイコンと同じ店のもの
+			photo: "/sources/gion-aruiha.jpg",
 			name: "、「」系列",
 			summary: "",
 			// 祇園 或いは、「 」の X のアイコン
@@ -709,6 +724,8 @@ export const SOURCES: Source[] = [
 			photo: "/sources/kamina.jpg",
 			// かみな秋葉原の X のアイコン
 			icon: "/sources/kamina-akihabara-icon.jpg",
+			// 2 つの店は招待制で URL 限定。グループの一覧に名前が並ぶと店があると分かるので、一覧には出さない
+			visibility: "home",
 		},
 		role: "host",
 	},
@@ -928,6 +945,8 @@ export const SOURCES: Source[] = [
 		actor: {
 			handle: "hackbar",
 			kind: "group",
+			// バナー: 公式サイト（hack.bar）の og:image のロゴを、横長に切り出した
+			photo: "/sources/hackbar.jpg",
 			name: "HACK.BAR",
 			summary:
 				"エンジニアが集まるバー。プログラミング言語をテーマにしたオリジナルカクテルと、技術の話ができる空間。",

@@ -5,6 +5,7 @@
 export const EVENT_TABS = ["wall", "calendar"];
 // ハコの一覧の見せ方。既定は看板（/spaces）
 export const SPACE_TABS = ["list", "plan"];
+export const GROUP_TABS = ["list", "map"];
 // ページ（/@handle）の見せ方。既定はタイムライン（/@handle）
 export const PAGE_TABS = ["wall", "calendar", "plan"];
 
@@ -13,6 +14,9 @@ export const isEventList = (pathname: string): boolean =>
 
 export const isSpaceList = (pathname: string): boolean =>
 	pathname === "/spaces" || SPACE_TABS.some((t) => pathname === `/spaces/${t}`);
+
+export const isGroupList = (pathname: string): boolean =>
+	pathname === "/groups" || GROUP_TABS.some((t) => pathname === `/groups/${t}`);
 
 export const actorTabHref = (handle: string, tab: string): string =>
 	tab === "timeline" ? `/@${handle}` : `/@${handle}/${tab}`;

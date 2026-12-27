@@ -133,8 +133,8 @@ export type ActorProfile = ActorRef & {
 	links: { label: string; url: string }[];
 	// 管理者がこのページの落書きの壁を開けていれば、その鍵（無ければ共有の地面）
 	wall: string | null;
-	// ハコが入っている界隈（団体のページ）
-	group: ActorRef | null;
+	// ハコが入っている界隈（団体のページ。いくつでも）
+	groups: ActorRef[];
 	// 団体が束ねているハコ
 	spaces: GroupSpace[];
 };
@@ -182,8 +182,8 @@ export type SpaceSummary = {
 	nextAt: string | null;
 	// ハコを載せた日時（ISO）
 	createdAt: string;
-	// 入っている界隈（団体のページ）。一覧の上の帯に使う
-	group: { handle: string; name: string; avatarUrl: string | null } | null;
+	// 入っている界隈（団体のページ。いくつでも）。一覧の上の帯と、グループの相関図に使う
+	groups: { handle: string; name: string; avatarUrl: string | null }[];
 	// 間取り（floor-plan.ts の記法のまま。一覧の「間取り」で描く）。無ければ null
 	floorPlan: string | null;
 	// 一覧に出さないハコの公開範囲。運営者に見せる一覧（/api/spaces/all）にだけ入る
@@ -197,5 +197,5 @@ export const mediaUrl = (key: string | null | undefined): string | null =>
 export const KIND_LABEL: Record<ActorRef["kind"], string> = {
 	person: "人",
 	space: "ハコ",
-	group: "団体",
+	group: "グループ",
 };

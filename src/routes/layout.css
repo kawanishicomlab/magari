@@ -923,7 +923,7 @@ h4 {
 		transform: translateX(-50%) rotate(var(--tape-tilt, -1.5deg));
 		pointer-events: none;
 	}
-	/* テープにマジックで書く（何のページか: ハコ・人・団体・自分。カレンダーは、いつの升か） */
+	/* テープにマジックで書く（何のページか: ハコ・人・グループ・自分。カレンダーは、いつの升か） */
 	.profile-card[data-tape]::before,
 	.cal-board[data-tape]::before {
 		content: attr(data-tape);

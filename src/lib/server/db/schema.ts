@@ -71,7 +71,7 @@ export const actors = sqliteTable(
 		access: text("access"),
 		operator: text("operator"),
 		instagram: text("instagram"),
-		// ハコが入っている界隈（団体）。1 つまで。その団体のページに、このハコとここの会が並ぶ。人は入らない
+		// 古い列（ハコが入っている界隈を 1 つだけ持っていた）。2026-12-27 に actor_groups へ移した。もう読み書きしない
 		groupId: text("group_id").references((): AnySQLiteColumn => actors.id, {
 			onDelete: "set null",
 		}),
@@ -105,6 +105,24 @@ export const actors = sqliteTable(
 		uniqueIndex("actors_handle_idx").on(t.handle),
 		uniqueIndex("actors_user_idx").on(t.userId),
 		index("actors_group_idx").on(t.groupId),
+	],
+);
+
+// ハコが入っている界隈（団体）。ハコはいくつでも入れる。その団体のページに、このハコとここの会が並ぶ。人は入らない
+export const actorGroups = sqliteTable(
+	"actor_groups",
+	{
+		actorId: text("actor_id")
+			.notNull()
+			.references(() => actors.id, { onDelete: "cascade" }),
+		groupId: text("group_id")
+			.notNull()
+			.references(() => actors.id, { onDelete: "cascade" }),
+		createdAt: timestamp("created_at").notNull().$defaultFn(now),
+	},
+	(t) => [
+		primaryKey({ columns: [t.actorId, t.groupId] }),
+		index("actor_groups_group_idx").on(t.groupId),
 	],
 );
 

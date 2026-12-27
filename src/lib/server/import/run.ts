@@ -20,7 +20,13 @@ import { parsePost } from "#lib/post-embed.ts";
 import { mediaUrl } from "#lib/types.ts";
 import { optedOut } from "../announce.ts";
 import type { Db } from "../db/index.ts";
-import { actorMembers, actors, eventHosts, events } from "../db/schema.ts";
+import {
+	actorGroups,
+	actorMembers,
+	actors,
+	eventHosts,
+	events,
+} from "../db/schema.ts";
 import { deleteMedia } from "../media.ts";
 import { listBlockedHandles, listBlockedTitles } from "../moderation.ts";
 import { listOptOuts } from "../opt-out.ts";
@@ -51,7 +57,7 @@ import {
 	titleGroup,
 	unwrapUrl,
 } from "./normalize";
-import { SOURCES, type Source } from "./sources";
+import { SOURCES, type Source, sourceGroups } from "./sources";
 import { fetchTimetree, timetreeAlias } from "./timetree";
 
 const DAY_MS = 86_400_000;
@@ -150,15 +156,6 @@ async function upsertActor(
 ): Promise<{ id: string; headerKey: string | null; avatarUrl: string | null }> {
 	const a = src.actor;
 	const summary = withSamples() ? { summary: a.summary } : {};
-	// 控えの界隈（団体のページ）。まだ無ければ入れず、次の取り込みで入る
-	const [group] = src.group
-		? await db
-				.select({ id: actors.id })
-				.from(actors)
-				.where(and(eq(actors.handle, src.group), eq(actors.kind, "group")))
-				.limit(1)
-		: [];
-	const groupId = group?.id ?? null;
 	const [row] = await db
 		.insert(actors)
 		.values({
@@ -176,7 +173,6 @@ async function upsertActor(
 			visibility: a.visibility ?? "public",
 			region: src.area ?? null,
 			calendarUrl: src.calendar ?? null,
-			groupId,
 		})
 		.onConflictDoUpdate({
 			target: actors.handle,
@@ -193,7 +189,6 @@ async function upsertActor(
 				visibility: a.visibility ?? "public",
 				region: src.area ?? null,
 				calendarUrl: src.calendar ?? null,
-				groupId,
 				updatedAt: new Date(),
 			},
 		})
@@ -202,7 +197,41 @@ async function upsertActor(
 			headerKey: actors.headerKey,
 			avatarUrl: actors.avatarUrl,
 		});
+	if (a.kind === "space") await syncGroups(db, row.id, sourceGroups(src));
 	return row;
+}
+
+// ハコの界隈を、控えに揃える。控えの団体（sources.ts にある団体）のうち、書いてあるものに入れ、書いていないものからは外す。
+// 控えに無い団体（管理者が自分で入ったもの）には触らない。団体のページがまだ無ければ入れず、次の取り込みで入る
+async function syncGroups(
+	db: Db,
+	spaceId: string,
+	handles: string[],
+): Promise<void> {
+	const known = SOURCES.filter((s) => s.actor.kind === "group").map(
+		(s) => s.actor.handle,
+	);
+	const groups = await db
+		.select({ id: actors.id, handle: actors.handle })
+		.from(actors)
+		.where(and(inArray(actors.handle, known), eq(actors.kind, "group")));
+	const wanted = groups.filter((g) => handles.includes(g.handle));
+	const dropped = groups.filter((g) => !handles.includes(g.handle));
+	if (dropped.length)
+		await db.delete(actorGroups).where(
+			and(
+				eq(actorGroups.actorId, spaceId),
+				inArray(
+					actorGroups.groupId,
+					dropped.map((g) => g.id),
+				),
+			),
+		);
+	if (wanted.length)
+		await db
+			.insert(actorGroups)
+			.values(wanted.map((g) => ({ actorId: spaceId, groupId: g.id })))
+			.onConflictDoNothing();
 }
 
 // 取り込み元の画像を R2 に写す。キーは画像の URL から決まるので、同じ画像は二度取らない

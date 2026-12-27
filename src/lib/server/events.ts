@@ -17,14 +17,14 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { type LinkedSns, nameOnlyIfUnmanaged, shownSns } from "#lib/actor.ts";
-import { fullAddress } from "#lib/area.ts";
+import { compareArea, detectArea, fullAddress } from "#lib/area.ts";
 import { planRooms, type Room } from "#lib/floor-plan.ts";
 import { parseFlyerLook } from "#lib/flyer.ts";
 import { wallKey } from "#lib/graffiti.ts";
 import { ruleLabel } from "#lib/repeat.ts";
 import { mentionHandles } from "#lib/share.ts";
 import { actorSns } from "#lib/sns.ts";
-import type { Tag } from "#lib/tags.ts";
+import type { GroupSummary, Tag } from "#lib/tags.ts";
 import {
 	type ActorProfile,
 	type ActorRef,
@@ -39,6 +39,7 @@ import { MAX_REMOVALS, xSearchLinks } from "./announce.ts";
 import type { Db } from "./db/index.ts";
 import {
 	account,
+	actorGroups,
 	actorMembers,
 	actors,
 	eventHosts,
@@ -49,7 +50,7 @@ import {
 import { SOURCES } from "./import/sources.ts";
 import { canEditEvent } from "./me.ts";
 import { allDayOpenAt } from "./open-now.ts";
-import { getGroupRef, listGroupSpaces } from "./spaces.ts";
+import { getGroupRef, listGroupSpaces, listGroupsOf } from "./spaces.ts";
 
 function selectEvents(db: Db) {
 	return db
@@ -397,7 +398,6 @@ function toSummary(detail: EventDetail): EventSummary {
 // その Actor が場または主催の会。団体なら、束ねているハコで開かれる会と、団体に入っている会も。
 // 束ねているハコの会は公開のものだけ（「ページだけ」の会は主催とハコのページまで。主催の選んでいない団体のページへは広げない）
 function ofActor(db: Db, actorId: string) {
-	const spaces = alias(actors, "group_spaces");
 	return or(
 		eq(events.spaceActorId, actorId),
 		eq(events.groupId, actorId),
@@ -406,9 +406,9 @@ function ofActor(db: Db, actorId: string) {
 			inArray(
 				events.spaceActorId,
 				db
-					.select({ id: spaces.id })
-					.from(spaces)
-					.where(eq(spaces.groupId, actorId)),
+					.select({ id: actorGroups.actorId })
+					.from(actorGroups)
+					.where(eq(actorGroups.groupId, actorId)),
 			),
 		),
 		inArray(
@@ -614,6 +614,88 @@ export async function listTags(db: Db, now = new Date()): Promise<Tag[]> {
 	);
 }
 
+// グループの一覧（/groups）。団体を、束ねているハコの数と、今から先の会の数を添えて並べる。
+// 一覧に出さない団体（visibility）は出さず、ハコの数にも一覧に出さないハコは数えない
+export async function listGroups(
+	db: Db,
+	now = new Date(),
+): Promise<GroupSummary[]> {
+	const lists = visibilitiesWhere("lists");
+	const [groups, spaces, tags, held] = await Promise.all([
+		db
+			.select({
+				id: actors.id,
+				handle: actors.handle,
+				name: actors.name,
+				avatarUrl: actors.avatarUrl,
+				headerKey: actors.headerKey,
+				managed: sql<number>`exists (select 1 from ${actorMembers} where ${actorMembers.actorId} = ${actors.id})`,
+			})
+			.from(actors)
+			.where(
+				and(
+					eq(actors.kind, "group"),
+					isNull(actors.hiddenAt),
+					inArray(actors.visibility, lists),
+				),
+			),
+		db
+			.select({ groupId: actorGroups.groupId, region: actors.region })
+			.from(actorGroups)
+			.innerJoin(actors, eq(actors.id, actorGroups.actorId))
+			.where(
+				and(
+					eq(actors.kind, "space"),
+					isNull(actors.hiddenAt),
+					inArray(actors.visibility, lists),
+				),
+			),
+		listTags(db, now),
+		// 会でつながる団体（ハコを束ねない会のシリーズ）は、今から先の会のエリア
+		db
+			.select({ groupId: events.groupId, area: events.area })
+			.from(events)
+			.where(
+				and(
+					eq(events.status, "published"),
+					inArray(events.visibility, lists),
+					gte(events.startsAt, now),
+					isNotNull(events.groupId),
+					isNotNull(events.area),
+				),
+			)
+			.groupBy(events.groupId, events.area),
+	]);
+	const housed = new Map<string | null, number>();
+	const areas = new Map<string | null, Set<string>>();
+	const addArea = (groupId: string | null, area: string | null) => {
+		if (!area) return;
+		if (!areas.has(groupId)) areas.set(groupId, new Set());
+		areas.get(groupId)?.add(area);
+	};
+	for (const s of spaces) {
+		housed.set(s.groupId, (housed.get(s.groupId) ?? 0) + 1);
+		addArea(s.groupId, detectArea(s.region));
+	}
+	for (const e of held) addArea(e.groupId, e.area);
+	const upcoming = new Map(tags.map((t) => [t.handle, t.upcoming]));
+	return groups
+		.map(({ id, managed, headerKey, ...g }) => ({
+			...g,
+			headerUrl: headerKey ? mediaUrl(headerKey) : null,
+			spaces: housed.get(id) ?? 0,
+			areas: [...(areas.get(id) ?? [])].sort(compareArea),
+			upcoming: upcoming.get(g.handle) ?? 0,
+			unofficial: !managed,
+		}))
+		.sort(
+			(a, b) =>
+				b.spaces - a.spaces ||
+				b.upcoming - a.upcoming ||
+				a.name.localeCompare(b.name, "ja"),
+		);
+}
+
 export async function getEvent(
 	db: Db,
 	id: string,
@@ -703,7 +785,6 @@ export async function getActorByHandle(
 			operator: actors.operator,
 			links: actors.links,
 			wallClosed: actors.wallClosed,
-			groupId: actors.groupId,
 		})
 		.from(actors)
 		// 運営が非表示にしたページは、無いものとして扱う
@@ -715,17 +796,9 @@ export async function getActorByHandle(
 		.from(actorMembers)
 		.where(eq(actorMembers.actorId, row.id))
 		.limit(1);
-	const {
-		headerKey,
-		posterKeys,
-		userId,
-		floorPlan,
-		wallClosed,
-		groupId,
-		...rest
-	} = row;
-	const [group, spaces] = await Promise.all([
-		groupId ? getGroupRef(db, groupId) : null,
+	const { headerKey, posterKeys, userId, floorPlan, wallClosed, ...rest } = row;
+	const [groups, spaces] = await Promise.all([
+		row.kind === "space" ? listGroupsOf(db, row.id) : [],
 		row.kind === "group" ? listGroupSpaces(db, row.id) : [],
 	]);
 	const linked =
@@ -742,7 +815,7 @@ export async function getActorByHandle(
 			headerUrl: mediaUrl(headerKey),
 			posterUrls: posterKeys.map((k) => `/i/${k}`),
 			wall: wallClosed ? null : wallKey("actor", row.id),
-			group,
+			groups,
 			spaces,
 		},
 		showSamples,

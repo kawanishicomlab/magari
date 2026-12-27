@@ -1,0 +1,107 @@
+// 力学の配置（相関図）。misspace（cytoscape の cose）と同じ 3 つの力で、物を平面に落ち着かせる:
+//   斥力  どの 2 つも押し合う（大きい物ほど強く）。団どうしが離れる
+//   ばね  つないだ 2 つを、決めた長さへ引き寄せる。団の中がまとまる
+//   重力  どれも真ん中へ引く。つながりの無い物が飛んで行かない
+// 乱数は使わない（サーバーとブラウザで同じ配置にする）。掴んでいる物（held）は動かさず、ほかがそれに付いてくる
+
+export type Body = {
+	id: string;
+	// 半径（重ならない距離と、押す強さ）
+	r: number;
+	x: number;
+	y: number;
+	vx: number;
+	vy: number;
+	held?: boolean;
+};
+export type Spring = { a: string; b: string; length: number };
+
+const REPULSION = 3000;
+const SPRING = 0.12;
+const GRAVITY = 0.03;
+const DRAG = 0.55;
+
+// はじめの置き方: ひまわりの種の並び（黄金角の渦）。乱数なしで、偏りなく散らす
+export function seed(items: { id: string; r: number }[]): Body[] {
+	return items.map((item, i) => {
+		const turn = i * 2.399963;
+		const far = 60 * Math.sqrt(i + 0.5);
+		return {
+			...item,
+			x: far * Math.cos(turn),
+			y: far * Math.sin(turn),
+			vx: 0,
+			vy: 0,
+		};
+	});
+}
+
+// 1 こま進める。heat（1 → 0）は力の効き。冷めるにつれて動きが小さくなり、止まる
+export function step(bodies: Body[], springs: Spring[], heat: number): void {
+	const at = new Map(bodies.map((b) => [b.id, b]));
+	for (const [i, a] of bodies.entries()) {
+		a.vx -= a.x * GRAVITY * heat;
+		a.vy -= a.y * GRAVITY * heat;
+		for (const b of bodies.slice(i + 1)) {
+			const dx = b.x - a.x || 0.01;
+			const dy = b.y - a.y || 0.01;
+			const d2 = Math.max(dx * dx + dy * dy, 100);
+			const push = (REPULSION * (a.r + b.r) * heat) / d2 / Math.sqrt(d2);
+			a.vx -= dx * push;
+			a.vy -= dy * push;
+			b.vx += dx * push;
+			b.vy += dy * push;
+		}
+	}
+	for (const s of springs) {
+		const a = at.get(s.a);
+		const b = at.get(s.b);
+		if (!a || !b) continue;
+		const dx = b.x - a.x;
+		const dy = b.y - a.y;
+		const d = Math.hypot(dx, dy) || 0.01;
+		const pull = ((d - s.length) / d) * SPRING * heat;
+		a.vx += dx * pull;
+		a.vy += dy * pull;
+		b.vx -= dx * pull;
+		b.vy -= dy * pull;
+	}
+	for (const b of bodies) {
+		if (b.held) {
+			b.vx = 0;
+			b.vy = 0;
+			continue;
+		}
+		b.vx *= DRAG;
+		b.vy *= DRAG;
+		b.x += b.vx;
+		b.y += b.vy;
+	}
+	// 重なりは、力ではなく位置で解く（冷めても重ならない）
+	for (let pass = 0; pass < 3; pass++)
+		for (const [i, a] of bodies.entries())
+			for (const b of bodies.slice(i + 1)) {
+				const dx = b.x - a.x || 0.01;
+				const dy = b.y - a.y || 0.01;
+				const d = Math.hypot(dx, dy);
+				const over = a.r + b.r - d;
+				if (over <= 0) continue;
+				// 掴んでいる物は動かさず、相手だけを押し出す
+				const share = a.held ? 0 : b.held ? 1 : 0.5;
+				if (!a.held) {
+					a.x -= (dx / d) * over * share;
+					a.y -= (dy / d) * over * share;
+				}
+				if (!b.held) {
+					b.x += (dx / d) * over * (1 - share);
+					b.y += (dy / d) * over * (1 - share);
+				}
+			}
+}
+
+// 落ち着くまで進める（はじめの配置。サーバーでも同じ結果になる）
+export function settle(bodies: Body[], springs: Spring[], steps = 400): void {
+	for (let i = 0; i < steps; i++) step(bodies, springs, 1 - i / steps);
+	// 冷めきったあと、重なりだけをもう一度解く
+	for (let i = 0; i < 20; i++) step(bodies, springs, 0);
+}

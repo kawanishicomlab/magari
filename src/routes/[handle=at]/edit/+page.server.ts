@@ -12,22 +12,22 @@ import {
 	connectCalendar,
 	disconnectCalendar,
 } from "#lib/server/import/run.ts";
-import { SOURCES } from "#lib/server/import/sources.ts";
+import { SOURCES, sourceGroups } from "#lib/server/import/sources.ts";
 import { requireLogin } from "#lib/server/me.ts";
 import { deleteMedia, imageSize } from "#lib/server/media.ts";
 import {
 	addMember,
 	dropFromGroup,
 	getClaimedActor,
-	getGroupRef,
 	getManagedActor,
 	getUnmanagedSpace,
 	listGroupSpaces,
+	listGroupsOf,
 	listMembers,
 	type ManagedActor,
 	removeMember,
 	setAvatarUrl,
-	setGroup,
+	setGroups,
 	setHeaderKey,
 	setPosterKeys,
 	updateActorPage,
@@ -160,7 +160,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		closedBySelf: actor.closedBySelf,
 		wallOpen: !actor.wallClosed,
 		// ハコが入っている界隈と、団体が束ねているハコ
-		group: actor.groupId ? await getGroupRef(locals.db, actor.groupId) : null,
+		groups:
+			actor.kind === "space" ? await listGroupsOf(locals.db, actor.id) : [],
 		// pinned: 控え（sources.ts）で入っている、管理者のいないハコ。外しても次の取り込みで戻るので、外すボタンを出さない
 		spaces:
 			actor.kind === "group"
@@ -170,7 +171,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 							s.unofficial &&
 							SOURCES.some(
 								(src) =>
-									src.actor.handle === s.handle && src.group === actor.handle,
+									src.actor.handle === s.handle &&
+									sourceGroups(src).includes(actor.handle),
 							),
 					}))
 				: [],
@@ -223,12 +225,11 @@ export const actions: Actions = {
 		// 人のページの編集画面は、ハコ向けの欄（設備・アクセスなど）を出さない。来なかった欄は今の値を保つ
 		const current = formValues(actor, await linkedOf(locals.db, actor));
 		const values = readSpaceForm((k) =>
-			// 間取り・「ここで開けるには」・公開範囲はハコだけのもの。人・団体のページには、送られてきても付けない
-			actor.kind !== "space" &&
-			(k === "floorPlan" ||
-				k === "hostGuide" ||
-				k === "openDays" ||
-				k === "visibility")
+			// 間取り・「ここで開けるには」はハコだけのもの。人・団体のページには、送られてきても付けない。
+			// 公開範囲はハコと団体のもの（団体は、グループの一覧に出るかどうか）
+			(actor.kind !== "space" &&
+				(k === "floorPlan" || k === "hostGuide" || k === "openDays")) ||
+			(actor.kind === "person" && k === "visibility")
 				? ""
 				: form.has(k)
 					? String(form.get(k))
@@ -373,20 +374,23 @@ export const actions: Actions = {
 			});
 		}
 	},
-	// ハコを界隈（団体のページ）に入れる・抜ける。空で送ると抜ける
+	// ハコの入る界隈（団体のページ）を、送られた並びに揃える。@ID を空白か読点で区切って並べる。空で送ると全部抜ける
 	group: async ({ request, locals, params }) => {
 		const actor = await managed(locals, params.handle);
 		if (actor.kind !== "space") error(404, "見つかりません");
 		const form = await request.formData();
 		const input = str(form, "group").trim();
-		const handle = input ? parseHandleInput(input) : null;
-		if (input && !handle)
+		const handles = input
+			.split(/[\s,、，]+/)
+			.filter(Boolean)
+			.map(parseHandleInput);
+		if (handles.some((h) => !h))
 			return fail(400, {
 				section: "group",
 				error: "団体の @ID を入れてください",
 				group: input,
 			});
-		const result = await setGroup(locals.db, actor, handle);
+		const result = await setGroups(locals.db, actor, handles as string[]);
 		if ("error" in result)
 			return fail(400, { section: "group", error: result.error, group: input });
 		return { section: "group", ok: true };

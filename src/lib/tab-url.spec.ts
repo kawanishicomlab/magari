@@ -2,12 +2,23 @@ import { describe, expect, it } from "vitest";
 import {
 	actorTabHref,
 	isEventList,
+	isGroupList,
 	isSpaceList,
 	legacyTabRedirect,
 } from "./tab-url";
 
 const redirect = (href: string) =>
 	legacyTabRedirect(new URL(href, "https://magari.cc"));
+
+describe("isGroupList", () => {
+	it("グループの一覧と、その見せ方のページだけを一覧と見る", () => {
+		expect(isGroupList("/groups")).toBe(true);
+		expect(isGroupList("/groups/list")).toBe(true);
+		expect(isGroupList("/groups/map")).toBe(true);
+		expect(isGroupList("/groups/new")).toBe(false);
+		expect(isGroupList("/spaces")).toBe(false);
+	});
+});
 
 describe("isSpaceList", () => {
 	it("ハコの一覧は、どの見せ方でもハコの一覧", () => {

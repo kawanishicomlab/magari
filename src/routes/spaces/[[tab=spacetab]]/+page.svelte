@@ -44,7 +44,7 @@ const HIDDEN_LABEL = { home: "ページだけ", unlisted: "URL 限定" } as cons
 const spaces = $derived(
 	sortSpaces(
 		inQuery(inArea(everything ?? data.spaces), spaceText).filter(
-			(s) => !group || s.group?.handle === group,
+			(s) => !group || s.groups.some((g) => g.handle === group),
 		),
 		sort,
 	),
@@ -93,7 +93,7 @@ const words = (name: string) =>
 	{#if group}
 		<!-- タグで絞っているあいだは、その団体を見出しにして、右から団体のページへ -->
 		<div class="section-head">
-			<h1 class="section-sub">{data.spaces.find((s) => s.group?.handle === group)?.group?.name ?? `@${group}`} のハコ</h1>
+			<h1 class="section-sub">{data.spaces.flatMap((s) => s.groups).find((g) => g.handle === group)?.name ?? `@${group}`} のハコ</h1>
 			<a href="/@{group}" class="more text-sm">ページを見る ›</a>
 		</div>
 	{:else}

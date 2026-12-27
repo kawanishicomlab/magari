@@ -9,6 +9,18 @@ export function tagHref(
 	return tag && tag !== current ? `${path}?group=${tag}` : path;
 }
 
+// グループの一覧（/groups、/api/groups/list）の 1 行
+export type GroupSummary = Tag & {
+	// 束ねている、一覧に出るハコの数
+	spaces: number;
+	// 管理者のいない団体
+	unofficial: boolean;
+	// 絞り込み用のエリア: 束ねているハコのエリアと、今から先の会のエリア
+	areas: string[];
+	// バナーの写真（プラカードと顔ぶれで出す）
+	headerUrl: string | null;
+};
+
 // イベントの一覧に出すタグ（/api/groups）
 export type Tag = {
 	handle: string;
