@@ -923,7 +923,7 @@ h4 {
 		transform: translateX(-50%) rotate(var(--tape-tilt, -1.5deg));
 		pointer-events: none;
 	}
-	/* テープにマジックで書く（何のページか: 場・人・団体・自分。カレンダーは、いつの升か） */
+	/* テープにマジックで書く（何のページか: ハコ・人・団体・自分。カレンダーは、いつの升か） */
 	.profile-card[data-tape]::before,
 	.cal-board[data-tape]::before {
 		content: attr(data-tape);
@@ -995,7 +995,7 @@ h4 {
 		transform: translateX(-50%) rotate(calc(var(--tilt, 0deg) * -1.6));
 		pointer-events: none;
 	}
-	/* フライヤーの壁では、テープに会の日付をマジックで書く（字が入るぶん、テープを少し太く長くする） */
+	/* フライヤーの壁では、テープに会の日付をマジックで書く（字が入るぶん、テープを少し太く長くする）。会のページでは「イベント」と書く */
 	.flyer-pin[data-tape]::before {
 		content: attr(data-tape);
 		display: grid;

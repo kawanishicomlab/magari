@@ -196,6 +196,6 @@ export const mediaUrl = (key: string | null | undefined): string | null =>
 
 export const KIND_LABEL: Record<ActorRef["kind"], string> = {
 	person: "人",
-	space: "場",
+	space: "ハコ",
 	group: "団体",
 };

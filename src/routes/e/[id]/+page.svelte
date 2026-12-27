@@ -316,7 +316,7 @@ async function printFlyer(i: number) {
 				<div class={many ? 'max-md:w-60 max-md:shrink-0 max-md:snap-start' : ''}>
 					{#if src}
 						<!-- 押すと、その場で大きく見せる -->
-						<a href={src} onclick={(e) => view(e, i)} class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
+						<a href={src} onclick={(e) => view(e, i)} class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} data-tape="イベント" style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
 							{#if printing === i}
 								<!-- 刷るときは、縮小版でなく元の画像 -->
 								<img {src} alt="" />
@@ -325,7 +325,7 @@ async function printFlyer(i: number) {
 							{/if}
 						</a>
 					{:else}
-						<div class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
+						<div class="flyer-pin {many ? '' : 'mx-auto w-full max-w-[20rem] md:max-w-none'}" class:print-sheet={printing === i} data-tape="イベント" style="--tilt: {flyerStyle(i ? (src ?? '') : event.id).tilt / 2}deg" bind:this={sheets[i]}>
 							<Flyer id={event.id} title={event.title} startsAt={event.startsAt} endsAt={event.endsAt} allDay={event.allDay} place={event.space?.name ?? event.locationName} host={event.hosts[0]?.name ?? null} look={event.flyerLook} url={cleanUrl} />
 						</div>
 					{/if}
