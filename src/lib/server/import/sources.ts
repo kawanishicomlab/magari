@@ -1485,4 +1485,21 @@ T = W.C`,
 		calendar: "https://bloomingcamp.sakura.ad.jp/events/",
 		skipTitles: ["イベントまとめ"],
 	},
+	// 渋家（シブハウス。X は @shibuhouse）。2008 年に始まった、家を作品にするシェアハウスで、渋谷のまわりを 6 軒移ってきた。
+	// 2021-07 に体制を解体して家は無く、2023-01 に家を持たないまま再開している（元メンバーの note）。代表にできる家が無いので、ハコではなく団体として立てる。
+	// 紹介は公式の説明（doukei.com/SHIBUHOUSE）から。公式サイト（shibuhouse.com）は別の会社のものになっているので、付けない。
+	// アイコンは X のアイコン。公開の予定表は無いので、会は写さない
+	{
+		id: "shibuhouse",
+		actor: {
+			handle: "shibuhouse",
+			kind: "group",
+			name: "渋家",
+			summary:
+				"渋家（シブハウス）。2008年にランドアートとして設立された現代美術作品。作品をつくるうえでのコミュニティや場でもあり、池尻大橋・駒場東大前・恵比寿・南平台・本町・北新宿と家を移ってきた。",
+			xHandle: "shibuhouse",
+			icon: "/sources/shibuhouse-icon.jpg",
+		},
+		role: "host",
+	},
 ];
