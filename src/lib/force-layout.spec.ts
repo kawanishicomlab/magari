@@ -78,4 +78,14 @@ describe("settle", () => {
 		expect(span(tall.bodies, "x")).toBeLessThan(span(wide.bodies, "x"));
 		expect(span(tall.bodies, "y")).toBeGreaterThan(span(tall.bodies, "x"));
 	});
+	it("壁を立てると、どれも壁の内側に収まり、重ならない（狭い画面で横にはみ出さない）", () => {
+		const { bodies, springs } = world();
+		by(bodies, "a").half = 60;
+		settle(bodies, springs, 8, 80);
+		for (const b of bodies)
+			expect(Math.abs(b.x)).toBeLessThanOrEqual(80 - (b.half ?? b.r) + 0.01);
+		for (const [i, a] of bodies.entries())
+			for (const b of bodies.slice(i + 1))
+				expect(dist(a, b)).toBeGreaterThanOrEqual(a.r + b.r - 0.5);
+	});
 });

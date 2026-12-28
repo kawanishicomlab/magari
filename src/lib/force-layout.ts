@@ -13,6 +13,8 @@ export type Body = {
 	vx: number;
 	vy: number;
 	held?: boolean;
+	// 壁から離しておく距離（下にぶら下げる名前の幅の半分）。無ければ r
+	half?: number;
 };
 export type Spring = { a: string; b: string; length: number };
 
@@ -37,14 +39,24 @@ export function seed(items: { id: string; r: number }[]): Body[] {
 }
 
 // 1 こま進める。heat（1 → 0）は力の効き。冷めるにつれて動きが小さくなり、止まる。
-// squeeze は横向きの重力の倍率。1 より大きいと横に絞られ、縦に長く並ぶ（狭い画面用）
+// squeeze は横向きの重力の倍率。1 より大きいと横に絞られ、縦に長く並ぶ（狭い画面用）。
+// wall は左右の壁（真ん中からの距離）。立てると、どれも壁の内側に収める（狭い画面で、図を画面の幅に入れる）
 export function step(
 	bodies: Body[],
 	springs: Spring[],
 	heat: number,
 	squeeze = 1,
+	wall?: number,
 ): void {
 	const at = new Map(bodies.map((b) => [b.id, b]));
+	const fence = () => {
+		if (wall === undefined) return;
+		for (const b of bodies) {
+			if (b.held) continue;
+			const lim = Math.max(wall - (b.half ?? b.r), 0);
+			b.x = Math.min(Math.max(b.x, -lim), lim);
+		}
+	};
 	for (const [i, a] of bodies.entries()) {
 		a.vx -= a.x * GRAVITY * squeeze * heat;
 		a.vy -= a.y * GRAVITY * heat;
@@ -83,8 +95,9 @@ export function step(
 		b.x += b.vx;
 		b.y += b.vy;
 	}
+	fence();
 	// 重なりは、力ではなく位置で解く（冷めても重ならない）
-	for (let pass = 0; pass < 3; pass++)
+	for (let pass = 0; pass < 3; pass++) {
 		for (const [i, a] of bodies.entries())
 			for (const b of bodies.slice(i + 1)) {
 				const dx = b.x - a.x || 0.01;
@@ -103,12 +116,21 @@ export function step(
 					b.y += (dy / d) * over * (1 - share);
 				}
 			}
+		// 壁に戻したぶんの重なりは、次の回で縦に逃がす
+		fence();
+	}
 }
 
 // 落ち着くまで進める（はじめの配置。サーバーでも同じ結果になる）
-export function settle(bodies: Body[], springs: Spring[], squeeze = 1): void {
+export function settle(
+	bodies: Body[],
+	springs: Spring[],
+	squeeze = 1,
+	wall?: number,
+): void {
 	const steps = 400;
-	for (let i = 0; i < steps; i++) step(bodies, springs, 1 - i / steps, squeeze);
+	for (let i = 0; i < steps; i++)
+		step(bodies, springs, 1 - i / steps, squeeze, wall);
 	// 冷めきったあと、重なりだけをもう一度解く
-	for (let i = 0; i < 20; i++) step(bodies, springs, 0, squeeze);
+	for (let i = 0; i < 20; i++) step(bodies, springs, 0, squeeze, wall);
 }

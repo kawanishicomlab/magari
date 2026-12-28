@@ -65,6 +65,12 @@ $effect(() => {
 	return () => q.removeEventListener("change", set);
 });
 const squeeze = $derived(narrow ? 9 : 1);
+// 狭い画面では、左右に壁を立てて、図を画面の幅に収める（重なりを解くと外へ押し出され、絞るだけでは名前が画面から切れる）。
+// 壁から離す距離は、下にぶら下げる名前の幅の半分（グループの名前は、狭い画面では 10.5rem まで）
+let vw = $state(0);
+const wall = $derived(narrow && vw ? vw / 2 : undefined);
+const HUB_HALF = 90;
+const NODE_HALF = 46;
 // ばねの長さ（グループの顔からハコまで）。束ねているハコが多いほど長く（輪に並びきるように）。
 // 短くても、グループの名前がハコに被らないだけ離す
 const reach = (spaces: number) => Math.max(124, spaces * 12.5);
@@ -103,8 +109,8 @@ const world = $derived.by(() => {
 		s.groups.some((g) => shown.has(g.handle)),
 	);
 	const bodies = seed([
-		...groups.map((g) => ({ id: `g:${g.handle}`, r: HUB })),
-		...members.map((s) => ({ id: `s:${s.handle}`, r: NODE })),
+		...groups.map((g) => ({ id: `g:${g.handle}`, r: HUB, half: HUB_HALF })),
+		...members.map((s) => ({ id: `s:${s.handle}`, r: NODE, half: NODE_HALF })),
 	]);
 	const size = new Map(groups.map((g) => [g.handle, g.spaces]));
 	const springs: Spring[] = members.flatMap((s) =>
@@ -116,11 +122,12 @@ const world = $derived.by(() => {
 				length: reach(size.get(g.handle) ?? 0),
 			})),
 	);
-	settle(bodies, springs, squeeze);
+	settle(bodies, springs, squeeze, wall);
 	// 図の大きさは、落ち着いた配置で決める（掴んで動かしても変えない）
 	const xs = bodies.map((b) => b.x);
 	const ys = bodies.map((b) => b.y);
-	const left = Math.min(...xs) - HUB - PAD;
+	// 壁があれば、図は壁から壁まで（画面の幅ちょうど）
+	const left = wall ? -wall : Math.min(...xs) - HUB - PAD;
 	const top = Math.min(...ys) - HUB - PAD;
 	return {
 		bodies,
@@ -128,7 +135,7 @@ const world = $derived.by(() => {
 		members,
 		left,
 		top,
-		width: Math.max(...xs) + HUB + PAD - left,
+		width: wall ? wall * 2 : Math.max(...xs) + HUB + PAD - left,
 		height: Math.max(...ys) + HUB + PAD + 24 - top,
 	};
 });
@@ -153,7 +160,7 @@ let frame = 0;
 function tick() {
 	if (!live) return;
 	const next = live.map((b) => ({ ...b }));
-	step(next, world.springs, heat, squeeze);
+	step(next, world.springs, heat, squeeze, wall);
 	live = next;
 	if (!held) heat *= 0.94;
 	frame = heat > 0.02 || held ? requestAnimationFrame(tick) : 0;
@@ -228,7 +235,7 @@ $effect(() => {
 	{/if}
 {/snippet}
 
-<svelte:window onpointerdown={away} />
+<svelte:window onpointerdown={away} bind:innerWidth={vw} />
 
 <svelte:head>
 	<title>グループ | イベントカレンダー◱</title>
@@ -482,6 +489,12 @@ $effect(() => {
 		position: relative;
 		margin-inline: auto;
 	}
+	/* 狭い画面では、図は画面の幅ちょうど。端のグループの明かりが、横の送りを作らないように切る */
+	@media (max-width: 39.99rem) {
+		.cosmos-stage {
+			overflow-x: clip;
+		}
+	}
 	/* 縄張り: グループのまわりに敷く薄い明かり。真ん中が差し色で、ハコの輪のあたりで消える。輪の位置に、細い破線を一本 */
 	.cosmos-turf {
 		position: absolute;
@@ -489,7 +502,7 @@ $effect(() => {
 		border-radius: 999px;
 		background: radial-gradient(
 			closest-side,
-			color-mix(in srgb, var(--color-accent) 13%, transparent),
+			color-mix(in srgb, var(--color-accent) 18%, transparent),
 			rgb(255 255 255 / 0.035) 62%,
 			transparent
 		);
@@ -501,7 +514,7 @@ $effect(() => {
 		inset: 0;
 		overflow: visible;
 		fill: none;
-		stroke: rgb(241 239 233 / 0.2);
+		stroke: rgb(241 239 233 / 0.28);
 		stroke-width: 1;
 		stroke-linecap: round;
 		pointer-events: none;
@@ -591,12 +604,19 @@ $effect(() => {
 		width: max-content;
 		max-width: 13rem;
 	}
+	@media (max-width: 39.99rem) {
+		.cosmos-caption {
+			max-width: 10.5rem;
+		}
+	}
 	.cosmos-name {
 		font-size: var(--text-lg);
 		font-weight: 900;
 		line-height: 1.15;
 		letter-spacing: -0.01em;
 		text-wrap: balance;
+		/* 文節で折る（「かわにしコ / ミュニティラボ」にしない。読めないブラウザでは今までどおり） */
+		word-break: auto-phrase;
 		overflow-wrap: anywhere;
 		transition: color 0.2s;
 	}
@@ -613,6 +633,7 @@ $effect(() => {
 		/* 隣のハコとの間隔（NODE の 2 倍）に収め、輪の上で名前どうしを重ねない */
 		width: 5rem;
 		text-wrap: balance;
+		word-break: auto-phrase;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
