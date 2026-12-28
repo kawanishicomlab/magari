@@ -52,12 +52,15 @@ const PAD = 36;
 // 狭い画面では、横向きの重力を強めて縦に長く並べる（横に送らなくても、ページを縦に送れば全部見える）。
 // サーバーは幅を知らないので広い画面の配置で出し、狭い画面ではブラウザで置き直す
 let narrow = $state(false);
+// 狭い画面では、置き直すまで図を見せない（広い画面の配置が一瞬出て、跳ぶため）
+let placed = $state(false);
 $effect(() => {
 	const q = matchMedia("(max-width: 39.99rem)");
 	const set = () => {
 		narrow = q.matches;
 	};
 	set();
+	placed = true;
 	q.addEventListener("change", set);
 	return () => q.removeEventListener("change", set);
 });
@@ -74,9 +77,26 @@ const shortName = (s: SpaceSummary) => {
 	if (s.groups.length !== 1 || !g || !s.name.startsWith(g.name)) return s.name;
 	return s.name.slice(g.name.length).trim() || s.name;
 };
-// 指しているグループ（そのつながりだけを浮かせ、ほかは沈める）
-let focus = $state<string | null>(null);
-const faded = (handles: string[]) => focus !== null && !handles.includes(focus);
+// 指しているもの（そのつながりだけを浮かせ、ほかは沈める）。グループを指せばそのグループ、
+// ハコを指せば入っているグループ（線は、そのハコのものだけを光らせる）
+type Focus = { groups: string[]; space?: string };
+let focus = $state<Focus | null>(null);
+const faded = (handles: string[]) =>
+	focus !== null && !handles.some((h) => focus?.groups.includes(h));
+const lit = (group: string, space: string) =>
+	focus?.groups.includes(group) && (!focus.space || focus.space === space);
+const ofGroup = (handle: string): Focus => ({ groups: [handle] });
+const ofSpace = (s: SpaceSummary): Focus => ({
+	groups: s.groups.map((g) => g.handle),
+	space: s.handle,
+});
+// マウスは載せたとき、キーボードは Tab で来たとき（押して付いたフォーカスでは浮かせない）
+const hover = (e: PointerEvent, f: Focus | null) => {
+	if (e.pointerType === "mouse") focus = f;
+};
+const tabbed = (e: FocusEvent, f: Focus) => {
+	if ((e.currentTarget as HTMLElement).matches(":focus-visible")) focus = f;
+};
 const world = $derived.by(() => {
 	const shown = new Set(groups.map((g) => g.handle));
 	const members = data.spaces.filter((s) =>
@@ -127,6 +147,7 @@ const spot = (id: string) => {
 };
 let stage = $state<HTMLElement>();
 let held: { id: string; moved: boolean; x: number; y: number } | null = null;
+let touch = false;
 let heat = 0;
 let frame = 0;
 function tick() {
@@ -145,6 +166,7 @@ const point = (e: PointerEvent) => {
 	};
 };
 function grab(e: PointerEvent, id: string) {
+	touch = e.pointerType === "touch";
 	// 指では掴まない（顔に触れたままでも、ページを送れるように）
 	if (e.button !== 0 || e.pointerType === "touch") return;
 	(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -174,6 +196,17 @@ function drop() {
 const stay = (e: MouseEvent) => {
 	if (held?.moved) e.preventDefault();
 };
+// 指では載せられないので、グループは 1 度目でつながりを浮かせ、2 度目で開く。ほかの所に触れたら戻す
+function open(e: MouseEvent, handle: string) {
+	stay(e);
+	if (!touch || (focus && !focus.space && focus.groups[0] === handle)) return;
+	e.preventDefault();
+	focus = ofGroup(handle);
+}
+function away(e: PointerEvent) {
+	if (e.pointerType !== "touch" || !focus) return;
+	if (!(e.target as Element).closest?.(".cosmos-hub")) focus = null;
+}
 onDestroy(() => {
 	if (frame) cancelAnimationFrame(frame);
 });
@@ -194,6 +227,8 @@ $effect(() => {
 		<ActorFace {actor} />
 	{/if}
 {/snippet}
+
+<svelte:window onpointerdown={away} />
 
 <svelte:head>
 	<title>グループ | イベントカレンダー◱</title>
@@ -231,7 +266,7 @@ $effect(() => {
 		<!-- 相関図: 界隈のつながりを、黒板にチョークで描いた 1 枚の図にする。グループとハコを力学で置き、入っているグループへ線で結ぶ。
 		     グループごとに、薄い明かりの円（縄張り）を敷いてまとまりを見せる。グループを指すと、そのつながりだけが浮く。
 		     顔は掴んで動かせる（放すと、ばねと重力で落ち着く） -->
-		<div class="cosmos" bind:this={scroller}>
+		<div class="cosmos" class:placed bind:this={scroller}>
 			<div class="cosmos-stage" bind:this={stage} style="width: {world.width}px; height: {world.height}px">
 				{#each groups as g (g.handle)}
 					{@const p = spot(`g:${g.handle}`)}
@@ -242,19 +277,19 @@ $effect(() => {
 					{#each world.springs as l (l.a + l.b)}
 						{@const p = spot(l.a)}
 						{@const q = spot(l.b)}
-						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} class:lit={focus === l.a.slice(2)} class:faded={faded([l.a.slice(2)])} />
+						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} class:lit={lit(l.a.slice(2), l.b.slice(2))} class:faded={faded([l.a.slice(2)])} />
 					{/each}
 				</svg>
 				{#each world.members as m (m.handle)}
 					{@const p = spot(`s:${m.handle}`)}
-					<a href="/@{m.handle}" class="cosmos-node group" class:faded={faded(m.groups.map((g) => g.handle))} style="left: {p.x}px; top: {p.y}px" title={m.name} aria-label={m.name} draggable="false" onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
+					<a href="/@{m.handle}" class="cosmos-node group" class:faded={faded(m.groups.map((g) => g.handle))} style="left: {p.x}px; top: {p.y}px" title={m.name} aria-label={m.name} draggable="false" onpointerenter={(e) => hover(e, ofSpace(m))} onpointerleave={(e) => hover(e, null)} onfocus={(e) => tabbed(e, ofSpace(m))} onblur={() => (focus = null)} onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
 						<span class="big-face cosmos-face relative block h-11 w-11">{@render bigFace({ handle: m.handle, name: m.name, kind: 'space', avatarUrl: m.avatarUrl }, m.headerUrl)}</span>
 						<span class="cosmos-label group-hover:text-accent-ink">{shortName(m)}</span>
 					</a>
 				{/each}
 				{#each groups as g (g.handle)}
 					{@const p = spot(`g:${g.handle}`)}
-					<a href="/@{g.handle}" class="cosmos-node cosmos-hub group" class:faded={faded([g.handle])} style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerenter={(e) => e.pointerType === 'mouse' && (focus = g.handle)} onpointerleave={() => (focus = null)} onpointerdown={(e) => grab(e, `g:${g.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
+					<a href="/@{g.handle}" class="cosmos-node cosmos-hub group" class:lit={focus?.groups.includes(g.handle)} class:faded={faded([g.handle])} style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerenter={(e) => hover(e, ofGroup(g.handle))} onpointerleave={(e) => hover(e, null)} onfocus={(e) => tabbed(e, ofGroup(g.handle))} onblur={() => (focus = null)} onpointerdown={(e) => grab(e, `g:${g.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={(e) => open(e, g.handle)}>
 						<span class="big-face cosmos-face relative block" style="width: {hubSize(g.spaces)}px; height: {hubSize(g.spaces)}px">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
 						<span class="cosmos-caption">
 							<span class="cosmos-name group-hover:text-accent-ink">{g.name}</span>
@@ -266,27 +301,34 @@ $effect(() => {
 				{/each}
 			</div>
 		</div>
-		<p class="mt-3 text-center text-xs text-dim"><span class="grab-hint">顔は掴んで動かせます。</span>線は、ハコが入っているグループです。</p>
+		<p class="mt-3 text-center text-xs text-dim"><span class="grab-hint">顔は掴んで動かせます。</span><span class="tap-hint">グループに触れるとつながりが浮き、もう一度で開きます。</span>線は、ハコが入っているグループです。</p>
 	{:else}
 		<!-- プラカード: 集まりの目印に掲げる札（ハコが店先の立て看板なら、グループは人が持って集まる札）。
 		     ほかのカードと同じ暗い面の板に、名前を標語のように大きく置き、板の下へ細い持ち手を長く出す。素材は足さず、輪郭と字の大きさで見せる。
-		     板の中は X のプロフィールと同じ並び（上にバナー、左下に重ねた顔、その下に名前）。同じ段の札は高さを揃える -->
+		     板の中は X のプロフィールと同じ並び（上にバナー、左下に重ねた顔、その下に名前）。同じ段の札は高さを揃える。
+		     「非公式」は顔の右（X ならフォローのボタンの所）、エリアは名前の下の底、下端は数だけの 1 行（狭い札でも折り返さない） -->
 		<div class="grid grid-cols-2 gap-x-3 gap-y-14 pb-10 sm:gap-x-6 sm:gap-y-16 lg:grid-cols-3">
 			{#each groups as g (g.handle)}
 				<a href="/@{g.handle}" class="placard group">
 					<span class="placard-board">
 						<!-- X のプロフィールと同じ並び: 上にバナー、その下の端に顔を左へ重ね、名前は顔の下に左寄せ -->
 						<span class="placard-banner">
-							{#if g.headerUrl}<Picture src={g.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="h-full w-full object-cover" />{/if}
+							{#if g.headerUrl}
+								<Picture src={g.headerUrl} alt="" sizes="(min-width: 40rem) 24rem, 50vw" lazy class="h-full w-full object-cover" />
+							{:else if g.avatarUrl}
+								<!-- バナーが無ければ、顔をぼかして敷く（どの札も同じ空の帯にしない。顔と同じ画像なので、読み込みは増えない） -->
+								<Picture src={faceSrc(g.avatarUrl)} alt="" sizes="5rem" lazy class="placard-blur h-full w-full object-cover" />
+							{/if}
 						</span>
-						<span class="relative flex flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
-							<span class="big-face placard-face relative -mt-8 block h-16 w-16 sm:-mt-10 sm:h-20 sm:w-20">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
+						<span class="relative flex min-h-0 flex-1 flex-col px-3 pb-2 sm:px-4 sm:pb-3">
+							<span class="flex items-end justify-between gap-2">
+								<span class="big-face placard-face relative -mt-8 block h-16 w-16 shrink-0 sm:-mt-10 sm:h-20 sm:w-20">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
+								{#if g.unofficial}<span class="stamp mb-0.5" title="運営者がまだいない非公式のページ">非公式</span>{/if}
+							</span>
 							<h2 class="placard-name mt-2 group-hover:text-accent-ink">{g.name}</h2>
+							{#if g.areas.length}<span class="placard-area">{g.areas.join('・')}</span>{/if}
 						</span>
-						<span class="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line px-3 py-2 text-xs tracking-wide text-muted sm:px-4">
-							<span>{count(g) || 'いまは予定なし'}</span>
-							{#if g.unofficial}<span class="stamp" title="運営者がまだいない非公式のページ">非公式</span>{/if}
-						</span>
+						<span class="relative block truncate border-t border-line px-3 py-1.5 text-xs tracking-wide text-muted sm:px-4 sm:py-2">{count(g) || 'いまは予定なし'}</span>
 					</span>
 				</a>
 			{/each}
@@ -332,12 +374,12 @@ $effect(() => {
 	}
 	/* 板: 切った板なので角は丸めない。上の辺に、差し色の細い線を一本。
 	   どの札も同じ形（名前の長さやバナーの有無で、大きさと形を変えない。長い名前は 2 行で切る）。
-	   広い画面では真四角、2 列に並ぶ狭い画面では中身が入りきるよう少し縦長 */
+	   広い画面では真四角、2 列に並ぶ狭い画面では中身（名前 2 行とエリア）が入りきるよう縦長 */
 	.placard-board {
 		position: relative;
 		display: flex;
 		flex: 1;
-		aspect-ratio: 4 / 5;
+		aspect-ratio: 3 / 4;
 		flex-direction: column;
 		overflow: hidden;
 		border: 1px solid var(--color-line-strong);
@@ -372,6 +414,10 @@ $effect(() => {
 			),
 			#242424;
 	}
+	.placard-banner :global(.placard-blur) {
+		scale: 1.6;
+		filter: blur(14px) saturate(1.2) brightness(0.6);
+	}
 	/* 顔は、バナーの下の端に重ねる。板の色で縁を取る */
 	.placard-face {
 		border-radius: 999px;
@@ -390,6 +436,20 @@ $effect(() => {
 		line-clamp: 2;
 		overflow-wrap: anywhere;
 		transition: color 0.2s;
+	}
+	/* エリア: 名前の下、板の底に寄せて 1 行（名前の行数で位置が揺れない） */
+	.placard-area {
+		display: block;
+		overflow: hidden;
+		margin-top: auto;
+		padding-top: 0.25rem;
+		color: var(--color-muted);
+		font-size: var(--text-2xs);
+		font-weight: 700;
+		line-height: 1.4;
+		letter-spacing: 0.12em;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	@media (hover: hover) {
 		.placard:hover {
@@ -411,6 +471,12 @@ $effect(() => {
 		margin-left: calc(50% - 50vw);
 		overflow-x: auto;
 		scrollbar-width: none;
+		transition: opacity 0.2s;
+	}
+	@media (max-width: 39.99rem) {
+		.cosmos:not(.placed) {
+			opacity: 0;
+		}
 	}
 	.cosmos-stage {
 		position: relative;
@@ -466,9 +532,15 @@ $effect(() => {
 		-webkit-user-drag: none;
 		transition: opacity 0.25s;
 	}
+	.tap-hint {
+		display: none;
+	}
 	@media (pointer: coarse) {
 		.grab-hint {
 			display: none;
+		}
+		.tap-hint {
+			display: inline;
 		}
 	}
 	.cosmos-node:active {
@@ -483,9 +555,18 @@ $effect(() => {
 		box-shadow:
 			0 0 0 2px var(--color-bg),
 			0 0 0 3px rgb(241 239 233 / 0.28);
-		transition: scale 0.15s;
+		transition:
+			scale 0.15s,
+			box-shadow 0.25s;
 	}
+	/* グループの顔は差し色の輪。明かりは、指しているグループにだけ灯す（どれも光っていると、どれも目立たない） */
 	.cosmos-hub .cosmos-face {
+		box-shadow:
+			0 0 0 3px var(--color-bg),
+			0 0 0 5px var(--color-accent),
+			0 6px 28px 4px transparent;
+	}
+	.cosmos-hub.lit .cosmos-face {
 		box-shadow:
 			0 0 0 3px var(--color-bg),
 			0 0 0 5px var(--color-accent),
@@ -529,7 +610,8 @@ $effect(() => {
 		top: calc(100% + 0.35rem);
 		display: -webkit-box;
 		overflow: hidden;
-		width: 6rem;
+		/* 隣のハコとの間隔（NODE の 2 倍）に収め、輪の上で名前どうしを重ねない */
+		width: 5rem;
 		text-wrap: balance;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
