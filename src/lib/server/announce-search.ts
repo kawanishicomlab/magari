@@ -1,5 +1,5 @@
 // 写した会の告知のポストを、X の公式の API で探す（Cron から毎時 35 分。worker.ts）。
-// 告知がまだポストでない会について、主催とハコのポストを検索し、機械が確かめられたもの（judgeAnnounce の accept）だけを
+// 告知がまだポストでない会について、主催とハコのポストを検索し、その会の告知だと Clef（Workers AI）が読んだものだけを
 // 告知にして、画像をフライヤーに写す。人が知らせる入口（/e/{id}/announce）と同じ結果を、人の手を待たずに出す。
 //
 // 料金は、返ってきたポスト 1 件ごと（当たりが無ければかからない）。払い過ぎないための決まり:
@@ -25,22 +25,27 @@ import {
 } from "drizzle-orm";
 import { dayKey } from "#lib/date.ts";
 import {
+	announceCandidates,
 	announceState,
+	judgeRequest,
+	judgeScores,
 	MAX_REMOVALS,
 	optedOut,
 	packSearches,
 	pickAnnounce,
+	ruleScores,
 } from "./announce.ts";
 import { warmCard } from "./card.ts";
 import type { Db } from "./db/index.ts";
 import { actors, events, xReads } from "./db/schema.ts";
 import { accessToken, MIN_BALANCE, xEnv } from "./digest-send.ts";
 import { postFacts } from "./import/normalize.ts";
+import { type ClefRunner, clefRunner } from "./match.ts";
 import { deleteMedia } from "./media.ts";
 import { postWebhook } from "./moderation.ts";
 import { listOptOuts } from "./opt-out.ts";
 import { putImageFlyers } from "./post-flyer.ts";
-import { type XApi, xApi } from "./x-api.ts";
+import { type FoundPost, type XApi, xApi } from "./x-api.ts";
 
 const DAY_MS = 86_400_000;
 // 1 度に送る式の数と、写す画像の数（Workers の外への要求は、1 度の実行で 50 まで。ほかに、トークンの更新と残高で 2）
@@ -52,6 +57,10 @@ const ROWS_PER_RUN = 150;
 const AHEAD_DAYS = 30;
 // 直近の検索でさかのぼれるのは 7 日。はじめて探す会は、その少し手前から
 const BACK_MS = 7 * DAY_MS - 3_600_000;
+// はじめて探す会は、全期間の検索が使える契約なら、開催のこの日数前まで探す（写した会の告知の 9 割は、60 日前より後に出ていた）
+const ARCHIVE_BACK_MS = 60 * DAY_MS;
+// 1 度に Clef に読ませる会の数（Workers AI の無料枠は「言葉で探す」と分け合う。1 件で 1,500 トークンほど）
+const JUDGES_PER_RUN = 25;
 // 1 日に読むポストの上限（200 件で $1）
 export const DAILY_READS = 200;
 
@@ -60,6 +69,7 @@ export async function searchAnnounces(
 	origin: string,
 	now = new Date(),
 	api: XApi = xApi(),
+	clef: ClefRunner = clefRunner(env.AI),
 ): Promise<{ result: string }> {
 	const done = (result: string) => {
 		console.log(`announce search: ${result}`);
@@ -89,6 +99,7 @@ export async function searchAnnounces(
 			searchedAt: events.announceSearchedAt,
 			spaceX: actors.xHandle,
 			spaceMisskey: actors.misskey,
+			spaceName: actors.name,
 		})
 		.from(events)
 		.leftJoin(actors, eq(actors.id, events.spaceActorId))
@@ -123,7 +134,7 @@ export async function searchAnnounces(
 				Math.max(r.searchedAt?.getTime() ?? 0, now.getTime() - BACK_MS),
 			),
 		}));
-	const batches = packSearches(open);
+	const batches = packSearches(open, now);
 	const packed = new Set(batches.flatMap((b) => b.targets.map((t) => t.id)));
 	const skipped = rows.filter((r) => !packed.has(r.id)).map((r) => r.id);
 	// D1 は、1 つの文に渡せる値が 100 個まで
@@ -146,17 +157,22 @@ export async function searchAnnounces(
 	let reads = 0;
 	let found = 0;
 	let queries = 0;
+	let judgesLeft = JUDGES_PER_RUN;
+	let tokens = 0;
 	let imagesLeft = IMAGES_PER_RUN;
 	let stopped = "";
+	// 全期間の検索が使えるか。断られたら、この実行ではもう試さない
+	let archive = true;
 	const searched: string[] = [];
 	for (const b of batches) {
 		const room = DAILY_READS - (today?.posts ?? 0) - reads;
 		if (queries >= QUERIES_PER_RUN || imagesLeft <= 0 || room <= 0) break;
+		const max = Math.max(10, Math.min(100, room, 10 * b.targets.length));
 		queries++;
 		const res = await api.search(token, {
 			query: b.query,
 			since: b.since,
-			max: Math.max(10, Math.min(100, room, 10 * b.targets.length)),
+			max,
 		});
 		if (res.outcome !== "ok") {
 			// 届かなかった会は控えずに、次の回でもう一度
@@ -164,12 +180,49 @@ export async function searchAnnounces(
 			stopped = res.note;
 			break;
 		}
-		reads += res.posts.length;
+		const posts: FoundPost[] = res.posts;
+		// はじめて探す会は、直近より前の告知も探す
+		if (archive && b.targets.every((t) => !t.searchedAt)) {
+			queries++;
+			const old = await api.search(token, {
+				query: b.archiveQuery,
+				since: new Date(
+					Math.min(...b.targets.map((t) => t.startsAt.getTime())) -
+						ARCHIVE_BACK_MS,
+				),
+				until: b.since,
+				max,
+				archive: true,
+			});
+			if (old.outcome === "ok") posts.push(...old.posts);
+			else if (old.outcome === "rejected") {
+				archive = false;
+				console.log(`announce search: 全期間は探せません（${old.note}）`);
+			}
+		}
+		reads += posts.length;
 		for (const t of b.targets) {
-			const post = pickAnnounce(t, res.posts, now);
-			// 画像を写しきれない会は控えずに、次の回でもう一度
-			if (post && imagesLeft <= 0) continue;
+			const candidates = announceCandidates(t, posts);
+			let scores: number[] = [];
+			if (candidates.length) {
+				// 読ませきれない会と、画像を写しきれない会は控えずに、次の回でもう一度
+				if (judgesLeft <= 0 || imagesLeft <= 0) continue;
+				judgesLeft--;
+				try {
+					const output = await clef(judgeRequest(t, candidates, now));
+					tokens += output.usage?.input_tokens ?? 0;
+					scores = judgeScores(output, candidates);
+				} catch (e) {
+					// Clef に読ませられないとき（無料枠が尽きた、落ちている）は、文字合わせで決める
+					console.error(`announce judge ${t.id}: ${e}`);
+					scores = ruleScores(t, candidates, now);
+				}
+				console.log(
+					`announce judge ${t.id}: ${candidates.map((c, i) => `${c.id}=${scores[i].toFixed(2)}`).join(" ")}`,
+				);
+			}
 			searched.push(t.id);
+			const post = pickAnnounce(t, candidates, scores);
 			if (!post) continue;
 			const images = post.images.slice(0, imagesLeft);
 			imagesLeft -= images.length;
@@ -212,6 +265,6 @@ export async function searchAnnounces(
 			`イベントカレンダー◱の告知の検索: X に断られたので、きょうは止めます（${stopped}）`,
 		);
 	return done(
-		`${searched.length} 件を ${queries} 本の式で探して、${reads} 件を読み、${found} 件の告知を載せました${stopped ? `（断られた: ${stopped}）` : ""}`,
+		`${searched.length} 件を ${queries} 本の式で探して、${reads} 件を読み（Clef ${tokens} トークン）、${found} 件の告知を載せました${stopped ? `（断られた: ${stopped}）` : ""}`,
 	);
 }

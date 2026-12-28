@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+	announceCandidates,
 	announceState,
 	isHostX,
 	judgeAnnounce,
+	judgeRequest,
 	optedOut,
 	packSearches,
 	pickAnnounce,
+	ruleScores,
 	xSearchLinks,
 } from "./announce";
 
@@ -264,18 +267,37 @@ describe("xSearchLinks", () => {
 });
 
 describe("packSearches", () => {
+	// 開催（JST 12/26）の 3 日前
+	const now = new Date("2026-12-23T00:00:00Z");
 	const since = new Date("2026-12-19T00:00:00Z");
 	const target = (over: object = {}) => ({ ...event, since, ...over });
-	const tail = '-is:retweet -is:reply ("12/26" OR "12月26日" OR "26日"';
+	const pack = (targets: ReturnType<typeof target>[], at = now) =>
+		packSearches(targets, at);
+	const from = "(from:mio_myullkkr OR from:EBE_Nippori) -is:retweet -is:reply";
+	const dates = '"12/26" OR "12月26日" OR "12.26"';
 
 	it("主催とハコのポストのうち、会の日付か題を書いたもの（リポストと返信は除く）", () => {
-		expect(packSearches([target()])).toEqual([
+		expect(pack([target()])).toEqual([
 			{
-				query: `(from:mio_myullkkr OR from:EBE_Nippori) ${tail} OR "漢検忘年会")`,
+				query: `${from} (${dates} OR "漢検忘年会" OR "26日")`,
+				// 全期間を探す式には、「26日」を入れない（どの月の 26 日にも当たる）
+				archiveQuery: `${from} (${dates} OR "漢検忘年会")`,
 				since,
 				targets: [target()],
 			},
 		]);
+	});
+
+	it("今日と明日の会は、「本日」「明日」と書いたポストも探す", () => {
+		const [today] = pack([target()], new Date("2026-12-26T01:00:00Z"));
+		expect(today.query).toBe(
+			`${from} (${dates} OR "漢検忘年会" OR "26日" OR "本日" OR "今日" OR "今夜")`,
+		);
+		const [eve] = pack([target()], new Date("2026-12-25T01:00:00Z"));
+		expect(eve.query).toBe(
+			`${from} (${dates} OR "漢検忘年会" OR "26日" OR "明日")`,
+		);
+		expect(eve.archiveQuery).toBe(`${from} (${dates} OR "漢検忘年会")`);
 	});
 
 	it("同じ日の会は、1 つの式にまとめる（同じポストに、会の数だけ払わない）", () => {
@@ -284,10 +306,10 @@ describe("packSearches", () => {
 			description: null,
 			url: "https://x.com/kutsushita",
 		});
-		const [batch, ...rest] = packSearches([target(), other]);
+		const [batch, ...rest] = pack([target(), other]);
 		expect(rest).toEqual([]);
 		expect(batch.query).toBe(
-			`(from:mio_myullkkr OR from:EBE_Nippori OR from:kutsushita) ${tail} OR "漢検忘年会" OR "おせちバー")`,
+			`(from:mio_myullkkr OR from:EBE_Nippori OR from:kutsushita) -is:retweet -is:reply (${dates} OR "漢検忘年会" OR "おせちバー" OR "26日")`,
 		);
 		expect(batch.targets).toHaveLength(2);
 	});
@@ -295,7 +317,7 @@ describe("packSearches", () => {
 	it("日が違う会、前に探した時刻が違う会は、分ける。開催の近い日から", () => {
 		const later = target({ startsAt: new Date("2026-12-27T04:00:00Z") });
 		const fresh = target({ since: new Date("2026-12-25T00:00:00Z") });
-		const batches = packSearches([later, target(), fresh]);
+		const batches = pack([later, target(), fresh]);
 		expect(batches.map((b) => b.targets)).toEqual([
 			[target()],
 			[fresh],
@@ -312,88 +334,145 @@ describe("packSearches", () => {
 				url: `https://x.com/host_account_${i}`,
 			}),
 		);
-		const batches = packSearches(many);
+		const batches = pack(many);
 		expect(batches.length).toBeGreaterThan(1);
 		for (const b of batches) expect(b.query.length).toBeLessThanOrEqual(512);
 		expect(batches.flatMap((b) => b.targets)).toHaveLength(40);
 	});
 
 	it("題が短ければ日付だけで絞る。題の引用符は落とす（式が壊れる）", () => {
-		const [short] = packSearches([target({ title: "昼存在" })]);
-		expect(short.query).toBe(
-			`(from:mio_myullkkr OR from:EBE_Nippori) ${tail})`,
-		);
-		const [quoted] = packSearches([target({ title: '"うそ"のおせちバー' })]);
-		expect(quoted.query).toContain('OR "うそのおせちバー")');
+		const [short] = pack([target({ title: "昼存在" })]);
+		expect(short.query).toBe(`${from} (${dates} OR "26日")`);
+		const [quoted] = pack([target({ title: '"うそ"のおせちバー' })]);
+		expect(quoted.query).toContain('OR "うそのおせちバー" OR');
 	});
 
 	it("主催もハコも分からない会は、探さない", () => {
 		expect(
-			packSearches([target({ description: null, url: null, spaceX: null })]),
+			pack([target({ description: null, url: null, spaceX: null })]),
 		).toEqual([]);
 	});
 });
 
-describe("pickAnnounce", () => {
+const found = (id: string, over: object = {}) => ({
+	id,
+	postedAt: new Date("2026-12-22T03:00:00Z"),
+	...post(over),
+});
+
+describe("announceCandidates", () => {
+	it("主催かハコのポストだけを残す。閲覧注意のポストは落とす", () => {
+		expect(
+			announceCandidates(event, [
+				found("1", { author: "someone" }),
+				found("2", { sensitive: true }),
+				found("3", { author: "ebe_nippori", text: "寒い" }),
+				found("4"),
+			]).map((p) => p.id),
+		).toEqual(["3", "4"]);
+	});
+
+	it("読ませるのは 8 件まで（返ってきた順 = 新しい順）", () => {
+		const many = Array.from({ length: 12 }, (_, i) => found(String(i)));
+		expect(announceCandidates(event, many)).toHaveLength(8);
+	});
+});
+
+describe("judgeRequest", () => {
+	const now = new Date("2026-12-23T00:00:00Z");
+
+	it("会と、候補のポスト（誰が・いつ・本文）を並べ、1 件ずつ告知かを問う", () => {
+		const req = judgeRequest(
+			{ ...event, spaceName: "イベントバーエデン日暮里" },
+			[
+				found("1"),
+				found("2", { author: "EBE_Nippori", text: "a".repeat(900) }),
+			],
+			now,
+		);
+		expect(req.state).toEqual({
+			today: "12月23日(水)",
+			event: {
+				title: "漢検忘年会（昼）",
+				when: "12月26日(土) 13:00",
+				where: "イベントバーエデン日暮里",
+				by: "@mio_myullkkr",
+			},
+			posts: [
+				{
+					key: "p0",
+					by: "@mio_myullkkr（主催）",
+					posted: "12月22日(火)",
+					text: "12/26(土) 13-17時 エデン日暮里",
+				},
+				{
+					key: "p1",
+					by: "@EBE_Nippori（会場）",
+					posted: "12月22日(火)",
+					text: "a".repeat(400),
+				},
+			],
+		});
+		expect(Object.keys(req.questions)).toEqual(["p0", "p1"]);
+		expect(req.questions.p0.instructions).toContain("posts の p0 は");
+	});
+});
+
+describe("ruleScores", () => {
 	// 開催（JST 12/26）の 3 日前
 	const now = new Date("2026-12-23T00:00:00Z");
-	const found = (id: string, over: object = {}) => ({ id, ...post(over) });
-	const pick = (posts: ReturnType<typeof found>[], at = now) =>
-		pickAnnounce(event, posts, at);
+	const score = (over: object, at = now) =>
+		ruleScores(event, [found("1", over)], at)[0];
 
-	it("確かめられたポストだけを選ぶ。URL は投稿した人と ID から作る", () => {
-		expect(
-			pick([
-				found("1", { text: "きょうは寒い" }),
-				found("2", { author: "someone" }),
-				found("3"),
-			]),
-		).toMatchObject({ id: "3", url: "https://x.com/mio_myullkkr/status/3" });
+	it("主催のポストは、月まで書いた日付か題があれば 1", () => {
+		expect(score({})).toBe(1);
+		expect(score({ text: "漢検忘年会やります" })).toBe(1);
+		expect(score({ text: "きょうは寒い" })).toBe(0);
 	});
 
 	it("ハコのポストは、題か主催の名前が書かれているものだけ（日付だけのポストは、その日のどの会にも当たる）", () => {
 		const space = { author: "EBE_Nippori" };
-		expect(pick([found("1", space)])).toBeNull();
-		expect(
-			pick([found("2", { ...space, text: "漢検忘年会 やります" })])?.id,
-		).toBe("2");
-		expect(
-			pick([found("3", { ...space, text: "12/26 は @mio_myullkkr さん" })])?.id,
-		).toBe("3");
+		expect(score(space)).toBe(0);
+		expect(score({ ...space, text: "漢検忘年会 やります" })).toBe(1);
+		expect(score({ ...space, text: "12/26 は @mio_myullkkr さん" })).toBe(1);
 	});
 
-	it("「26日」とだけ書いた主催のポストは、開催が 10 日より先なら選ばない（先月の回の話かもしれない）", () => {
-		const bare = [found("1", { text: "26日やります" })];
-		expect(pick(bare)?.id).toBe("1");
-		expect(pick(bare, new Date("2026-12-10T00:00:00Z"))).toBeNull();
-		// 月まで書いてあれば、先でも選ぶ
-		expect(pick([found("2")], new Date("2026-12-10T00:00:00Z"))?.id).toBe("2");
+	it("「26日」とだけ書いた主催のポストは、開催が 10 日より先なら 0（先月の回の話かもしれない）", () => {
+		expect(score({ text: "26日やります" })).toBe(1);
+		expect(
+			score({ text: "26日やります" }, new Date("2026-12-10T00:00:00Z")),
+		).toBe(0);
+	});
+});
+
+describe("pickAnnounce", () => {
+	it("確率が 0.5 以上のポストだけを選ぶ。URL は投稿した人と ID から作る", () => {
+		expect(
+			pickAnnounce(event, [found("1"), found("2")], [0.3, 0.7]),
+		).toMatchObject({ id: "2", url: "https://x.com/mio_myullkkr/status/2" });
+		expect(pickAnnounce(event, [found("1")], [0.49])).toBeNull();
 	});
 
 	it("主催のポストを、ハコのポストより先に選ぶ", () => {
 		expect(
-			pick([
-				found("1", {
-					author: "EBE_Nippori",
-					text: "漢検忘年会",
-					images: ["a"],
-				}),
-				found("2"),
-			])?.id,
+			pickAnnounce(
+				event,
+				[found("1", { author: "EBE_Nippori", images: ["a"] }), found("2")],
+				[0.9, 0.6],
+			)?.id,
 		).toBe("2");
 	});
 
-	it("同じ人のポストなら、画像の付いたものを先に。あとは返ってきた順（新しい順）", () => {
-		expect(pick([found("1"), found("2", { images: ["a"] })])?.id).toBe("2");
-		expect(pick([found("1"), found("2")])?.id).toBe("1");
-	});
-
-	it("閲覧注意のポストと、確かめられないポストしか無ければ null", () => {
+	it("同じ人のポストなら、画像の付いたものを先に。あとは確率の高い順", () => {
 		expect(
-			pick([
-				found("1", { sensitive: true }),
-				found("2", { text: "きょうは寒い" }),
-			]),
-		).toBeNull();
+			pickAnnounce(
+				event,
+				[found("1"), found("2", { images: ["a"] })],
+				[0.9, 0.6],
+			)?.id,
+		).toBe("2");
+		expect(pickAnnounce(event, [found("1"), found("2")], [0.6, 0.9])?.id).toBe(
+			"2",
+		);
 	});
 });

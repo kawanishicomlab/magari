@@ -1,8 +1,10 @@
 // 写した会の告知のポストは、誰でも知らせられる（/e/{id}/announce。ログインは要らず、誰が知らせたかは残さない）。
 // 知らされたポストは、閲覧注意のものを除いて、そのまま告知にする（善意を信じる。見てから載せると、見る人の手が回らない）。
 // 「その会の告知らしい」と機械が確かめられなかったものは、誰でも外せて、確かめられたポストで置き換えられる（載せるのと同じ軽さで戻せる）
+import { formatDay, formatTime } from "../date.ts";
 import { parsePost } from "../post-embed.ts";
 import { fold, hostHandles, xProfile } from "./import/normalize.ts";
+import type { ClefInput, ClefOutput } from "./match.ts";
 import type { PostRead } from "./post-flyer.ts";
 
 export type AnnounceTarget = {
@@ -123,19 +125,27 @@ export function xSearchLinks(target: AnnounceTarget): {
 }
 
 // 告知のポストを、X の公式の API で探すための式（src/lib/server/announce-search.ts）。
-// 主催とハコのポストのうち、会の日付か題を書いたもの。料金は返ってきたポストの数で決まるので、judgeAnnounce が通す形にだけ絞る。
+// 主催とハコのポストのうち、会の日付か題を書いたもの。料金は返ってきたポストの数で決まるので、告知らしい形にだけ絞る。
 // リポストと返信は除く（「26日行きます」という返信は告知ではない）。
-// 同じ日の会は 1 つの式にまとめる（店の「今週の予定」のようなポストに、会の数だけ払わない）。まとめるのは、前に探した時刻（since）も同じ会だけ
+// 今日と明日の会は、「本日」「明日」と書いたポストも探す（当日の告知は、日付を書かないことが多い）。
+// 同じ日の会は 1 つの式にまとめる（店の「今週の予定」のようなポストに、会の数だけ払わない）。まとめるのは、前に探した時刻（since）も同じ会だけ。
+// archiveQuery は、全期間を探すときの式。「26日」「本日」は入れない（どの月の 26 日にも、どの日の「本日」にも当たる）
 const SEARCH_ACCOUNTS = 6;
 const QUERY_MAX = 512;
+const jstDay = (at: Date) =>
+	new Date(at.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
 export function packSearches<T extends AnnounceTarget & { since: Date }>(
 	targets: T[],
-): { query: string; since: Date; targets: T[] }[] {
+	now: Date,
+): { query: string; archiveQuery: string; since: Date; targets: T[] }[] {
+	const today = jstDay(now);
+	const tomorrow = jstDay(new Date(now.getTime() + 86_400_000));
 	const parts = (t: T) => {
 		const hosts = [...new Set(hostsOf(t))];
 		const jst = new Date(t.startsAt.getTime() + JST_OFFSET_MS);
 		const m = jst.getUTCMonth() + 1;
 		const d = jst.getUTCDate();
+		const day = jstDay(t.startsAt);
 		const [head] = t.title
 			.normalize("NFKC")
 			.replace(BRACKETED, "")
@@ -143,23 +153,31 @@ export function packSearches<T extends AnnounceTarget & { since: Date }>(
 			.trim()
 			.split(/\s+/);
 		return {
-			day: jst.toISOString().slice(0, 10),
+			day,
 			accounts: (t.spaceX && !hosts.includes(t.spaceX.toLowerCase())
 				? [...hosts, t.spaceX]
 				: hosts
 			).slice(0, SEARCH_ACCOUNTS),
-			dates: [`"${m}/${d}"`, `"${m}月${d}日"`, `"${d}日"`],
+			dates: [`"${m}/${d}"`, `"${m}月${d}日"`, `"${m}.${d}"`],
 			name: fold(head).length >= 4 ? `"${head}"` : null,
+			loose: [
+				`"${d}日"`,
+				...(day === today ? ['"本日"', '"今日"', '"今夜"'] : []),
+				...(day === tomorrow ? ['"明日"'] : []),
+			],
 		};
 	};
-	const write = (accounts: Set<string>, words: Set<string>) =>
-		`(${[...accounts].map((a) => `from:${a}`).join(" OR ")}) -is:retweet -is:reply (${[...words].join(" OR ")})`;
+	const write = (accounts: Set<string>, words: string[]) =>
+		`(${[...accounts].map((a) => `from:${a}`).join(" OR ")}) -is:retweet -is:reply (${words.join(" OR ")})`;
 	type Batch = {
 		accounts: Set<string>;
 		words: Set<string>;
+		loose: string[];
 		since: Date;
 		targets: T[];
 	};
+	const full = (b: Pick<Batch, "accounts" | "words" | "loose">) =>
+		write(b.accounts, [...b.words, ...b.loose]);
 	const open = new Map<string, Batch>();
 	const out: Batch[] = [];
 	for (const t of [...targets].sort(
@@ -173,18 +191,17 @@ export function packSearches<T extends AnnounceTarget & { since: Date }>(
 		const batch = open.get(key);
 		const names = p.name ? [p.name] : [];
 		if (batch) {
-			const accounts = new Set([
-				...batch.accounts,
-				...p.accounts.filter(
-					(a) =>
-						![...batch.accounts].some(
-							(b) => b.toLowerCase() === a.toLowerCase(),
-						),
-				),
-			]);
-			const words = new Set([...batch.words, ...names]);
-			if (write(accounts, words).length <= QUERY_MAX) {
-				Object.assign(batch, { accounts, words });
+			const known = [...batch.accounts].map((a) => a.toLowerCase());
+			const grown = {
+				accounts: new Set([
+					...batch.accounts,
+					...p.accounts.filter((a) => !known.includes(a.toLowerCase())),
+				]),
+				words: new Set([...batch.words, ...names]),
+				loose: batch.loose,
+			};
+			if (full(grown).length <= QUERY_MAX) {
+				Object.assign(batch, grown);
 				batch.targets.push(t);
 				continue;
 			}
@@ -192,6 +209,7 @@ export function packSearches<T extends AnnounceTarget & { since: Date }>(
 		const fresh = {
 			accounts: new Set(p.accounts),
 			words: new Set([...p.dates, ...names]),
+			loose: p.loose,
 			since: t.since,
 			targets: [t],
 		};
@@ -199,40 +217,127 @@ export function packSearches<T extends AnnounceTarget & { since: Date }>(
 		out.push(fresh);
 	}
 	return out.map((b) => ({
-		query: write(b.accounts, b.words),
+		query: full(b),
+		archiveQuery: write(b.accounts, [...b.words]),
 		since: b.since,
 		targets: b.targets,
 	}));
 }
 
-// 見つかったポストから、告知にするものを選ぶ。機械が確かめられたものだけで、人が知らせたときより厳しく見る
+// 検索で見つけたポスト（x-api.ts の search）
+type Found = PostRead & { id: string; postedAt: Date | null };
+
+// 見つかったポストのうち、告知になりうるもの: 主催かハコのポストで、閲覧注意でないもの。
+// 誰のポストなら載せてよいかは、機械に読ませて決めない（人が知らせたときと同じ線）。その会の告知かどうかは、このあと Clef が読む
+export const JUDGE_POSTS = 8;
+const authors = (target: AnnounceTarget) => {
+	const space = target.spaceX?.toLowerCase();
+	const hosts = [...new Set(hostsOf(target))].filter((h) => h !== space);
+	return { space, hosts };
+};
+export function announceCandidates<P extends Found>(
+	target: AnnounceTarget,
+	posts: P[],
+): P[] {
+	const { space, hosts } = authors(target);
+	return posts
+		.filter((p) => {
+			const author = p.author?.toLowerCase();
+			return (
+				!p.sensitive && !!author && (hosts.includes(author) || author === space)
+			);
+		})
+		.slice(0, JUDGE_POSTS);
+}
+
+// 候補のポストが、その会の告知かを Clef に問う（Workers AI の決定モデル。match.ts と同じ使い方）。答えは 1 件ずつの確率。
+// 文字合わせ（ruleScores）では、「本日やります」を拾えず、同じ日の別の会や別の店の告知、先月の回のお礼を通してしまう。
+// 短い問いでも読めるが、告知とそうでないものの確率の開きが小さくなるので、決まりは問いに書く（2026-12-28 に手元で比べた）
+const POST_CHARS = 400;
+export function judgeRequest(
+	target: AnnounceTarget & { spaceName: string | null },
+	posts: Found[],
+	now: Date,
+): ClefInput {
+	const { hosts } = authors(target);
+	const key = (i: number) => `p${i}`;
+	return {
+		model: "clef",
+		state: {
+			today: formatDay(now),
+			event: Object.fromEntries(
+				Object.entries({
+					title: target.title,
+					when: `${formatDay(target.startsAt)} ${formatTime(target.startsAt)}`,
+					where: target.spaceName,
+					by: hosts.map((h) => `@${h}`).join("、"),
+				}).filter(([, v]) => v),
+			),
+			posts: posts.map((p, i) => ({
+				key: key(i),
+				by: `@${p.author}（${hosts.includes(p.author?.toLowerCase() ?? "") ? "主催" : "会場"}）`,
+				...(p.postedAt ? { posted: formatDay(p.postedAt) } : {}),
+				text: p.text.replace(/\s+/g, " ").slice(0, POST_CHARS),
+			})),
+		},
+		questions: Object.fromEntries(
+			posts.map((_, i) => [
+				key(i),
+				{
+					type: "noul" as const,
+					instructions: `posts の ${key(i)} は、event の会そのもの（同じ日・同じ場所・同じ会）の開催を知らせる告知のポストか。何日ぶんもの予定を並べたポスト、済んだ会のお礼、別の日や別の場所や別の会の告知、会と関係のないポストは違う`,
+				},
+			]),
+		),
+	};
+}
+export const judgeScores = (output: ClefOutput, posts: Found[]): number[] =>
+	posts.map((_, i) => output.answers[`p${i}`]?.noul ?? 0);
+
+// Clef に読ませられないとき（無料枠が尽きた、落ちている）の、文字合わせでの判定。1 か 0。人が知らせたときより厳しく見る
 // （人は、そのポストを見て選んでいる。機械は、式に当たったポストを見ずに載せる）:
 //   - ハコのポストは、題か主催の名前が書かれているものだけ（日付だけの「今週の予定」は、その日のどの会にも当たる）
 //   - 「26日」とだけ書いた主催のポストは、開催が近い会だけ（先月の回の話かもしれない）
-// 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは返ってきた順（新しい順）
 const BARE_DAY_MS = 10 * 86_400_000;
-export function pickAnnounce<P extends PostRead & { id: string }>(
+export function ruleScores(
 	target: AnnounceTarget,
-	posts: P[],
+	posts: Found[],
 	now: Date,
-): (P & { url: string }) | null {
-	const space = target.spaceX?.toLowerCase();
-	const hosts = hostsOf(target).filter((h) => h !== space);
-	const byHost = (p: P) => hosts.includes(p.author?.toLowerCase() ?? "");
-	const sure = (p: P) => {
+): number[] {
+	const { hosts } = authors(target);
+	return posts.map((p) => {
+		const byHost = hosts.includes(p.author?.toLowerCase() ?? "");
 		const text = `${p.text}\n${p.quoted?.text ?? ""}`;
 		const hit = mentions(target, text);
-		if (hit.name || (byHost(p) && hit.full)) return true;
-		return byHost(p)
+		if (hit.name || (byHost && hit.full)) return 1;
+		const sure = byHost
 			? hit.day && target.startsAt.getTime() - now.getTime() < BARE_DAY_MS
 			: hostHandles(text).some((h) => hosts.includes(h));
-	};
-	const rank = (p: P) => (byHost(p) ? 0 : 2) + (p.images.length ? 0 : 1);
+		return sure ? 1 : 0;
+	});
+}
+
+// 候補から、告知にするものを選ぶ。確率が THRESHOLD 以上のものだけ。
+// 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは確率の高い順
+const THRESHOLD = 0.5;
+export function pickAnnounce<P extends Found>(
+	target: AnnounceTarget,
+	posts: P[],
+	scores: number[],
+): (P & { url: string }) | null {
+	const { hosts } = authors(target);
+	const rank = (p: P) =>
+		(hosts.includes(p.author?.toLowerCase() ?? "") ? 0 : 2) +
+		(p.images.length ? 0 : 1);
 	const [best] = posts
-		.filter((p) => judgeAnnounce(target, p) === "accept" && sure(p))
-		.sort((a, b) => rank(a) - rank(b));
+		.map((post, i) => ({ post, score: scores[i] ?? 0 }))
+		.filter((c) => c.score >= THRESHOLD)
+		.sort((a, b) => rank(a.post) - rank(b.post) || b.score - a.score);
 	return best
-		? { ...best, url: `https://x.com/${best.author}/status/${best.id}` }
+		? {
+				...best.post,
+				url: `https://x.com/${best.post.author}/status/${best.post.id}`,
+			}
 		: null;
 }
 

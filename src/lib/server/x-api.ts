@@ -60,7 +60,7 @@ export function readBalance(body: unknown): number | null {
 }
 
 // 検索で見つけたポスト。引用した先は取らない（取ると、そのぶんも 1 件と数えられる）
-export type FoundPost = PostRead & { id: string };
+export type FoundPost = PostRead & { id: string; postedAt: Date | null };
 export type SearchResult =
 	| { outcome: "ok"; posts: FoundPost[] }
 	| { outcome: "rejected" | "unknown"; note: string };
@@ -72,6 +72,7 @@ function readSearch(body: unknown): FoundPost[] {
 			id: string;
 			text: string;
 			author_id: string;
+			created_at?: string;
 			possibly_sensitive?: boolean;
 			note_tweet?: { text?: string };
 			attachments?: { media_keys?: string[] };
@@ -94,6 +95,7 @@ function readSearch(body: unknown): FoundPost[] {
 	);
 	return (b?.data ?? []).map((t) => ({
 		id: t.id,
+		postedAt: t.created_at ? new Date(t.created_at) : null,
 		author: users.get(t.author_id) ?? null,
 		text: t.note_tweet?.text ?? t.text,
 		quoted: null,
@@ -269,23 +271,35 @@ export function xApi(fetchImpl: Fetch = fetch) {
 			}
 		},
 
-		// 直近（7 日）のポストを、式で探す。料金は、返ってきたポスト 1 件ごと（当たりが無ければかからない）
+		// 直近（7 日）のポストを、式で探す。料金は、返ってきたポスト 1 件ごと（当たりが無ければかからない）。
+		// archive は、全期間を探す口。契約によっては使えない（そのときは rejected）
 		async search(
 			accessToken: string,
 			// max は、1 度に返すポストの数（10〜100）。料金の上限でもある
-			p: { query: string; since: Date; max?: number },
+			p: {
+				query: string;
+				since: Date;
+				// ここより前のポストだけ（無ければ今まで）
+				until?: Date;
+				max?: number;
+				archive?: boolean;
+			},
 		): Promise<SearchResult> {
 			try {
 				const res = await call(
-					`${API}/tweets/search/recent?${new URLSearchParams({
-						query: p.query,
-						start_time: p.since.toISOString(),
-						max_results: String(p.max ?? 10),
-						"tweet.fields": "possibly_sensitive,attachments,note_tweet",
-						expansions: "author_id,attachments.media_keys",
-						"media.fields": "type,url",
-						"user.fields": "username",
-					})}`,
+					`${API}/tweets/search/${p.archive ? "all" : "recent"}?${new URLSearchParams(
+						{
+							query: p.query,
+							start_time: p.since.toISOString(),
+							...(p.until ? { end_time: p.until.toISOString() } : {}),
+							max_results: String(p.max ?? 10),
+							"tweet.fields":
+								"created_at,possibly_sensitive,attachments,note_tweet",
+							expansions: "author_id,attachments.media_keys",
+							"media.fields": "type,url",
+							"user.fields": "username",
+						},
+					)}`,
 					{ headers: bearer(accessToken) },
 				);
 				if (res.status >= 400 && res.status < 500)

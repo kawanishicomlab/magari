@@ -224,6 +224,7 @@ describe("search", () => {
 				id: "111",
 				text: "12/26(土) やります…",
 				author_id: "u1",
+				created_at: "2026-12-22T03:00:00.000Z",
 				note_tweet: { text: "12/26(土) やります。くわしくは画像で" },
 				attachments: { media_keys: ["m1", "m2"] },
 			},
@@ -269,6 +270,7 @@ describe("search", () => {
 			posts: [
 				{
 					id: "111",
+					postedAt: new Date("2026-12-22T03:00:00Z"),
 					author: "mio_myullkkr",
 					text: "12/26(土) やります。くわしくは画像で",
 					quoted: null,
@@ -277,6 +279,7 @@ describe("search", () => {
 				},
 				{
 					id: "222",
+					postedAt: null,
 					author: "EBE_Nippori",
 					text: "寒い",
 					quoted: null,
@@ -285,6 +288,14 @@ describe("search", () => {
 				},
 			],
 		});
+	});
+
+	it("archive なら、全期間を探す口に送る", async () => {
+		const { api, calls } = fake(() => json(200, body));
+		await api.search("at", { ...ask, archive: true, max: 50 });
+		const url = new URL(calls[0].url);
+		expect(url.pathname).toBe("/2/tweets/search/all");
+		expect(url.searchParams.get("max_results")).toBe("50");
 	});
 
 	it("当たりが無ければ、空で返す", async () => {
