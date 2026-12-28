@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	announceCandidates,
+	announceHints,
 	announceState,
 	flyerRequest,
 	flyerScores,
@@ -301,6 +302,11 @@ describe("packSearches", () => {
 		expect(eve.archiveQuery).toBe(`${from} (${dates} OR "漢検忘年会")`);
 	});
 
+	it("開催が 10 日より先の会は、「26日」を入れない（どの月の 26 日にも当たる）", () => {
+		const [far] = pack([target()], new Date("2026-12-10T00:00:00Z"));
+		expect(far.query).toBe(`${from} (${dates} OR "漢検忘年会")`);
+	});
+
 	it("同じ日の会は、1 つの式にまとめる（同じポストに、会の数だけ払わない）", () => {
 		const other = target({
 			title: "おせちバー 2 日目",
@@ -495,5 +501,20 @@ describe("flyerRequest", () => {
 		expect(
 			flyerScores({ answers: { i0: { type: "noul", noul: 0.9 } } }, 2),
 		).toEqual([0.9, 0]);
+	});
+});
+
+describe("announceHints", () => {
+	it("告知とは言い切れないポスト（0.2 以上 0.5 未満）を、確率の高い順に 3 件まで", () => {
+		expect(
+			announceHints(
+				[found("1"), found("2"), found("3"), found("4"), found("5")],
+				[0.1, 0.3, 0.9, 0.45, 0.2],
+			),
+		).toEqual([
+			{ url: "https://x.com/mio_myullkkr/status/4", score: 0.45 },
+			{ url: "https://x.com/mio_myullkkr/status/2", score: 0.3 },
+			{ url: "https://x.com/mio_myullkkr/status/5", score: 0.2 },
+		]);
 	});
 });

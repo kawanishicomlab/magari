@@ -37,6 +37,7 @@ async function open(locals: App.Locals, id: string) {
 			source: events.source,
 			hiddenAt: events.hiddenAt,
 			coverKey: events.coverKey,
+			hints: events.announceHints,
 			spaceX: actors.xHandle,
 			spaceMisskey: actors.misskey,
 		})
@@ -70,6 +71,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		// いま載っている、確かめられていない告知（外せる）
 		unverified: ev.urlUnverified ? ev.urlOverride : null,
 		search: xSearchLinks(ev),
+		// 検索で見つけたが、告知とは言い切れなかったポスト
+		hints: (ev.hints ?? []).map((h) => h.url),
 	};
 };
 
@@ -126,6 +129,7 @@ export const actions: Actions = {
 				postFacts: Object.keys(facts).length ? facts : null,
 				urlUnverified: verdict === "unverified",
 				announceScore: null,
+				announceHints: null,
 				// 主催本人が決めたら、外された回数は数え直す
 				...(ev.byHost ? { urlRemovals: 0 } : {}),
 				...(recover ? { coverKey } : {}),

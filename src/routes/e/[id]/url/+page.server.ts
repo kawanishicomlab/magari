@@ -93,6 +93,7 @@ export const actions: Actions = {
 				urlUnverified: false,
 				urlRemovals: 0,
 				announceScore: null,
+				announceHints: null,
 				// 機械が載せたポストを替えたら、そのポストは二度と載せない
 				...(ev.announceScore !== null &&
 				ev.urlOverride &&

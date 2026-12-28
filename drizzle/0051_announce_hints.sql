@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `announce_hints` text;

@@ -27,6 +27,7 @@ import {
 import { dayKey } from "#lib/date.ts";
 import {
 	announceCandidates,
+	announceHints,
 	announceState,
 	flyerRequest,
 	flyerScores,
@@ -61,8 +62,10 @@ const IMAGES_PER_RUN = 14;
 const JUDGE_BYTES = 1024 * 1024;
 // 1 度に見る会の数（式にまとめる前）
 const ROWS_PER_RUN = 150;
-// 開催がこの日数より先の会は、まだ探さない
+// 開催がこの日数より先の会は、毎日でなく FAR_EVERY_MS ごとに探す。直近の検索でさかのぼれるのは 7 日なので、
+// 先の会も 7 日より短い間隔で探しておかないと、早く出た告知を拾えない
 const AHEAD_DAYS = 30;
+const FAR_EVERY_MS = 6 * DAY_MS;
 // 直近の検索でさかのぼれるのは 7 日。はじめて探す会は、その少し手前から
 const BACK_MS = 7 * DAY_MS - 3_600_000;
 // はじめて探す会は、全期間の検索が使える契約なら、開催のこの日数前まで探す（写した会の告知の 9 割は、60 日前より後に出ていた）
@@ -106,6 +109,7 @@ export async function searchAnnounces(
 			coverKey: events.coverKey,
 			searchedAt: events.announceSearchedAt,
 			rejected: events.announceRejected,
+			score: events.announceScore,
 			spaceX: actors.xHandle,
 			spaceMisskey: actors.misskey,
 			spaceName: actors.name,
@@ -119,12 +123,20 @@ export async function searchAnnounces(
 				eq(events.status, "published"),
 				isNull(events.hiddenAt),
 				gte(events.startsAt, now),
-				lte(events.startsAt, new Date(now.getTime() + AHEAD_DAYS * DAY_MS)),
 				lt(events.urlRemovals, MAX_REMOVALS),
-				or(isNull(events.urlOverride), eq(events.urlUnverified, true)),
+				or(
+					isNull(events.urlOverride),
+					eq(events.urlUnverified, true),
+					// 機械が載せた告知に画像が無ければ、画像の付いた告知を探し続ける（あとから画像つきで出し直す主催は多い）
+					and(isNotNull(events.announceScore), isNull(events.coverKey)),
+				),
 				or(
 					isNull(events.announceSearchedAt),
-					lt(events.announceSearchedAt, new Date(now.getTime() - DAY_MS)),
+					lt(events.announceSearchedAt, new Date(now.getTime() - FAR_EVERY_MS)),
+					and(
+						lte(events.startsAt, new Date(now.getTime() + AHEAD_DAYS * DAY_MS)),
+						lt(events.announceSearchedAt, new Date(now.getTime() - DAY_MS)),
+					),
 				),
 			),
 		)
@@ -134,8 +146,11 @@ export async function searchAnnounces(
 	const optOuts = await listOptOuts(db);
 	// 探しようのない会（もう告知がポスト、主催もハコも分からない、掲載をやめた主催）は、探したことにして列から外す
 	const open = rows
+		.map((r) => ({ ...r, upgrade: r.score !== null && !r.urlUnverified }))
 		.filter(
-			(r) => announceState(r, false) !== "closed" && !optedOut(r, optOuts),
+			(r) =>
+				(r.upgrade || announceState(r, false) !== "closed") &&
+				!optedOut(r, optOuts),
 		)
 		.map((r) => ({
 			...r,
@@ -213,7 +228,11 @@ export async function searchAnnounces(
 		}
 		reads += posts.length;
 		for (const t of b.targets) {
-			const candidates = announceCandidates(t, posts, t.rejected ?? []);
+			// 画像を探している会は、いまの告知より良いもの（画像の付いたポスト）だけを見る
+			const candidates = announceCandidates(t, posts, [
+				...(t.rejected ?? []),
+				...(t.upgrade && t.urlOverride ? [t.urlOverride] : []),
+			]).filter((p) => !t.upgrade || p.images.length);
 			let scores: number[] = [];
 			if (candidates.length) {
 				// 読ませきれない会と、画像を写しきれない会は控えずに、次の回でもう一度
@@ -236,6 +255,14 @@ export async function searchAnnounces(
 			}
 			searched.push(t.id);
 			const post = pickAnnounce(t, candidates, scores);
+			if (!t.upgrade) {
+				const hints = announceHints(candidates, scores);
+				if (!post && hints.length)
+					await db
+						.update(events)
+						.set({ announceHints: hints })
+						.where(eq(events.id, t.id));
+			}
 			if (!post) continue;
 			// 写すのは、その会のフライヤーだと Clef が読んだ画像だけ。読ませられなければ、写さない（告知だけを載せる）
 			const shown = post.images.slice(0, Math.min(JUDGE_IMAGES, imagesLeft));
@@ -276,8 +303,10 @@ export async function searchAnnounces(
 			} catch (e) {
 				console.error(`announce flyer ${t.id}: ${e}`);
 			}
+			if (t.upgrade && !images.length) continue;
 			const coverKey =
 				(await putImageFlyers(env.MEDIA, env.IMAGES, t.id, images))[0] ?? null;
+			if (t.upgrade && !coverKey) continue;
 			const facts = postFacts(post.text);
 			// 確かめられていない告知を置き換えるときは、そのフライヤーも残さない
 			const recover = !!coverKey || t.urlUnverified;
@@ -286,6 +315,7 @@ export async function searchAnnounces(
 				.set({
 					urlOverride: post.url,
 					announceScore: post.score,
+					announceHints: null,
 					flyerUrl: post.url,
 					postFacts: Object.keys(facts).length ? facts : null,
 					urlUnverified: false,

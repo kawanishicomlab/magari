@@ -131,6 +131,7 @@ export function xSearchLinks(target: AnnounceTarget): {
 // 同じ日の会は 1 つの式にまとめる（店の「今週の予定」のようなポストに、会の数だけ払わない）。まとめるのは、前に探した時刻（since）も同じ会だけ。
 // archiveQuery は、全期間を探すときの式。「26日」「本日」は入れない（どの月の 26 日にも、どの日の「本日」にも当たる）
 const SEARCH_ACCOUNTS = 6;
+const BARE_DAY_MS = 10 * 86_400_000;
 const QUERY_MAX = 512;
 const jstDay = (at: Date) =>
 	new Date(at.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
@@ -161,7 +162,10 @@ export function packSearches<T extends AnnounceTarget & { since: Date }>(
 			dates: [`"${m}/${d}"`, `"${m}月${d}日"`, `"${m}.${d}"`],
 			name: fold(head).length >= 4 ? `"${head}"` : null,
 			loose: [
-				`"${d}日"`,
+				// 「26日」とだけ書くのは、開催が近いときだけ。先の会で探すと、どの月の 26 日にも当たる
+				...(t.startsAt.getTime() - now.getTime() < BARE_DAY_MS
+					? [`"${d}日"`]
+					: []),
 				...(day === today ? ['"本日"', '"今日"', '"今夜"'] : []),
 				...(day === tomorrow ? ['"明日"'] : []),
 			],
@@ -333,6 +337,21 @@ export function flyerRequest(
 export const flyerScores = (output: ClefOutput, count: number): number[] =>
 	Array.from({ length: count }, (_, i) => output.answers[`i${i}`]?.noul ?? 0);
 
+// 告知とは言い切れなかった候補。会の「告知を知らせる」ページに出して、人に選んでもらう（events.announce_hints）
+const HINT_MIN = 0.2;
+const HINTS = 3;
+export type AnnounceHint = { url: string; score: number };
+const postUrl = (p: Found) => `https://x.com/${p.author}/status/${p.id}`;
+export const announceHints = (
+	posts: Found[],
+	scores: number[],
+): AnnounceHint[] =>
+	posts
+		.map((p, i) => ({ url: postUrl(p), score: scores[i] ?? 0 }))
+		.filter((h) => h.score >= HINT_MIN && h.score < THRESHOLD)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, HINTS);
+
 // 候補から、告知にするものを選ぶ。確率が THRESHOLD 以上のものだけ。
 // 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは確率の高い順
 export const THRESHOLD = 0.5;
@@ -353,7 +372,7 @@ export function pickAnnounce<P extends Found>(
 		? {
 				...best.post,
 				score: best.score,
-				url: `https://x.com/${best.post.author}/status/${best.post.id}`,
+				url: postUrl(best.post),
 			}
 		: null;
 }

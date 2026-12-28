@@ -216,6 +216,10 @@ export const events = sqliteTable(
 		announceRejected: text("announce_rejected", { mode: "json" }).$type<
 			string[]
 		>(),
+		// 検索で見つけたが、告知とは言い切れなかったポスト（確率 0.2〜0.5）。「告知を知らせる」ページに出して、人に選んでもらう
+		announceHints: text("announce_hints", { mode: "json" }).$type<
+			{ url: string; score: number }[]
+		>(),
 		// 自動のビラの型と差し色（開けた人が選んだもの）。無ければ ID から決まる
 		flyerVariant: text("flyer_variant"),
 		flyerColor: text("flyer_color"),

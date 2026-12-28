@@ -32,4 +32,18 @@ let { data, form }: PageProps = $props();
 	{:else}
 		<p class="text-sm text-muted">見直す告知はありません。</p>
 	{/each}
+	<h2 class="mt-10 mb-2 text-sm">告知かもしれないポストのある会</h2>
+	<p class="mb-3 text-sm text-muted">機械が言い切れなかった候補があります。会の「告知を知らせる」ページで選べます。</p>
+	{#each data.hinted as e (e.id)}
+		<p class="text-sm"><a href="/e/{e.id}/announce">{formatDay(e.startsAt)}・{e.title}</a></p>
+	{:else}
+		<p class="text-sm text-muted">ありません。</p>
+	{/each}
+
+	<h2 class="mt-10 mb-2 text-sm">読んだポスト</h2>
+	{#each data.reads as r (r.day)}
+		<p class="text-sm">{r.day}・{r.posts} 件（${(r.posts * 0.005).toFixed(2)}）{r.stopped ? '・X に断られて止めた' : ''}</p>
+	{:else}
+		<p class="text-sm text-muted">まだ読んでいません。</p>
+	{/each}
 </section>

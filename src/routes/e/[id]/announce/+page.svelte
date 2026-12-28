@@ -30,6 +30,20 @@ let { data, form }: PageProps = $props();
 		</div>
 	{/if}
 
+	{#if data.hints.length}
+		<div class="mt-8 border-t border-line pt-6">
+			<h2 class="text-sm">告知かもしれないポスト</h2>
+			<p class="mt-1 text-xs text-muted">主催かお店のポストから、機械が見つけたものです。開いて確かめて、この会の告知なら知らせてください。</p>
+			{#each data.hints as url (url)}
+				<form method="POST" action="?/set" class="mt-3 flex items-center gap-3">
+					<input type="hidden" name="url" value={url} />
+					<a href={url} class="min-w-0 flex-1 truncate text-sm underline underline-offset-2 hover:text-accent-ink" rel="noopener nofollow" target="_blank">{url}</a>
+					<button type="submit" class="btn shrink-0 text-xs">これが告知</button>
+				</form>
+			{/each}
+		</div>
+	{/if}
+
 	<form method="POST" action="?/set" class="mt-8 space-y-4 border-t border-line pt-6">
 		{#if form?.error}<p class="notice" role="alert">{form.error}</p>{/if}
 		<div class="text-sm text-muted">

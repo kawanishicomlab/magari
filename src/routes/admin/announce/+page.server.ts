@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { fail } from "@sveltejs/kit";
-import { and, asc, eq, gte, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull } from "drizzle-orm";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { warmCard } from "#lib/server/card.ts";
-import { events } from "#lib/server/db/schema.ts";
+import { events, xReads } from "#lib/server/db/schema.ts";
 import { deleteMedia } from "#lib/server/media.ts";
 import { mediaUrl } from "#lib/types.ts";
 import type { Actions, PageServerLoad } from "./$types";
@@ -25,7 +25,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 			and(isNotNull(events.announceScore), gte(events.startsAt, new Date())),
 		)
 		.orderBy(asc(events.announceScore), asc(events.startsAt));
+	// 人に選んでもらうのを待っている、告知かもしれないポストのある会
+	const hinted = await locals.db
+		.select({ id: events.id, title: events.title, startsAt: events.startsAt })
+		.from(events)
+		.where(
+			and(isNotNull(events.announceHints), gte(events.startsAt, new Date())),
+		)
+		.orderBy(asc(events.startsAt));
 	return {
+		hinted,
+		// 日ごとに読んだポストの数（1 件 $0.005）
+		reads: await locals.db
+			.select({ day: xReads.day, posts: xReads.posts, stopped: xReads.stopped })
+			.from(xReads)
+			.orderBy(desc(xReads.day))
+			.limit(7),
 		found: rows.map(({ coverKey, ...r }) => ({
 			...r,
 			flyer: mediaUrl(coverKey),
