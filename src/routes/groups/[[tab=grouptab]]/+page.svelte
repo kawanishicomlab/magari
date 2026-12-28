@@ -68,7 +68,10 @@ const squeeze = $derived(narrow ? 9 : 1);
 // 狭い画面では、左右に壁を立てて、図を画面の幅に収める（重なりを解くと外へ押し出され、絞るだけでは名前が画面から切れる）。
 // 壁から離す距離は、下にぶら下げる名前の幅の半分（グループの名前は、狭い画面では 10.5rem まで）
 let vw = $state(0);
-const wall = $derived(narrow && vw ? vw / 2 : undefined);
+// 広い画面でも壁は立てる（グループが増えると横へ広がり、端のグループが画面の外へ出る）。サーバーは幅を知らないので、
+// 1024px の幅で出し、それより狭い画面ではブラウザで置き直す
+const WIDE = 1024;
+const wall = $derived(vw && vw < WIDE ? vw / 2 : WIDE / 2);
 const HUB_HALF = 90;
 const NODE_HALF = 46;
 // ばねの長さ（グループの顔からハコまで）。束ねているハコが多いほど長く（輪に並びきるように）。
@@ -141,13 +144,24 @@ const world = $derived.by(() => {
 				loose: true,
 			})),
 	);
+	// ハコを持たないグループは、会がいちばん多く開かれているグループのそばから始める。
+	// 狭い画面では、縦の列で相手のすぐ上か下に積む（輪の上から始めると、次のグループとのあいだに割り込んで絡む）
+	const host = (g: (typeof groups)[number]) =>
+		g.spaces ? undefined : ties.find((t) => t.a === `g:${g.handle}`);
+	const guests = (handle: string) =>
+		groups.filter((g) => host(g)?.b === `g:${handle}`);
+	const stacked = groups
+		.filter((g) => !host(g))
+		.flatMap((g) => {
+			const [above, below] = [1, 0].map((odd) =>
+				guests(g.handle).filter((_, i) => i % 2 === odd),
+			);
+			return [...above, g, ...below];
+		});
 	const bodies = seed(
 		[
-			...groups.map((g) => {
-				// ハコを持たないグループは、会がいちばん多く開かれているグループのそばから始める
-				const tie = g.spaces
-					? undefined
-					: ties.find((t) => t.a === `g:${g.handle}`);
+			...(narrow ? stacked : groups).map((g) => {
+				const tie = narrow ? undefined : host(g);
 				return {
 					id: `g:${g.handle}`,
 					r: HUB,
@@ -168,7 +182,7 @@ const world = $derived.by(() => {
 				};
 			}),
 		],
-		wall !== undefined,
+		narrow,
 	);
 	const springs: Spring[] = members.flatMap((s) =>
 		s.groups
@@ -182,10 +196,9 @@ const world = $derived.by(() => {
 	const forces = [...springs, ...ties];
 	settle(bodies, forces, squeeze, wall);
 	// 図の大きさは、落ち着いた配置で決める（掴んで動かしても変えない）
-	const xs = bodies.map((b) => b.x);
 	const ys = bodies.map((b) => b.y);
-	// 壁があれば、図は壁から壁まで（画面の幅ちょうど）
-	const left = wall ? -wall : Math.min(...xs) - HUB - PAD;
+	// 図は壁から壁まで（狭い画面では、画面の幅ちょうど）
+	const left = -wall;
 	const top = Math.min(...ys) - HUB - PAD;
 	return {
 		bodies,
@@ -195,7 +208,7 @@ const world = $derived.by(() => {
 		members,
 		left,
 		top,
-		width: wall ? wall * 2 : Math.max(...xs) + HUB + PAD - left,
+		width: wall * 2,
 		height: Math.max(...ys) + HUB + PAD + 24 - top,
 	};
 });
@@ -358,7 +371,7 @@ $effect(() => {
 					{@const p = spot(`s:${m.handle}`)}
 					<a href="/@{m.handle}" class="cosmos-node group" class:faded={faded(m.groups.map((g) => g.handle))} style="left: {p.x}px; top: {p.y}px" title={m.name} aria-label={m.name} draggable="false" onpointerenter={(e) => hover(e, ofSpace(m))} onpointerleave={(e) => hover(e, null)} onfocus={(e) => tabbed(e, ofSpace(m))} onblur={() => (focus = null)} onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
 						<span class="big-face cosmos-face relative block h-11 w-11">{@render bigFace({ handle: m.handle, name: m.name, kind: 'space', avatarUrl: m.avatarUrl }, m.headerUrl)}</span>
-						<span class="cosmos-label group-hover:text-accent-ink">{#each chunks(shortName(m)) as w, i (i)}{w}<wbr />{/each}</span>
+						<span class="cosmos-label group-hover:text-accent-ink">{#each chunks(shortName(m)) as w, i (i)}{#if w.length > 7 && !/\s/.test(w)}<span class="cosmos-long">{w}</span>{:else}{w}{/if}<wbr />{/each}</span>
 					</a>
 				{/each}
 				{#each groups as g (g.handle)}
@@ -548,7 +561,7 @@ $effect(() => {
 		transition: opacity 0.2s;
 	}
 	/* 隠すのは、置き直しを待つあいだだけ。スクリプトが動かなくても、しばらくすれば出る（広い画面の配置のまま） */
-	@media (max-width: 39.99rem) {
+	@media (max-width: 63.99rem) {
 		.cosmos:not(.placed) {
 			animation: cosmos-wait 2.5s;
 		}
@@ -563,8 +576,8 @@ $effect(() => {
 		position: relative;
 		margin-inline: auto;
 	}
-	/* 狭い画面では、図は画面の幅ちょうど。端のグループの明かりが、横の送りを作らないように切る */
-	@media (max-width: 39.99rem) {
+	/* 画面が図より狭ければ、図は画面の幅ちょうど。端のグループの明かりが、横の送りを作らないように切る */
+	@media (max-width: 63.99rem) {
 		.cosmos-stage {
 			overflow-x: clip;
 		}
@@ -713,7 +726,7 @@ $effect(() => {
 		display: -webkit-box;
 		overflow: hidden;
 		/* 隣のハコとの間隔（NODE の 2 倍）に収め、輪の上で名前どうしを重ねない */
-		width: 5rem;
+		width: 5.5rem;
 		text-wrap: balance;
 		word-break: keep-all;
 		-webkit-box-orient: vertical;
@@ -725,6 +738,11 @@ $effect(() => {
 		line-height: 1.25;
 		overflow-wrap: anywhere;
 		transition: color 0.2s;
+	}
+	/* 1 行に入らない長い語（切れ目の無いカタカナ）は、中で折ってよい。長音や小さい字を行の頭に送らない */
+	.cosmos-long {
+		word-break: normal;
+		line-break: strict;
 	}
 	@media (hover: hover) {
 		.cosmos-node:hover > .cosmos-face {
