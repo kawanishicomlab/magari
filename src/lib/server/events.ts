@@ -614,6 +614,10 @@ export async function listTags(db: Db, now = new Date()): Promise<Tag[]> {
 	);
 }
 
+// つながりに数える会は、この日数だけ前から。1 度きりの会では結ばない
+const TIE_DAYS = 180;
+const TIE_MIN = 2;
+
 // グループの一覧（/groups）。団体を、束ねているハコの数と、今から先の会の数を添えて並べる。
 // 一覧に出さない団体（visibility）は出さず、ハコの数にも一覧に出さないハコは数えない
 export async function listGroups(
@@ -621,7 +625,7 @@ export async function listGroups(
 	now = new Date(),
 ): Promise<GroupSummary[]> {
 	const lists = visibilitiesWhere("lists");
-	const [groups, spaces, tags, held] = await Promise.all([
+	const [groups, spaces, tags, held, hosted] = await Promise.all([
 		db
 			.select({
 				id: actors.id,
@@ -665,7 +669,30 @@ export async function listGroups(
 				),
 			)
 			.groupBy(events.groupId, events.area),
+		// つながり: 団体の会が、どの団体のハコで開かれてきたか（この半年と、今から先）
+		db
+			.select({
+				groupId: events.groupId,
+				hostId: actorGroups.groupId,
+				held: count(),
+			})
+			.from(events)
+			.innerJoin(actorGroups, eq(actorGroups.actorId, events.spaceActorId))
+			.innerJoin(actors, eq(actors.id, events.spaceActorId))
+			.where(
+				and(
+					eq(events.status, "published"),
+					inArray(events.visibility, lists),
+					isNull(events.hiddenAt),
+					gte(events.startsAt, new Date(now.getTime() - TIE_DAYS * 86400_000)),
+					ne(events.groupId, actorGroups.groupId),
+					isNull(actors.hiddenAt),
+					inArray(actors.visibility, lists),
+				),
+			)
+			.groupBy(events.groupId, actorGroups.groupId),
 	]);
+	const handles = new Map(groups.map((g) => [g.id, g.handle]));
 	const housed = new Map<string | null, number>();
 	const areas = new Map<string | null, Set<string>>();
 	const addArea = (groupId: string | null, area: string | null) => {
@@ -687,6 +714,13 @@ export async function listGroups(
 			areas: [...(areas.get(id) ?? [])].sort(compareArea),
 			upcoming: upcoming.get(g.handle) ?? 0,
 			unofficial: !managed,
+			ties: hosted
+				.filter((t) => t.groupId === id && t.held >= TIE_MIN)
+				.flatMap((t) => {
+					const handle = handles.get(t.hostId);
+					return handle ? [{ handle, held: t.held }] : [];
+				})
+				.sort((a, b) => b.held - a.held || a.handle.localeCompare(b.handle)),
 		}))
 		.sort(
 			(a, b) =>

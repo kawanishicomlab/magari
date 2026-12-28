@@ -19,7 +19,8 @@ export type Body = {
 	// 縄張りどうしも重ねないが、同じ物を分け合う団は重なってよい
 	turf?: number;
 };
-export type Spring = { a: string; b: string; length: number };
+// loose は、ゆるいつながり（引き寄せるだけ）。縄張りの中には入れず、同じ物を分け合う仲にも数えない
+export type Spring = { a: string; b: string; length: number; loose?: boolean };
 
 const REPULSION = 3000;
 const SPRING = 0.12;
@@ -72,6 +73,7 @@ export function step(
 	const at = new Map(bodies.map((b) => [b.id, b]));
 	const kin = new Map<string, Set<string>>();
 	for (const s of springs) {
+		if (s.loose) continue;
 		kin.set(s.a, (kin.get(s.a) ?? new Set()).add(s.b));
 		kin.set(s.b, (kin.get(s.b) ?? new Set()).add(s.a));
 	}

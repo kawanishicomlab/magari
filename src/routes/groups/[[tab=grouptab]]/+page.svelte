@@ -116,14 +116,47 @@ const world = $derived.by(() => {
 	const size = new Map(groups.map((g) => [g.handle, g.spaces]));
 	// グループは縄張りを持ち、よそのハコとグループを内側に入れない（グループの境が見える。ハコを分け合うグループは重なる）。
 	// ハコは、入っているグループの輪の上から始める。狭い画面では、グループを縦 1 列に積んで始める
+	// つながり（会が、よそのグループのハコでよく開かれている）は、ゆるいばねで相手の縄張りの縁まで寄せる。
+	// 縄張りの中には入れない（ハコを分け合う仲とは別）。互いに結び合う 2 つは、1 本にする
+	const turf = (handle: string) => {
+		const spaces = size.get(handle);
+		return spaces ? reach(spaces) + 20 : undefined;
+	};
+	const ties: Spring[] = groups.flatMap((g) =>
+		g.ties
+			.filter(
+				(t) =>
+					shown.has(t.handle) &&
+					!(
+						g.handle > t.handle &&
+						groups
+							.find((o) => o.handle === t.handle)
+							?.ties.some((b) => b.handle === g.handle)
+					),
+			)
+			.map((t) => ({
+				a: `g:${g.handle}`,
+				b: `g:${t.handle}`,
+				length: (turf(g.handle) ?? HUB) + (turf(t.handle) ?? HUB) + 28,
+				loose: true,
+			})),
+	);
 	const bodies = seed(
 		[
-			...groups.map((g) => ({
-				id: `g:${g.handle}`,
-				r: HUB,
-				half: HUB_HALF,
-				turf: g.spaces ? reach(g.spaces) + 20 : undefined,
-			})),
+			...groups.map((g) => {
+				// ハコを持たないグループは、会がいちばん多く開かれているグループのそばから始める
+				const tie = g.spaces
+					? undefined
+					: ties.find((t) => t.a === `g:${g.handle}`);
+				return {
+					id: `g:${g.handle}`,
+					r: HUB,
+					half: HUB_HALF,
+					turf: turf(g.handle),
+					near: tie?.b,
+					far: tie?.length,
+				};
+			}),
 			...members.map((s) => {
 				const home = s.groups.find((g) => shown.has(g.handle))?.handle ?? "";
 				return {
@@ -146,7 +179,8 @@ const world = $derived.by(() => {
 				length: reach(size.get(g.handle) ?? 0),
 			})),
 	);
-	settle(bodies, springs, squeeze, wall);
+	const forces = [...springs, ...ties];
+	settle(bodies, forces, squeeze, wall);
 	// 図の大きさは、落ち着いた配置で決める（掴んで動かしても変えない）
 	const xs = bodies.map((b) => b.x);
 	const ys = bodies.map((b) => b.y);
@@ -156,6 +190,8 @@ const world = $derived.by(() => {
 	return {
 		bodies,
 		springs,
+		ties,
+		forces,
 		members,
 		left,
 		top,
@@ -184,7 +220,7 @@ let frame = 0;
 function tick() {
 	if (!live) return;
 	const next = live.map((b) => ({ ...b }));
-	step(next, world.springs, heat, squeeze, wall);
+	step(next, world.forces, heat, squeeze, wall);
 	live = next;
 	if (!held) heat *= 0.94;
 	frame = heat > 0.02 || held ? requestAnimationFrame(tick) : 0;
@@ -311,6 +347,12 @@ $effect(() => {
 						{@const q = spot(l.b)}
 						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} class:lit={lit(l.a.slice(2), l.b.slice(2))} class:faded={faded([l.a.slice(2)])} />
 					{/each}
+					{#each world.ties as l (l.a + l.b)}
+						{@const p = spot(l.a)}
+						{@const q = spot(l.b)}
+						{@const ends = [l.a.slice(2), l.b.slice(2)]}
+						<line x1={p.x} y1={p.y} x2={q.x} y2={q.y} class="tie" class:lit={!focus?.space && ends.some((h) => focus?.groups.includes(h))} class:faded={faded(ends)} />
+					{/each}
 				</svg>
 				{#each world.members as m (m.handle)}
 					{@const p = spot(`s:${m.handle}`)}
@@ -333,7 +375,7 @@ $effect(() => {
 				{/each}
 			</div>
 		</div>
-		<p class="mt-3 text-center text-xs text-dim">顔は掴んで動かせます。<span class="tap-hint">グループに触れるとつながりが浮き、もう一度で開きます。</span>線は、ハコが入っているグループです。</p>
+		<p class="mt-3 text-center text-xs text-dim">顔は掴んで動かせます。<span class="tap-hint">グループに触れるとつながりが浮き、もう一度で開きます。</span>線は、ハコが入っているグループです。{#if world.ties.length}点線は、会がよく開かれているハコのグループです。{/if}</p>
 	{:else}
 		<!-- プラカード: 集まりの目印に掲げる札（ハコが店先の立て看板なら、グループは人が持って集まる札）。
 		     ほかのカードと同じ暗い面の板に、名前を標語のように大きく置き、板の下へ細い持ち手を長く出す。素材は足さず、輪郭と字の大きさで見せる。
@@ -555,6 +597,11 @@ $effect(() => {
 		transition:
 			stroke 0.25s,
 			opacity 0.25s;
+	}
+	/* つながり（会がよく開かれている）は、点線 */
+	.cosmos-lines .tie {
+		stroke-dasharray: 2 7;
+		stroke-width: 1.5;
 	}
 	.cosmos-lines .lit {
 		stroke: var(--color-accent);

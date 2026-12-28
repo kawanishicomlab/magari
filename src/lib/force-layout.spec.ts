@@ -77,6 +77,37 @@ describe("settle", () => {
 		settle(bodies, springs);
 		expect(dist(by(bodies, "a"), by(bodies, "b"))).toBeLessThan(400);
 	});
+	it("ゆるいばね（loose）は、相手を縄張りの縁まで引き寄せるが、中には入れない", () => {
+		const far = () => {
+			const { bodies, springs } = world();
+			by(bodies, "a").turf = 200;
+			by(bodies, "b").turf = 200;
+			return { bodies, springs };
+		};
+		const free = far();
+		settle(free.bodies, free.springs);
+		const tied = far();
+		tied.springs.push({ a: "a", b: "lone", length: 240, loose: true });
+		settle(tied.bodies, tied.springs);
+		const gap = (w: { bodies: Body[] }) =>
+			dist(by(w.bodies, "a"), by(w.bodies, "lone"));
+		expect(gap(tied)).toBeGreaterThanOrEqual(240 - 0.5);
+		expect(gap(tied)).toBeLessThan(gap(free));
+		expect(gap(tied)).toBeLessThan(300);
+	});
+	it("ゆるいばねで同じ相手につながる団は、縄張りを重ねない", () => {
+		const { bodies, springs } = world();
+		by(bodies, "a").turf = 200;
+		by(bodies, "b").turf = 200;
+		springs.push(
+			{ a: "a", b: "lone", length: 240, loose: true },
+			{ a: "b", b: "lone", length: 240, loose: true },
+		);
+		settle(bodies, springs);
+		expect(dist(by(bodies, "a"), by(bodies, "b"))).toBeGreaterThanOrEqual(
+			400 - 0.5,
+		);
+	});
 	it("落ち着いたあと、どの 2 つも重ならない", () => {
 		const { bodies, springs } = world();
 		settle(bodies, springs);

@@ -19,6 +19,8 @@ export type GroupSummary = Tag & {
 	areas: string[];
 	// バナーの写真（プラカードと顔ぶれで出す）
 	headerUrl: string | null;
+	// つながり: この団体の会が、よく開かれているハコの団体（会の数の多い順）。運営が書くのでなく、会から数える
+	ties: { handle: string; held: number }[];
 };
 
 // イベントの一覧に出すタグ（/api/groups）
