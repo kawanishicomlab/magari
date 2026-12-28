@@ -216,3 +216,86 @@ describe("残高", () => {
 		expect(await dead.api.credits("app")).toBeNull();
 	});
 });
+
+describe("search", () => {
+	const body = {
+		data: [
+			{
+				id: "111",
+				text: "12/26(土) やります…",
+				author_id: "u1",
+				note_tweet: { text: "12/26(土) やります。くわしくは画像で" },
+				attachments: { media_keys: ["m1", "m2"] },
+			},
+			{ id: "222", text: "寒い", author_id: "u2", possibly_sensitive: true },
+		],
+		includes: {
+			users: [
+				{ id: "u1", username: "mio_myullkkr" },
+				{ id: "u2", username: "EBE_Nippori" },
+			],
+			media: [
+				{
+					media_key: "m1",
+					type: "photo",
+					url: "https://pbs.twimg.com/media/a.jpg",
+				},
+				{ media_key: "m2", type: "video" },
+			],
+		},
+	};
+	const ask = { query: "(from:a) -is:retweet", since: new Date(0) };
+
+	it("式と、いつから先かを付けて、直近のポストを探す", async () => {
+		const { api, calls } = fake(() => json(200, body));
+		await api.search("at", {
+			...ask,
+			since: new Date("2026-12-20T00:00:00Z"),
+		});
+		const url = new URL(calls[0].url);
+		expect(url.origin + url.pathname).toBe(
+			"https://api.x.com/2/tweets/search/recent",
+		);
+		expect(url.searchParams.get("query")).toBe("(from:a) -is:retweet");
+		expect(url.searchParams.get("start_time")).toBe("2026-12-20T00:00:00.000Z");
+		expect(url.searchParams.get("max_results")).toBe("10");
+		expect(calls[0].headers.get("authorization")).toBe("Bearer at");
+	});
+
+	it("投稿した人・長い本文・写真・閲覧注意を読む", async () => {
+		const { api } = fake(() => json(200, body));
+		expect(await api.search("at", ask)).toEqual({
+			outcome: "ok",
+			posts: [
+				{
+					id: "111",
+					author: "mio_myullkkr",
+					text: "12/26(土) やります。くわしくは画像で",
+					quoted: null,
+					images: ["https://pbs.twimg.com/media/a.jpg?name=large"],
+					sensitive: false,
+				},
+				{
+					id: "222",
+					author: "EBE_Nippori",
+					text: "寒い",
+					quoted: null,
+					images: [],
+					sensitive: true,
+				},
+			],
+		});
+	});
+
+	it("当たりが無ければ、空で返す", async () => {
+		const { api } = fake(() => json(200, { meta: { result_count: 0 } }));
+		expect(await api.search("at", ask)).toEqual({ outcome: "ok", posts: [] });
+	});
+
+	it("断られたら rejected、落ちていたら unknown", async () => {
+		const no = fake(() => json(403, { title: "Forbidden" }));
+		expect((await no.api.search("at", ask)).outcome).toBe("rejected");
+		const down = fake(() => json(503, {}));
+		expect((await down.api.search("at", ask)).outcome).toBe("unknown");
+	});
+});

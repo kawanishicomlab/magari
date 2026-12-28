@@ -77,7 +77,7 @@ export function judgeAnnounce(
 		: "unverified";
 }
 
-// 告知のポストを X で探すための検索。こちらでは探さず（運営は集めて回らない）、知らせる人が自分の X で開く。
+// 告知のポストを、人が X で探すための検索。知らせる人が自分の X で開く（機械が探すほうは、下の xSearchQuery）。
 // 絞り込みの強い順に 3 つ。どれも新しい順（告知は開催の近くに出るので、上から見れば早い）
 // byDate: 主催とハコのポストと、ハコに宛てたポスト（予定表に名前の無い主催は、店を @ で呼んでいることが多い）のうち、会の日付を書いたもの
 // byTitle: 題を書いたポスト。誰のものでも（人が見つけた告知の 6 割は、予定表からは分からないアカウントが出していた）
@@ -117,6 +117,48 @@ export function xSearchLinks(target: AnnounceTarget): {
 			? link(`(${from.join(" OR ")}) filter:media`)
 			: null,
 	};
+}
+
+// 告知のポストを、X の公式の API で探すための式（src/lib/server/announce-search.ts）。
+// 主催とハコのポストのうち、会の日付か題を書いたもの。料金は返ってきたポストの数で決まるので、judgeAnnounce が通す形にだけ絞る
+const SEARCH_ACCOUNTS = 6;
+export function xSearchQuery(target: AnnounceTarget): string | null {
+	const hosts = [...new Set(hostsOf(target))];
+	const accounts = (
+		target.spaceX && !hosts.includes(target.spaceX.toLowerCase())
+			? [...hosts, target.spaceX]
+			: hosts
+	).slice(0, SEARCH_ACCOUNTS);
+	if (!accounts.length) return null;
+	const jst = new Date(target.startsAt.getTime() + JST_OFFSET_MS);
+	const m = jst.getUTCMonth() + 1;
+	const d = jst.getUTCDate();
+	const name = target.title
+		.normalize("NFKC")
+		.replace(BRACKETED, "")
+		.replaceAll('"', "")
+		.trim();
+	const words = [`"${m}/${d}"`, `"${m}月${d}日"`, `"${d}日"`];
+	if (fold(name).length >= 4) words.push(`"${name}"`);
+	return `(${accounts.map((a) => `from:${a}`).join(" OR ")}) -is:retweet (${words.join(" OR ")})`;
+}
+
+// 見つかったポストから、告知にするものを選ぶ。機械が確かめられたものだけ（確かめられないポストを、機械では載せない）。
+// 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは返ってきた順（新しい順）
+export function pickAnnounce<P extends PostRead & { id: string }>(
+	target: AnnounceTarget,
+	posts: P[],
+): (P & { url: string }) | null {
+	const hosts = hostsOf(target);
+	const rank = (p: P) =>
+		(hosts.includes(p.author?.toLowerCase() ?? "") ? 0 : 2) +
+		(p.images.length ? 0 : 1);
+	const [best] = posts
+		.filter((p) => judgeAnnounce(target, p) === "accept")
+		.sort((a, b) => rank(a) - rank(b));
+	return best
+		? { ...best, url: `https://x.com/${best.author}/status/${best.id}` }
+		: null;
 }
 
 // 確かめられなかった告知が、1 つの会でこの回数外されたら、知らせを受け付けなくなる（貼り替え合いを止めて、運営に知らせる）

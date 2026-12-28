@@ -18,4 +18,10 @@ describe("cronPaths", () => {
 	});
 });
 
+describe("cronPaths（告知を探す回）", () => {
+	it("毎時 35 分の回は、告知のポストを探すだけ（取り込みと、外への要求の数を分ける）", () => {
+		expect(cronPaths("35 * * * *", true)).toEqual(["/api/admin/announce"]);
+	});
+});
+
 const DIGEST_CRON = "50 2 * * *";

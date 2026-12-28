@@ -18,7 +18,8 @@
 	// 毎時 15 分に worker.ts の scheduled が走る: 繰り返しの間の先の回を足し、vars に IMPORT_ENABLED=1 があれば外部カレンダーを取り込む。
 	// 毎日 02:50 UTC（11:50 JST）は運営の X と Misskey に、「きょうの会」を投稿する回（src/lib/cron.ts が式で見分ける）。
 	// 取り込みを止めるときは IMPORT_ENABLED だけを消す（この triggers を消すと、繰り返しの間が先へ延びなくなる）
-	"triggers": { "crons": ["15 * * * *", "50 2 * * *"] },
+	// 毎時 35 分は、写した会の告知のポストを X の API で探す回（vars に ANNOUNCE_SEARCH_ENABLED=1 があれば。取り込みとは外への要求の数を分ける）
+	"triggers": { "crons": ["15 * * * *", "35 * * * *", "50 2 * * *"] },
 	// 読み取りが東京 PoP に近くなるよう primary は apac に置く（wrangler d1 create --location apac）
 	"d1_databases": [
 		{
@@ -73,6 +74,9 @@
 		"PUBLIC_ORIGIN": "https://magari.cc",
 		// 外部カレンダーの取り込みを動かす。見本用の IMPORT_SAMPLES は本番に置かない（店の写真と X のアイコンは写すが、紹介文は写さない）
 		"IMPORT_ENABLED": "1",
+		// 写した会の告知のポストを、X の公式の API で探す（src/lib/server/announce-search.ts）。止めるときは、この行を消す。
+		// 読んだポスト 1 件ごとに料金がかかる（1 日の上限は DAILY_READS）
+		"ANNOUNCE_SEARCH_ENABLED": "1",
 		// 運営者の handle。/admin/reports（連絡の受信箱と掲載拒否リスト）を見られる
 		"ADMIN_HANDLE": "hitalin",
 		// 通知（Web Push）の公開鍵。ブラウザに渡す。対の秘密鍵は secret の VAPID_PRIVATE_KEY（README）。

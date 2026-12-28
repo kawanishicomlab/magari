@@ -206,6 +206,9 @@ export const events = sqliteTable(
 		// 写した会で、告知のポスト（flyer_url）の本文から読んだ時刻と料金。本文そのものは持たない。
 		// 取り込みが、予定表に時刻や料金の無い会に使う
 		postFacts: text("post_facts", { mode: "json" }).$type<PostFacts>(),
+		// 写した会で、告知のポストを X の API で最後に探した時刻（src/lib/server/announce-search.ts）。
+		// 次に探すのは、ここから先のポストだけ（同じポストに 2 度払わない）
+		announceSearchedAt: timestamp("announce_searched_at"),
 		// 自動のビラの型と差し色（開けた人が選んだもの）。無ければ ID から決まる
 		flyerVariant: text("flyer_variant"),
 		flyerColor: text("flyer_color"),
@@ -404,6 +407,15 @@ export const botPosts = sqliteTable(
 	},
 	(t) => [primaryKey({ columns: [t.channel, t.day, t.seq] })],
 );
+
+// 告知を探して X の API で読んだポストの数（1 件ごとに料金がかかる）。1 行 = JST の 1 日。
+// 1 日の上限と、残高の減り方の見込み（digest-send.ts の overspent）に使う
+export const xReads = sqliteTable("x_reads", {
+	day: text("day").primaryKey(),
+	posts: integer("posts").notNull().default(0),
+	// X に断られたので、その日はもう探さない（毎時たずね直して、毎時知らせない）
+	stopped: integer("stopped", { mode: "boolean" }).notNull().default(false),
+});
 
 // 送り先ごとの、つないだアカウントと設定。1 行 = 1 つの送り先
 export const botChannels = sqliteTable("bot_channels", {

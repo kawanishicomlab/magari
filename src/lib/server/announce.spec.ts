@@ -4,7 +4,9 @@ import {
 	isHostX,
 	judgeAnnounce,
 	optedOut,
+	pickAnnounce,
 	xSearchLinks,
+	xSearchQuery,
 } from "./announce";
 
 const event = {
@@ -258,5 +260,75 @@ describe("xSearchLinks", () => {
 		expect(q(xSearchLinks({ ...event, title: "[ルカさん]" }).byTitle)).toBe(
 			`[ルカさん] ${span}`,
 		);
+	});
+});
+
+describe("xSearchQuery", () => {
+	it("主催とハコのポストのうち、会の日付か題を書いたもの（リポストは除く）", () => {
+		expect(xSearchQuery(event)).toBe(
+			'(from:mio_myullkkr OR from:EBE_Nippori) -is:retweet ("12/26" OR "12月26日" OR "26日" OR "漢検忘年会")',
+		);
+	});
+
+	it("題が短ければ、日付だけで絞る", () => {
+		expect(xSearchQuery({ ...event, title: "昼存在" })).toBe(
+			'(from:mio_myullkkr OR from:EBE_Nippori) -is:retweet ("12/26" OR "12月26日" OR "26日")',
+		);
+	});
+
+	it("題の引用符は落とす（式が壊れる）", () => {
+		expect(xSearchQuery({ ...event, title: '"うそ"のおせちバー' })).toContain(
+			'OR "うそのおせちバー")',
+		);
+	});
+
+	it("主催もハコも分からなければ、探さない", () => {
+		expect(
+			xSearchQuery({
+				...event,
+				description: null,
+				url: null,
+				spaceX: null,
+			}),
+		).toBeNull();
+	});
+});
+
+describe("pickAnnounce", () => {
+	const found = (id: string, over: object = {}) => ({ id, ...post(over) });
+
+	it("確かめられたポストだけを選ぶ。URL は投稿した人と ID から作る", () => {
+		expect(
+			pickAnnounce(event, [
+				found("1", { text: "きょうは寒い" }),
+				found("2", { author: "someone" }),
+				found("3"),
+			]),
+		).toMatchObject({ id: "3", url: "https://x.com/mio_myullkkr/status/3" });
+	});
+
+	it("主催のポストを、ハコのポストより先に選ぶ", () => {
+		expect(
+			pickAnnounce(event, [
+				found("1", { author: "EBE_Nippori", images: ["a"] }),
+				found("2"),
+			])?.id,
+		).toBe("2");
+	});
+
+	it("同じ人のポストなら、画像の付いたものを先に。あとは返ってきた順（新しい順）", () => {
+		expect(
+			pickAnnounce(event, [found("1"), found("2", { images: ["a"] })])?.id,
+		).toBe("2");
+		expect(pickAnnounce(event, [found("1"), found("2")])?.id).toBe("1");
+	});
+
+	it("閲覧注意のポストと、確かめられないポストしか無ければ null", () => {
+		expect(
+			pickAnnounce(event, [
+				found("1", { sensitive: true }),
+				found("2", { text: "きょうは寒い" }),
+			]),
+		).toBeNull();
 	});
 });

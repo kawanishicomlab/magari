@@ -13,6 +13,12 @@ describe("overspent", () => {
 		expect(overspent(40, 38.8, 6)).toBe(true);
 	});
 
+	it("告知を探して読んだポストのぶんは、見込みに入れる", () => {
+		// 6 本で $0.09、読んだ 200 件で $1
+		expect(overspent(40, 38.8, 6, 200)).toBe(false);
+		expect(overspent(40, 37.5, 6, 200)).toBe(true);
+	});
+
 	it("前の控えが無いとき、残高が増えたときは判定しない", () => {
 		expect(overspent(null, 10, 6)).toBe(false);
 		expect(overspent(10, 35, 6)).toBe(false);

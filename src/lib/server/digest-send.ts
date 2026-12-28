@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import { and, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { dayKey } from "../date.ts";
 import type { Db } from "./db/index.ts";
-import { botChannels, botPosts, events } from "./db/schema.ts";
+import { botChannels, botPosts, events, xReads } from "./db/schema.ts";
 import { loadDigest } from "./digest-load.ts";
 import { misskeyDraft } from "./digest-misskey.ts";
 import { xDrafts } from "./digest-x.ts";
@@ -17,12 +17,14 @@ export const X_ACCOUNT = "magari_cc";
 
 // X の投稿 1 本（リンクなし）の料金
 const POST_COST = 0.015;
+// 読んだポスト 1 件の料金
+export const READ_COST = 0.005;
 // 残高の減り方の余裕。同じ開発者アカウントの、ログイン用アプリの読み取りと投稿の削除もここに入る
 const SLACK = 0.5;
 // 画像を付けた 1 本でこれより減ったら、画像が高くついている（リンク付きの投稿は $0.20）
 const IMAGE_SLACK = 0.1;
 // これより残高が少ない日は投稿しない（使い切ると、同じアカウントのログインも止まるおそれがある）
-const MIN_BALANCE = 5;
+export const MIN_BALANCE = 5;
 const IMAGE_MAX_BYTES = 2_000_000;
 const IMAGES_PER_DAY = 8;
 // 1 本に付けられる画像の数（X の決まり）
@@ -41,6 +43,8 @@ export const xEnv = () =>
 		X_POST_CLIENT_SECRET?: string;
 		// 投稿用アプリの Bearer Token。残高を読むのに使う
 		X_POST_BEARER?: string;
+		// 告知のポストを X の API で探す（wrangler.jsonc の vars。src/lib/server/announce-search.ts）
+		ANNOUNCE_SEARCH_ENABLED?: string;
 		REPORT_WEBHOOK_URL?: string;
 	};
 
@@ -51,11 +55,15 @@ const notify = (text: string, channel: Channel = "x") =>
 		`イベントカレンダー◱の ${NAMES[channel]} 投稿: ${text}`,
 	);
 
+// reads は、そのあいだに告知を探して読んだポストの数（src/lib/server/announce-search.ts）
 export const overspent = (
 	before: number | null,
 	after: number,
 	posts: number,
-): boolean => before !== null && before - after > posts * POST_COST + SLACK;
+	reads = 0,
+): boolean =>
+	before !== null &&
+	before - after > posts * POST_COST + reads * READ_COST + SLACK;
 
 export const imageOk = (o: { size: number; type: string | undefined }) =>
 	o.size <= IMAGE_MAX_BYTES &&
@@ -115,7 +123,7 @@ export async function saveTokens(db: Db, t: XTokens, now: Date) {
 }
 
 // 使えるアクセストークン。切れそうなら更新する。つないでいない、更新できない、ほかの実行が更新中なら null
-async function accessToken(
+export async function accessToken(
 	db: Db,
 	api: XApi,
 	now: Date,
@@ -226,14 +234,19 @@ export async function sendDigest(
 					ne(botPosts.state, "failed"),
 				),
 			);
-		if (overspent(channel.balance, before, n)) {
+		// 同じ残高から、告知を探して読んだポストのぶんも引かれている
+		const [{ reads }] = await db
+			.select({ reads: sql<number>`coalesce(sum(${xReads.posts}), 0)` })
+			.from(xReads)
+			.where(gte(xReads.day, channel.balanceDay));
+		if (overspent(channel.balance, before, n, reads)) {
 			images = false;
 			await db
 				.update(botChannels)
 				.set({ imagesOff: true })
 				.where(eq(botChannels.channel, "x"));
 			notes.push(
-				`残高が見込みより減っています（$${channel.balance} → $${before}、${n} 本）。画像を止めました`,
+				`残高が見込みより減っています（$${channel.balance} → $${before}、投稿 ${n} 本、読んだポスト ${reads} 件）。画像を止めました`,
 			);
 		}
 	}
