@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	announceCandidates,
 	announceState,
+	flyerRequest,
+	flyerScores,
 	isHostX,
 	judgeAnnounce,
 	judgeRequest,
@@ -474,5 +476,38 @@ describe("pickAnnounce", () => {
 		expect(pickAnnounce(event, [found("1"), found("2")], [0.6, 0.9])?.id).toBe(
 			"2",
 		);
+	});
+});
+
+describe("flyerRequest", () => {
+	const now = new Date("2026-12-23T00:00:00Z");
+	const req = flyerRequest(
+		{ ...event, spaceName: "イベントバーエデン日暮里" },
+		["data:image/jpeg;base64,AAAA", "data:image/png;base64,BBBB"],
+		now,
+	);
+
+	it("会と画像を渡し、1 枚ずつ、その会の告知の画像かを問う", () => {
+		expect(req.images).toEqual([
+			"data:image/jpeg;base64,AAAA",
+			"data:image/png;base64,BBBB",
+		]);
+		expect(req.state).toEqual({
+			today: "12月23日(水)",
+			event: {
+				title: "漢検忘年会（昼）",
+				when: "12月26日(土) 13:00",
+				where: "イベントバーエデン日暮里",
+				by: "@mio_myullkkr",
+			},
+		});
+		expect(Object.keys(req.questions)).toEqual(["i0", "i1"]);
+		expect(req.questions.i1.instructions).toContain("2 枚目の画像は");
+	});
+
+	it("答えの無い画像は 0（写さない）", () => {
+		expect(
+			flyerScores({ answers: { i0: { type: "noul", noul: 0.9 } } }, 2),
+		).toEqual([0.9, 0]);
 	});
 });

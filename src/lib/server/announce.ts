@@ -254,6 +254,17 @@ export function announceCandidates<P extends Found>(
 // 文字合わせ（ruleScores）では、「本日やります」を拾えず、同じ日の別の会や別の店の告知、先月の回のお礼を通してしまう。
 // 短い問いでも読めるが、告知とそうでないものの確率の開きが小さくなるので、決まりは問いに書く（2026-12-28 に手元で比べた）
 const POST_CHARS = 400;
+const eventState = (target: AnnounceTarget & { spaceName: string | null }) =>
+	Object.fromEntries(
+		Object.entries({
+			title: target.title,
+			when: `${formatDay(target.startsAt)} ${formatTime(target.startsAt)}`,
+			where: target.spaceName,
+			by: authors(target)
+				.hosts.map((h) => `@${h}`)
+				.join("、"),
+		}).filter(([, v]) => v),
+	);
 export function judgeRequest(
 	target: AnnounceTarget & { spaceName: string | null },
 	posts: Found[],
@@ -265,14 +276,7 @@ export function judgeRequest(
 		model: "clef",
 		state: {
 			today: formatDay(now),
-			event: Object.fromEntries(
-				Object.entries({
-					title: target.title,
-					when: `${formatDay(target.startsAt)} ${formatTime(target.startsAt)}`,
-					where: target.spaceName,
-					by: hosts.map((h) => `@${h}`).join("、"),
-				}).filter(([, v]) => v),
-			),
+			event: eventState(target),
 			posts: posts.map((p, i) => ({
 				key: key(i),
 				by: `@${p.author}（${hosts.includes(p.author?.toLowerCase() ?? "") ? "主催" : "会場"}）`,
@@ -293,6 +297,36 @@ export function judgeRequest(
 }
 export const judgeScores = (output: ClefOutput, posts: Found[]): number[] =>
 	posts.map((_, i) => output.answers[`p${i}`]?.noul ?? 0);
+
+// 告知に選んだポストの画像が、その会の告知の画像（フライヤー）かを Clef に問う。
+// ポストが告知でも、付いた画像がフライヤーとは限らない（2026-12-28 に本番で写した 12 枚のうち 8 枚が、
+// 店の外観、風景、1 週間の予定の表、別の日の回のフライヤーだった）。手元で読ませると、フライヤーは 0.99、それ以外は 0.06 以下
+export const JUDGE_IMAGES = 4;
+export function flyerRequest(
+	target: AnnounceTarget & { spaceName: string | null },
+	images: string[],
+	now: Date,
+): ClefInput {
+	return {
+		model: "clef",
+		images,
+		state: {
+			today: formatDay(now),
+			event: eventState(target),
+		},
+		questions: Object.fromEntries(
+			images.map((_, i) => [
+				`i${i}`,
+				{
+					type: "noul" as const,
+					instructions: `${i + 1} 枚目の画像は、event の会そのもの（同じ日・同じ会）を知らせるために作られた告知の画像（フライヤー）か。店の外観や風景や料理や人物をただ写した写真、何日ぶんもの予定を並べた表、別の日や別の会の告知、店そのものの宣伝は違う`,
+				},
+			]),
+		),
+	};
+}
+export const flyerScores = (output: ClefOutput, count: number): number[] =>
+	Array.from({ length: count }, (_, i) => output.answers[`i${i}`]?.noul ?? 0);
 
 // Clef に読ませられないとき（無料枠が尽きた、落ちている）の、文字合わせでの判定。1 か 0。人が知らせたときより厳しく見る
 // （人は、そのポストを見て選んでいる。機械は、式に当たったポストを見ずに載せる）:
@@ -319,7 +353,7 @@ export function ruleScores(
 
 // 候補から、告知にするものを選ぶ。確率が THRESHOLD 以上のものだけ。
 // 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは確率の高い順
-const THRESHOLD = 0.5;
+export const THRESHOLD = 0.5;
 export function pickAnnounce<P extends Found>(
 	target: AnnounceTarget,
 	posts: P[],

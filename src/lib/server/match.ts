@@ -9,6 +9,8 @@ export type ClefInput = {
 	model: "clef";
 	state: unknown;
 	questions: Record<string, { type: "noul"; instructions: string }>;
+	// 画像（data URI。4 枚まで。URL は渡せない）
+	images?: string[];
 };
 export type ClefOutput = {
 	answers: Record<string, { type: string; noul?: number }>;

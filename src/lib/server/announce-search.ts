@@ -9,6 +9,7 @@
 //   - 1 日に読むポストの数に上限を置く。読んだ数は控え、残高の見張り（digest-send.ts）の見込みに入れる
 //   - 残高が少ない日は探さない（使い切ると、同じ開発者アカウントのログインも止まるおそれがある）
 import { env } from "cloudflare:workers";
+import { Buffer } from "node:buffer";
 import {
 	and,
 	asc,
@@ -27,6 +28,9 @@ import { dayKey } from "#lib/date.ts";
 import {
 	announceCandidates,
 	announceState,
+	flyerRequest,
+	flyerScores,
+	JUDGE_IMAGES,
 	judgeRequest,
 	judgeScores,
 	MAX_REMOVALS,
@@ -34,6 +38,7 @@ import {
 	packSearches,
 	pickAnnounce,
 	ruleScores,
+	THRESHOLD,
 } from "./announce.ts";
 import { warmCard } from "./card.ts";
 import type { Db } from "./db/index.ts";
@@ -45,12 +50,16 @@ import { deleteMedia } from "./media.ts";
 import { postWebhook } from "./moderation.ts";
 import { listOptOuts } from "./opt-out.ts";
 import { putImageFlyers } from "./post-flyer.ts";
+import { remoteFile } from "./remote-fetch.ts";
 import { type FoundPost, type XApi, xApi } from "./x-api.ts";
 
 const DAY_MS = 86_400_000;
 // 1 度に送る式の数と、写す画像の数（Workers の外への要求は、1 度の実行で 50 まで。ほかに、トークンの更新と残高で 2）
 const QUERIES_PER_RUN = 12;
-const IMAGES_PER_RUN = 32;
+// 画像は、Clef に読ませる小さい版と、写す大きい版とで、1 枚に 2 度の要求
+const IMAGES_PER_RUN = 14;
+// Clef に読ませる画像（X の小さい版。長い辺が 680px）の大きさの上限
+const JUDGE_BYTES = 1024 * 1024;
 // 1 度に見る会の数（式にまとめる前）
 const ROWS_PER_RUN = 150;
 // 開催がこの日数より先の会は、まだ探さない
@@ -224,8 +233,45 @@ export async function searchAnnounces(
 			searched.push(t.id);
 			const post = pickAnnounce(t, candidates, scores);
 			if (!post) continue;
-			const images = post.images.slice(0, imagesLeft);
-			imagesLeft -= images.length;
+			// 写すのは、その会のフライヤーだと Clef が読んだ画像だけ。読ませられなければ、写さない（告知だけを載せる）
+			const shown = post.images.slice(0, Math.min(JUDGE_IMAGES, imagesLeft));
+			imagesLeft -= shown.length;
+			let images: string[] = [];
+			try {
+				const small = await Promise.all(
+					shown.map((url) =>
+						remoteFile(url.replace("name=large", "name=small"), JUDGE_BYTES),
+					),
+				);
+				const read = shown.flatMap((url, i) => {
+					const file = small[i];
+					return file ? [{ url, file }] : [];
+				});
+				if (read.length) {
+					const output = await clef(
+						flyerRequest(
+							t,
+							await Promise.all(
+								read.map(
+									async (r) =>
+										`data:${r.file.type};base64,${Buffer.from(await r.file.arrayBuffer()).toString("base64")}`,
+								),
+							),
+							now,
+						),
+					);
+					tokens += output.usage?.input_tokens ?? 0;
+					const flyer = flyerScores(output, read.length);
+					console.log(
+						`announce flyer ${t.id}: ${flyer.map((f) => f.toFixed(2)).join(" ")}`,
+					);
+					images = read
+						.filter((_, i) => flyer[i] >= THRESHOLD)
+						.map((r) => r.url);
+				}
+			} catch (e) {
+				console.error(`announce flyer ${t.id}: ${e}`);
+			}
 			const coverKey =
 				(await putImageFlyers(env.MEDIA, env.IMAGES, t.id, images))[0] ?? null;
 			const facts = postFacts(post.text);
