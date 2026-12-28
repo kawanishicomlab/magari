@@ -62,9 +62,11 @@ async function open(locals: App.Locals, id: string) {
 const limited = async (ip: string) =>
 	!(await env.ANNOUNCE_LIMIT.limit({ key: ip })).success;
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const ev = await open(locals, params.id);
 	return {
+		// 運営の画面（/admin/announce）で当てたポスト（まだ載せていない。押して知らせる）
+		prefill: url.searchParams.get("url") ?? "",
 		id: params.id,
 		title: ev.title,
 		byHost: ev.byHost,

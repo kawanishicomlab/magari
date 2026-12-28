@@ -62,6 +62,18 @@ export const optedOut = (
 	xs: ReadonlySet<string>,
 ): boolean => hostsOf(target).some((h) => xs.has(h));
 
+const byHostOrSpace = (target: AnnounceTarget, post: PostRead): boolean => {
+	const author = post.author?.toLowerCase();
+	return (
+		!!author &&
+		[
+			...hostsOf(target),
+			target.spaceX?.toLowerCase(),
+			target.spaceMisskey?.toLowerCase(),
+		].includes(author)
+	);
+};
+
 // byHost: 知らせたのが、ログイン中の主催本人。本人が決めた告知なので、ポストの中身は確かめない
 export function judgeAnnounce(
 	target: AnnounceTarget,
@@ -70,13 +82,7 @@ export function judgeAnnounce(
 ): "accept" | "unverified" | "reject" {
 	if (post.sensitive) return "reject";
 	if (byHost) return "accept";
-	const author = post.author?.toLowerCase();
-	const known = [
-		...hostsOf(target),
-		target.spaceX?.toLowerCase(),
-		target.spaceMisskey?.toLowerCase(),
-	];
-	if (!author || !known.includes(author)) return "unverified";
+	if (!byHostOrSpace(target, post)) return "unverified";
 	return about(target, `${post.text}\n${post.quoted?.text ?? ""}`)
 		? "accept"
 		: "unverified";
@@ -122,6 +128,22 @@ export function xSearchLinks(target: AnnounceTarget): {
 			? link(`(${from.join(" OR ")}) filter:media`)
 			: null,
 	};
+}
+
+// ポストから、会を当てる（運営の画面 /admin/announce。ポストを貼るだけで、どの会の告知かを探す）。
+// sure は、主催かお店のポストで、その会の日付か題が書かれた会。same は、同じ主催かお店の、ほかの会
+export function matchAnnounce<T extends AnnounceTarget>(
+	targets: T[],
+	post: PostRead,
+): { sure: T[]; same: T[] } {
+	const sure: T[] = [];
+	const same: T[] = [];
+	for (const t of targets) {
+		const verdict = judgeAnnounce(t, post, false);
+		if (verdict === "accept") sure.push(t);
+		else if (verdict === "unverified" && byHostOrSpace(t, post)) same.push(t);
+	}
+	return { sure, same };
 }
 
 // 告知のポストを、X の公式の API で探すための式（src/lib/server/announce-search.ts）。

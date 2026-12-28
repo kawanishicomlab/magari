@@ -57,7 +57,7 @@ let { data, form }: PageProps = $props();
 		</div>
 		<label class="block text-sm">
 			<span class="text-muted">告知のポストの URL</span>
-			<input name="url" value={form?.url ?? ''} required class="input mt-1" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://x.com/…/status/…" />
+			<input name="url" value={form?.url ?? data.prefill} required class="input mt-1" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://x.com/…/status/…" />
 		</label>
 		<button type="submit" class="btn btn-primary">知らせる</button>
 	</form>

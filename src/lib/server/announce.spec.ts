@@ -8,6 +8,7 @@ import {
 	isHostX,
 	judgeAnnounce,
 	judgeRequest,
+	matchAnnounce,
 	optedOut,
 	packSearches,
 	pickAnnounce,
@@ -516,5 +517,33 @@ describe("announceHints", () => {
 			{ url: "https://x.com/mio_myullkkr/status/2", score: 0.3 },
 			{ url: "https://x.com/mio_myullkkr/status/5", score: 0.2 },
 		]);
+	});
+});
+
+describe("matchAnnounce", () => {
+	const other = {
+		...event,
+		title: "おせちバー",
+		startsAt: new Date("2026-12-30T04:00:00Z"),
+	};
+	const elsewhere = {
+		...event,
+		description: null,
+		url: null,
+		spaceX: "EBE_Fukuoka",
+	};
+
+	it("ポストを出した主催かお店の会のうち、その日付か題が書かれた会を当てる", () => {
+		expect(matchAnnounce([other, event, elsewhere], post())).toEqual({
+			sure: [event],
+			same: [other],
+		});
+	});
+
+	it("主催でもお店でもない人のポストは、どの会にも当てない", () => {
+		expect(matchAnnounce([event], post({ author: "someone" }))).toEqual({
+			sure: [],
+			same: [],
+		});
 	});
 });
