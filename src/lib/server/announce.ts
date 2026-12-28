@@ -20,19 +20,22 @@ const JST_OFFSET_MS = 9 * 3_600_000;
 // 題の括弧の中（主催の名前や「昼」）
 const BRACKETED = /[([【][^)\]】]*[)\]】]/g;
 
-// ポストの文に、会の日付（JST）か題が出てくるか
-function about(target: AnnounceTarget, text: string): boolean {
+// ポストの文に、会の日付（JST）や題が出てくるか。full は月まで書いた日付、day は「26日」だけ
+function mentions(target: AnnounceTarget, text: string) {
 	const plain = text.normalize("NFKC");
 	const jst = new Date(target.startsAt.getTime() + JST_OFFSET_MS);
 	const m = jst.getUTCMonth() + 1;
 	const d = jst.getUTCDate();
-	const dated = new RegExp(
-		`(?<!\\d)${m}\\s*[/.月]\\s*${d}(?!\\d)|(?<![\\d/.月])${d}日`,
-	).test(plain);
 	// 題のうち、括弧の中を除いた部分
 	const name = fold(target.title.normalize("NFKC").replace(BRACKETED, ""));
-	return dated || (name.length >= 4 && fold(plain).includes(name));
+	return {
+		full: new RegExp(`(?<!\\d)${m}\\s*[/.月]\\s*${d}(?!\\d)`).test(plain),
+		day: new RegExp(`(?<![\\d/.月])${d}日`).test(plain),
+		name: name.length >= 4 && fold(plain).includes(name),
+	};
 }
+const about = (target: AnnounceTarget, text: string): boolean =>
+	Object.values(mentions(target, text)).some(Boolean);
 
 // 会の主催の X の ID（小文字）。予定表の告知のアカウントと、題・説明に書かれた ID
 const hostsOf = (target: {
@@ -120,41 +123,113 @@ export function xSearchLinks(target: AnnounceTarget): {
 }
 
 // 告知のポストを、X の公式の API で探すための式（src/lib/server/announce-search.ts）。
-// 主催とハコのポストのうち、会の日付か題を書いたもの。料金は返ってきたポストの数で決まるので、judgeAnnounce が通す形にだけ絞る
+// 主催とハコのポストのうち、会の日付か題を書いたもの。料金は返ってきたポストの数で決まるので、judgeAnnounce が通す形にだけ絞る。
+// リポストと返信は除く（「26日行きます」という返信は告知ではない）。
+// 同じ日の会は 1 つの式にまとめる（店の「今週の予定」のようなポストに、会の数だけ払わない）。まとめるのは、前に探した時刻（since）も同じ会だけ
 const SEARCH_ACCOUNTS = 6;
-export function xSearchQuery(target: AnnounceTarget): string | null {
-	const hosts = [...new Set(hostsOf(target))];
-	const accounts = (
-		target.spaceX && !hosts.includes(target.spaceX.toLowerCase())
-			? [...hosts, target.spaceX]
-			: hosts
-	).slice(0, SEARCH_ACCOUNTS);
-	if (!accounts.length) return null;
-	const jst = new Date(target.startsAt.getTime() + JST_OFFSET_MS);
-	const m = jst.getUTCMonth() + 1;
-	const d = jst.getUTCDate();
-	const name = target.title
-		.normalize("NFKC")
-		.replace(BRACKETED, "")
-		.replaceAll('"', "")
-		.trim();
-	const words = [`"${m}/${d}"`, `"${m}月${d}日"`, `"${d}日"`];
-	if (fold(name).length >= 4) words.push(`"${name}"`);
-	return `(${accounts.map((a) => `from:${a}`).join(" OR ")}) -is:retweet (${words.join(" OR ")})`;
+const QUERY_MAX = 512;
+export function packSearches<T extends AnnounceTarget & { since: Date }>(
+	targets: T[],
+): { query: string; since: Date; targets: T[] }[] {
+	const parts = (t: T) => {
+		const hosts = [...new Set(hostsOf(t))];
+		const jst = new Date(t.startsAt.getTime() + JST_OFFSET_MS);
+		const m = jst.getUTCMonth() + 1;
+		const d = jst.getUTCDate();
+		const [head] = t.title
+			.normalize("NFKC")
+			.replace(BRACKETED, "")
+			.replaceAll('"', "")
+			.trim()
+			.split(/\s+/);
+		return {
+			day: jst.toISOString().slice(0, 10),
+			accounts: (t.spaceX && !hosts.includes(t.spaceX.toLowerCase())
+				? [...hosts, t.spaceX]
+				: hosts
+			).slice(0, SEARCH_ACCOUNTS),
+			dates: [`"${m}/${d}"`, `"${m}月${d}日"`, `"${d}日"`],
+			name: fold(head).length >= 4 ? `"${head}"` : null,
+		};
+	};
+	const write = (accounts: Set<string>, words: Set<string>) =>
+		`(${[...accounts].map((a) => `from:${a}`).join(" OR ")}) -is:retweet -is:reply (${[...words].join(" OR ")})`;
+	type Batch = {
+		accounts: Set<string>;
+		words: Set<string>;
+		since: Date;
+		targets: T[];
+	};
+	const open = new Map<string, Batch>();
+	const out: Batch[] = [];
+	for (const t of [...targets].sort(
+		(a, b) =>
+			a.startsAt.getTime() - b.startsAt.getTime() ||
+			a.since.getTime() - b.since.getTime(),
+	)) {
+		const p = parts(t);
+		if (!p.accounts.length) continue;
+		const key = `${p.day} ${t.since.getTime()}`;
+		const batch = open.get(key);
+		const names = p.name ? [p.name] : [];
+		if (batch) {
+			const accounts = new Set([
+				...batch.accounts,
+				...p.accounts.filter(
+					(a) =>
+						![...batch.accounts].some(
+							(b) => b.toLowerCase() === a.toLowerCase(),
+						),
+				),
+			]);
+			const words = new Set([...batch.words, ...names]);
+			if (write(accounts, words).length <= QUERY_MAX) {
+				Object.assign(batch, { accounts, words });
+				batch.targets.push(t);
+				continue;
+			}
+		}
+		const fresh = {
+			accounts: new Set(p.accounts),
+			words: new Set([...p.dates, ...names]),
+			since: t.since,
+			targets: [t],
+		};
+		open.set(key, fresh);
+		out.push(fresh);
+	}
+	return out.map((b) => ({
+		query: write(b.accounts, b.words),
+		since: b.since,
+		targets: b.targets,
+	}));
 }
 
-// 見つかったポストから、告知にするものを選ぶ。機械が確かめられたものだけ（確かめられないポストを、機械では載せない）。
+// 見つかったポストから、告知にするものを選ぶ。機械が確かめられたものだけで、人が知らせたときより厳しく見る
+// （人は、そのポストを見て選んでいる。機械は、式に当たったポストを見ずに載せる）:
+//   - ハコのポストは、題か主催の名前が書かれているものだけ（日付だけの「今週の予定」は、その日のどの会にも当たる）
+//   - 「26日」とだけ書いた主催のポストは、開催が近い会だけ（先月の回の話かもしれない）
 // 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは返ってきた順（新しい順）
+const BARE_DAY_MS = 10 * 86_400_000;
 export function pickAnnounce<P extends PostRead & { id: string }>(
 	target: AnnounceTarget,
 	posts: P[],
+	now: Date,
 ): (P & { url: string }) | null {
-	const hosts = hostsOf(target);
-	const rank = (p: P) =>
-		(hosts.includes(p.author?.toLowerCase() ?? "") ? 0 : 2) +
-		(p.images.length ? 0 : 1);
+	const space = target.spaceX?.toLowerCase();
+	const hosts = hostsOf(target).filter((h) => h !== space);
+	const byHost = (p: P) => hosts.includes(p.author?.toLowerCase() ?? "");
+	const sure = (p: P) => {
+		const text = `${p.text}\n${p.quoted?.text ?? ""}`;
+		const hit = mentions(target, text);
+		if (hit.name || (byHost(p) && hit.full)) return true;
+		return byHost(p)
+			? hit.day && target.startsAt.getTime() - now.getTime() < BARE_DAY_MS
+			: hostHandles(text).some((h) => hosts.includes(h));
+	};
+	const rank = (p: P) => (byHost(p) ? 0 : 2) + (p.images.length ? 0 : 1);
 	const [best] = posts
-		.filter((p) => judgeAnnounce(target, p) === "accept")
+		.filter((p) => judgeAnnounce(target, p) === "accept" && sure(p))
 		.sort((a, b) => rank(a) - rank(b));
 	return best
 		? { ...best, url: `https://x.com/${best.author}/status/${best.id}` }

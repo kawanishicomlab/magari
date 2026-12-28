@@ -272,14 +272,15 @@ export function xApi(fetchImpl: Fetch = fetch) {
 		// 直近（7 日）のポストを、式で探す。料金は、返ってきたポスト 1 件ごと（当たりが無ければかからない）
 		async search(
 			accessToken: string,
-			p: { query: string; since: Date },
+			// max は、1 度に返すポストの数（10〜100）。料金の上限でもある
+			p: { query: string; since: Date; max?: number },
 		): Promise<SearchResult> {
 			try {
 				const res = await call(
 					`${API}/tweets/search/recent?${new URLSearchParams({
 						query: p.query,
 						start_time: p.since.toISOString(),
-						max_results: "10",
+						max_results: String(p.max ?? 10),
 						"tweet.fields": "possibly_sensitive,attachments,note_tweet",
 						expansions: "author_id,attachments.media_keys",
 						"media.fields": "type,url",

@@ -4,6 +4,7 @@
 //
 // 料金は、返ってきたポスト 1 件ごと（当たりが無ければかからない）。払い過ぎないための決まり:
 //   - 会ごとに、前に探した時刻を控え、次はそこから先のポストだけを探す（同じポストに 2 度払わない）
+//   - 同じ日の会は、1 つの式にまとめて探す（店の「今週の予定」のようなポストに、会の数だけ払わない）
 //   - 探すのは 1 日 1 度まで、開催が近い会だけ
 //   - 1 日に読むポストの数に上限を置く。読んだ数は控え、残高の見張り（digest-send.ts）の見込みに入れる
 //   - 残高が少ない日は探さない（使い切ると、同じ開発者アカウントのログインも止まるおそれがある）
@@ -27,8 +28,8 @@ import {
 	announceState,
 	MAX_REMOVALS,
 	optedOut,
+	packSearches,
 	pickAnnounce,
-	xSearchQuery,
 } from "./announce.ts";
 import { warmCard } from "./card.ts";
 import type { Db } from "./db/index.ts";
@@ -42,9 +43,11 @@ import { putImageFlyers } from "./post-flyer.ts";
 import { type XApi, xApi } from "./x-api.ts";
 
 const DAY_MS = 86_400_000;
-// 1 度に探す会の数と、写す画像の数（Workers の外への要求は、1 度の実行で 50 まで）
-const PER_RUN = 20;
-const IMAGES_PER_RUN = 10;
+// 1 度に送る式の数と、写す画像の数（Workers の外への要求は、1 度の実行で 50 まで。ほかに、トークンの更新と残高で 2）
+const QUERIES_PER_RUN = 12;
+const IMAGES_PER_RUN = 32;
+// 1 度に見る会の数（式にまとめる前）
+const ROWS_PER_RUN = 150;
 // 開催がこの日数より先の会は、まだ探さない
 const AHEAD_DAYS = 30;
 // 直近の検索でさかのぼれるのは 7 日。はじめて探す会は、その少し手前から
@@ -107,28 +110,32 @@ export async function searchAnnounces(
 		)
 		// まだ探していない会を先に、開催の近い順。あとは、前に探してから長い順
 		.orderBy(asc(events.announceSearchedAt), asc(events.startsAt))
-		.limit(PER_RUN * 3);
+		.limit(ROWS_PER_RUN);
 	const optOuts = await listOptOuts(db);
 	// 探しようのない会（もう告知がポスト、主催もハコも分からない、掲載をやめた主催）は、探したことにして列から外す
-	const targets: ((typeof rows)[number] & { query: string })[] = [];
-	const skipped: string[] = [];
-	for (const r of rows) {
-		const query =
-			announceState(r, false) === "closed" || optedOut(r, optOuts)
-				? null
-				: xSearchQuery(r);
-		if (!query) skipped.push(r.id);
-		else if (targets.length < PER_RUN) targets.push({ ...r, query });
-	}
-	const mark = (ids: string[]) =>
-		ids.length
-			? db
-					.update(events)
-					.set({ announceSearchedAt: now })
-					.where(inArray(events.id, ids))
-			: null;
+	const open = rows
+		.filter(
+			(r) => announceState(r, false) !== "closed" && !optedOut(r, optOuts),
+		)
+		.map((r) => ({
+			...r,
+			since: new Date(
+				Math.max(r.searchedAt?.getTime() ?? 0, now.getTime() - BACK_MS),
+			),
+		}));
+	const batches = packSearches(open);
+	const packed = new Set(batches.flatMap((b) => b.targets.map((t) => t.id)));
+	const skipped = rows.filter((r) => !packed.has(r.id)).map((r) => r.id);
+	// D1 は、1 つの文に渡せる値が 100 個まで
+	const mark = async (ids: string[]) => {
+		for (let i = 0; i < ids.length; i += 90)
+			await db
+				.update(events)
+				.set({ announceSearchedAt: now })
+				.where(inArray(events.id, ids.slice(i, i + 90)));
+	};
 	await mark(skipped);
-	if (!targets.length) return done("探す会がありません");
+	if (!batches.length) return done("探す会がありません");
 
 	const token = await accessToken(db, api, now);
 	if (!token) return done("トークンが使えないので、探しません");
@@ -138,15 +145,19 @@ export async function searchAnnounces(
 
 	let reads = 0;
 	let found = 0;
+	let queries = 0;
 	let imagesLeft = IMAGES_PER_RUN;
 	let stopped = "";
 	const searched: string[] = [];
-	for (const t of targets) {
-		if (imagesLeft <= 0 || (today?.posts ?? 0) + reads >= DAILY_READS) break;
-		const since = new Date(
-			Math.max(t.searchedAt?.getTime() ?? 0, now.getTime() - BACK_MS),
-		);
-		const res = await api.search(token, { query: t.query, since });
+	for (const b of batches) {
+		const room = DAILY_READS - (today?.posts ?? 0) - reads;
+		if (queries >= QUERIES_PER_RUN || imagesLeft <= 0 || room <= 0) break;
+		queries++;
+		const res = await api.search(token, {
+			query: b.query,
+			since: b.since,
+			max: Math.max(10, Math.min(100, room, 10 * b.targets.length)),
+		});
 		if (res.outcome !== "ok") {
 			// 届かなかった会は控えずに、次の回でもう一度
 			if (res.outcome === "unknown") continue;
@@ -154,30 +165,34 @@ export async function searchAnnounces(
 			break;
 		}
 		reads += res.posts.length;
-		searched.push(t.id);
-		const post = pickAnnounce(t, res.posts);
-		if (!post) continue;
-		const images = post.images.slice(0, imagesLeft);
-		imagesLeft -= images.length;
-		const coverKey =
-			(await putImageFlyers(env.MEDIA, env.IMAGES, t.id, images))[0] ?? null;
-		const facts = postFacts(post.text);
-		// 確かめられていない告知を置き換えるときは、そのフライヤーも残さない
-		const recover = !!coverKey || t.urlUnverified;
-		await db
-			.update(events)
-			.set({
-				urlOverride: post.url,
-				flyerUrl: post.url,
-				postFacts: Object.keys(facts).length ? facts : null,
-				urlUnverified: false,
-				...(recover ? { coverKey } : {}),
-			})
-			.where(eq(events.id, t.id));
-		if (recover && t.coverKey && t.coverKey !== coverKey)
-			await deleteMedia(env.MEDIA, t.coverKey);
-		warmCard(db, t.id, origin);
-		found++;
+		for (const t of b.targets) {
+			const post = pickAnnounce(t, res.posts, now);
+			// 画像を写しきれない会は控えずに、次の回でもう一度
+			if (post && imagesLeft <= 0) continue;
+			searched.push(t.id);
+			if (!post) continue;
+			const images = post.images.slice(0, imagesLeft);
+			imagesLeft -= images.length;
+			const coverKey =
+				(await putImageFlyers(env.MEDIA, env.IMAGES, t.id, images))[0] ?? null;
+			const facts = postFacts(post.text);
+			// 確かめられていない告知を置き換えるときは、そのフライヤーも残さない
+			const recover = !!coverKey || t.urlUnverified;
+			await db
+				.update(events)
+				.set({
+					urlOverride: post.url,
+					flyerUrl: post.url,
+					postFacts: Object.keys(facts).length ? facts : null,
+					urlUnverified: false,
+					...(recover ? { coverKey } : {}),
+				})
+				.where(eq(events.id, t.id));
+			if (recover && t.coverKey && t.coverKey !== coverKey)
+				await deleteMedia(env.MEDIA, t.coverKey);
+			warmCard(db, t.id, origin);
+			found++;
+		}
 	}
 	await mark(searched);
 	if (reads || stopped)
@@ -197,6 +212,6 @@ export async function searchAnnounces(
 			`イベントカレンダー◱の告知の検索: X に断られたので、きょうは止めます（${stopped}）`,
 		);
 	return done(
-		`${searched.length} 件を探して、${reads} 件を読み、${found} 件の告知を載せました${stopped ? `（断られた: ${stopped}）` : ""}`,
+		`${searched.length} 件を ${queries} 本の式で探して、${reads} 件を読み、${found} 件の告知を載せました${stopped ? `（断られた: ${stopped}）` : ""}`,
 	);
 }
