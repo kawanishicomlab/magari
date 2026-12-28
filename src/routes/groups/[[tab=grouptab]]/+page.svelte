@@ -113,11 +113,30 @@ const world = $derived.by(() => {
 	const members = data.spaces.filter((s) =>
 		s.groups.some((g) => shown.has(g.handle)),
 	);
-	const bodies = seed([
-		...groups.map((g) => ({ id: `g:${g.handle}`, r: HUB, half: HUB_HALF })),
-		...members.map((s) => ({ id: `s:${s.handle}`, r: NODE, half: NODE_HALF })),
-	]);
 	const size = new Map(groups.map((g) => [g.handle, g.spaces]));
+	// グループは縄張りを持ち、よそのハコとグループを内側に入れない（グループの境が見える。ハコを分け合うグループは重なる）。
+	// ハコは、入っているグループの輪の上から始める。狭い画面では、グループを縦 1 列に積んで始める
+	const bodies = seed(
+		[
+			...groups.map((g) => ({
+				id: `g:${g.handle}`,
+				r: HUB,
+				half: HUB_HALF,
+				turf: g.spaces ? reach(g.spaces) + 20 : undefined,
+			})),
+			...members.map((s) => {
+				const home = s.groups.find((g) => shown.has(g.handle))?.handle ?? "";
+				return {
+					id: `s:${s.handle}`,
+					r: NODE,
+					half: NODE_HALF,
+					near: `g:${home}`,
+					far: reach(size.get(home) ?? 0),
+				};
+			}),
+		],
+		wall !== undefined,
+	);
 	const springs: Spring[] = members.flatMap((s) =>
 		s.groups
 			.filter((g) => shown.has(g.handle))
@@ -179,8 +198,9 @@ const point = (e: PointerEvent) => {
 };
 function grab(e: PointerEvent, id: string) {
 	touch = e.pointerType === "touch";
-	// 指では掴まない（顔に触れたままでも、ページを送れるように）
-	if (e.button !== 0 || e.pointerType === "touch") return;
+	if (e.button !== 0) return;
+	// 指で掴めるのは顔だけ（顔は touch-action: none。名前に触れたときは、ページを送る）
+	if (touch && !(e.target as Element).closest(".cosmos-face")) return;
 	(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 	held = { id, moved: false, x: e.clientX, y: e.clientY };
 }
@@ -313,7 +333,7 @@ $effect(() => {
 				{/each}
 			</div>
 		</div>
-		<p class="mt-3 text-center text-xs text-dim"><span class="grab-hint">顔は掴んで動かせます。</span><span class="tap-hint">グループに触れるとつながりが浮き、もう一度で開きます。</span>線は、ハコが入っているグループです。</p>
+		<p class="mt-3 text-center text-xs text-dim">顔は掴んで動かせます。<span class="tap-hint">グループに触れるとつながりが浮き、もう一度で開きます。</span>線は、ハコが入っているグループです。</p>
 	{:else}
 		<!-- プラカード: 集まりの目印に掲げる札（ハコが店先の立て看板なら、グループは人が持って集まる札）。
 		     ほかのカードと同じ暗い面の板に、名前を標語のように大きく置き、板の下へ細い持ち手を長く出す。素材は足さず、輪郭と字の大きさで見せる。
@@ -555,15 +575,13 @@ $effect(() => {
 		cursor: grab;
 		user-select: none;
 		-webkit-user-drag: none;
+		-webkit-touch-callout: none;
 		transition: opacity 0.25s;
 	}
 	.tap-hint {
 		display: none;
 	}
 	@media (pointer: coarse) {
-		.grab-hint {
-			display: none;
-		}
 		.tap-hint {
 			display: inline;
 		}
@@ -583,6 +601,11 @@ $effect(() => {
 		transition:
 			scale 0.15s,
 			box-shadow 0.25s;
+	}
+	/* 顔は指でも掴める: 顔の上から始めた指は、ページを送らず（タブの切り替えや引っぱって更新も始めず）顔を動かす */
+	.cosmos-face,
+	.cosmos-face :global(*) {
+		touch-action: none;
 	}
 	/* グループの顔は差し色の輪。明かりは、指しているグループにだけ灯す（どれも光っていると、どれも目立たない） */
 	.cosmos-hub .cosmos-face {

@@ -15,6 +15,9 @@ export type Body = {
 	held?: boolean;
 	// 壁から離しておく距離（下にぶら下げる名前の幅の半分）。無ければ r
 	half?: number;
+	// 縄張りの半径。つながっていない物を、この内側に入れない（団どうしが混ざらない）。
+	// 縄張りどうしも重ねないが、同じ物を分け合う団は重なってよい
+	turf?: number;
 };
 export type Spring = { a: string; b: string; length: number };
 
@@ -23,18 +26,36 @@ const SPRING = 0.12;
 const GRAVITY = 0.03;
 const DRAG = 0.55;
 
-// はじめの置き方: ひまわりの種の並び（黄金角の渦）。乱数なしで、偏りなく散らす
-export function seed(items: { id: string; r: number }[]): Body[] {
-	return items.map((item, i) => {
+// はじめの置き方: ひまわりの種の並び（黄金角の渦）。乱数なしで、偏りなく散らす。
+// near を書いた物は、その相手（先に並べた物）のそばに置く（縄張りがあると、離れた所から始めた物は相手の所まで辿り着けない）。
+// column は、near の無い物を縦 1 列に、縄張りが重ならない間隔で積む（狭い画面用。壁のあいだで渦から始めると、団が絡んだまま固まる）
+export function seed(
+	items: (Pick<Body, "id" | "r" | "half" | "turf"> & {
+		near?: string;
+		// near からの距離（ばねの長さ。落ち着く輪の上から始めれば、弾き出されない）
+		far?: number;
+	})[],
+	column = false,
+): Body[] {
+	const spots = new Map<string, { x: number; y: number }>();
+	const room = (item: (typeof items)[number]) => item.turf ?? item.r;
+	const tall = items.reduce((sum, it) => sum + (it.near ? 0 : room(it) * 2), 0);
+	let top = -tall / 2;
+	return items.map(({ near, far: ring, ...item }, i) => {
 		const turn = i * 2.399963;
-		const far = 60 * Math.sqrt(i + 0.5);
-		return {
-			...item,
-			x: far * Math.cos(turn),
-			y: far * Math.sin(turn),
-			vx: 0,
-			vy: 0,
+		const home = near ? spots.get(near) : undefined;
+		const far = home ? (ring ?? 70) : 60 * Math.sqrt(i + 0.5);
+		const spot = {
+			x: (home?.x ?? 0) + far * Math.cos(turn),
+			y: (home?.y ?? 0) + far * Math.sin(turn),
 		};
+		if (column && !near) {
+			spot.x = 0;
+			spot.y = top + room(item);
+			top += room(item) * 2;
+		}
+		spots.set(item.id, spot);
+		return { ...item, ...spot, vx: 0, vy: 0 };
 	});
 }
 
@@ -49,6 +70,22 @@ export function step(
 	wall?: number,
 ): void {
 	const at = new Map(bodies.map((b) => [b.id, b]));
+	const kin = new Map<string, Set<string>>();
+	for (const s of springs) {
+		kin.set(s.a, (kin.get(s.a) ?? new Set()).add(s.b));
+		kin.set(s.b, (kin.get(s.b) ?? new Set()).add(s.a));
+	}
+	// 2 つが空けておく距離。ふだんは半径の和。縄張りを持つ物は、つながっていない相手を縄張りの外へ出す
+	const apart = (a: Body, b: Body) => {
+		const mine = kin.get(a.id);
+		if (!(a.turf || b.turf) || mine?.has(b.id)) return a.r + b.r;
+		if (a.turf && b.turf) {
+			const theirs = kin.get(b.id);
+			const shared = mine && theirs && [...mine].some((id) => theirs.has(id));
+			return shared ? a.r + b.r : a.turf + b.turf;
+		}
+		return (a.turf ?? a.r) + (b.turf ?? b.r);
+	};
 	const fence = () => {
 		if (wall === undefined) return;
 		for (const b of bodies) {
@@ -103,7 +140,7 @@ export function step(
 				const dx = b.x - a.x || 0.01;
 				const dy = b.y - a.y || 0.01;
 				const d = Math.hypot(dx, dy);
-				const over = a.r + b.r - d;
+				const over = apart(a, b) - d;
 				if (over <= 0) continue;
 				// 掴んでいる物は動かさず、相手だけを押し出す
 				const share = a.held ? 0 : b.held ? 1 : 0.5;

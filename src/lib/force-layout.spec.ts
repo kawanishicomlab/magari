@@ -23,7 +23,60 @@ const world = () => {
 const by = (bodies: Body[], id: string) =>
 	bodies.find((b) => b.id === id) as Body;
 
+describe("seed", () => {
+	it("near を書いた物は、相手から far だけ離れた所に置く", () => {
+		const bodies = seed([
+			{ id: "a", r: 40 },
+			{ id: "b", r: 40 },
+			{ id: "b1", r: 25, near: "b", far: 90 },
+		]);
+		expect(dist(by(bodies, "b"), by(bodies, "b1"))).toBeCloseTo(90);
+	});
+	it("column は、near の無い物を縦 1 列に、縄張りが重ならない間隔で積む", () => {
+		const bodies = seed(
+			[
+				{ id: "a", r: 40, turf: 120 },
+				{ id: "b", r: 40, turf: 100 },
+				{ id: "lone", r: 40 },
+			],
+			true,
+		);
+		expect(bodies.map((b) => b.x)).toEqual([0, 0, 0]);
+		const [a, b, lone] = bodies;
+		expect(b.y - a.y).toBe(220);
+		expect(lone.y - b.y).toBe(140);
+	});
+});
+
 describe("settle", () => {
+	it("縄張りの内側には、つながっていない物を入れない（団どうしが混ざらない）", () => {
+		const { bodies, springs } = world();
+		const a = by(bodies, "a");
+		const b = by(bodies, "b");
+		a.turf = 200;
+		b.turf = 200;
+		settle(bodies, springs);
+		expect(dist(a, b)).toBeGreaterThanOrEqual(400 - 0.5);
+		for (const [hub, others] of [
+			[a, ["b1", "b2", "b3", "lone"]],
+			[b, ["a1", "a2", "a3", "lone"]],
+		] as const)
+			for (const id of others)
+				expect(dist(hub, by(bodies, id))).toBeGreaterThanOrEqual(
+					200 + by(bodies, id).r - 0.5,
+				);
+		// つながっている相手は、縄張りの中にいてよい
+		for (const id of ["a1", "a2", "a3"])
+			expect(dist(a, by(bodies, id))).toBeLessThan(160);
+	});
+	it("同じ物を分け合う団は、縄張りが重なってよい", () => {
+		const { bodies, springs } = world();
+		by(bodies, "a").turf = 200;
+		by(bodies, "b").turf = 200;
+		springs.push({ a: "b", b: "a1", length: 90 });
+		settle(bodies, springs);
+		expect(dist(by(bodies, "a"), by(bodies, "b"))).toBeLessThan(400);
+	});
 	it("落ち着いたあと、どの 2 つも重ならない", () => {
 		const { bodies, springs } = world();
 		settle(bodies, springs);
