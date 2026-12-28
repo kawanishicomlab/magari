@@ -83,6 +83,11 @@ const shortName = (s: SpaceSummary) => {
 	if (s.groups.length !== 1 || !g || !s.name.startsWith(g.name)) return s.name;
 	return s.name.slice(g.name.length).trim() || s.name;
 };
+// 図の中の名前は、字の種類が変わる所でだけ折る（「かわにし / コミュニティラボ」「エデン / 池袋総本店」。語の途中で切らない）。
+// かなへ変わる所では折らない（送りがなや助詞が、行の頭に来る）
+const BREAKS =
+	/(?<=[^\p{sc=Katakana}ー])(?=\p{sc=Katakana})|(?<=\P{sc=Han})(?=\p{sc=Han})|(?<=\P{sc=Latin})(?=\p{sc=Latin})/u;
+const chunks = (name: string) => name.split(BREAKS);
 // 指しているもの（そのつながりだけを浮かせ、ほかは沈める）。グループを指せばそのグループ、
 // ハコを指せば入っているグループ（線は、そのハコのものだけを光らせる）
 type Focus = { groups: string[]; space?: string };
@@ -291,7 +296,7 @@ $effect(() => {
 					{@const p = spot(`s:${m.handle}`)}
 					<a href="/@{m.handle}" class="cosmos-node group" class:faded={faded(m.groups.map((g) => g.handle))} style="left: {p.x}px; top: {p.y}px" title={m.name} aria-label={m.name} draggable="false" onpointerenter={(e) => hover(e, ofSpace(m))} onpointerleave={(e) => hover(e, null)} onfocus={(e) => tabbed(e, ofSpace(m))} onblur={() => (focus = null)} onpointerdown={(e) => grab(e, `s:${m.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={stay}>
 						<span class="big-face cosmos-face relative block h-11 w-11">{@render bigFace({ handle: m.handle, name: m.name, kind: 'space', avatarUrl: m.avatarUrl }, m.headerUrl)}</span>
-						<span class="cosmos-label group-hover:text-accent-ink">{shortName(m)}</span>
+						<span class="cosmos-label group-hover:text-accent-ink">{#each chunks(shortName(m)) as w, i (i)}{w}<wbr />{/each}</span>
 					</a>
 				{/each}
 				{#each groups as g (g.handle)}
@@ -299,7 +304,7 @@ $effect(() => {
 					<a href="/@{g.handle}" class="cosmos-node cosmos-hub group" class:lit={focus?.groups.includes(g.handle)} class:faded={faded([g.handle])} style="left: {p.x}px; top: {p.y}px" draggable="false" onpointerenter={(e) => hover(e, ofGroup(g.handle))} onpointerleave={(e) => hover(e, null)} onfocus={(e) => tabbed(e, ofGroup(g.handle))} onblur={() => (focus = null)} onpointerdown={(e) => grab(e, `g:${g.handle}`)} onpointermove={drag} onpointerup={drop} onpointercancel={drop} onclick={(e) => open(e, g.handle)}>
 						<span class="big-face cosmos-face relative block" style="width: {hubSize(g.spaces)}px; height: {hubSize(g.spaces)}px">{@render bigFace({ handle: g.handle, name: g.name, kind: 'group', avatarUrl: g.avatarUrl })}</span>
 						<span class="cosmos-caption">
-							<span class="cosmos-name group-hover:text-accent-ink">{g.name}</span>
+							<span class="cosmos-name group-hover:text-accent-ink">{#each chunks(g.name) as w, i (i)}{w}<wbr />{/each}</span>
 							<span class="cosmos-meta">
 								{count(g) || 'いまは予定なし'}{#if g.unofficial}<span aria-hidden="true"> · </span>非公式{/if}
 							</span>
@@ -480,8 +485,15 @@ $effect(() => {
 		scrollbar-width: none;
 		transition: opacity 0.2s;
 	}
+	/* 隠すのは、置き直しを待つあいだだけ。スクリプトが動かなくても、しばらくすれば出る（広い画面の配置のまま） */
 	@media (max-width: 39.99rem) {
 		.cosmos:not(.placed) {
+			animation: cosmos-wait 2.5s;
+		}
+	}
+	@keyframes cosmos-wait {
+		from,
+		to {
 			opacity: 0;
 		}
 	}
@@ -615,8 +627,8 @@ $effect(() => {
 		line-height: 1.15;
 		letter-spacing: -0.01em;
 		text-wrap: balance;
-		/* 文節で折る（「かわにしコ / ミュニティラボ」にしない。読めないブラウザでは今までどおり） */
-		word-break: auto-phrase;
+		/* 折るのは、字の種類が変わる所（chunks の <wbr>）だけ。入りきらない長い語は、今までどおり途中で折る */
+		word-break: keep-all;
 		overflow-wrap: anywhere;
 		transition: color 0.2s;
 	}
@@ -633,7 +645,7 @@ $effect(() => {
 		/* 隣のハコとの間隔（NODE の 2 倍）に収め、輪の上で名前どうしを重ねない */
 		width: 5rem;
 		text-wrap: balance;
-		word-break: auto-phrase;
+		word-break: keep-all;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
