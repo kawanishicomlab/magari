@@ -191,7 +191,14 @@ export async function searchAnnounces(
 	const searched: string[] = [];
 	for (const b of batches) {
 		const room = DAILY_READS - (today?.posts ?? 0) - reads;
-		if (clefDown || queries >= QUERIES_PER_RUN || imagesLeft <= 0 || room <= 0)
+		// 読ませる数と写す数の残りは、式を送る前に見る。送ってから足りなくなると、読んだポストを次の回にもう一度読む（2 度払う）
+		if (
+			clefDown ||
+			queries >= QUERIES_PER_RUN ||
+			judgesLeft <= 0 ||
+			imagesLeft <= 0 ||
+			room <= 0
+		)
 			break;
 		const max = Math.max(10, Math.min(100, room, 10 * b.targets.length));
 		queries++;
@@ -235,8 +242,7 @@ export async function searchAnnounces(
 			]).filter((p) => !t.upgrade || p.images.length);
 			let scores: number[] = [];
 			if (candidates.length) {
-				// 読ませきれない会と、画像を写しきれない会は控えずに、次の回でもう一度
-				if (judgesLeft <= 0 || imagesLeft <= 0) continue;
+				// 式を送ったら、その式の会はぜんぶ読ませる（残りを少し越えてもよい。読ませずに残すと、次の回にポストをもう一度読む）
 				judgesLeft--;
 				try {
 					const output = await clef(judgeRequest(t, candidates, now));
@@ -253,8 +259,10 @@ export async function searchAnnounces(
 					`announce judge ${t.id}: ${candidates.map((c, i) => `${c.id}=${scores[i].toFixed(2)}`).join(" ")}`,
 				);
 			}
-			searched.push(t.id);
 			const post = pickAnnounce(t, candidates, scores);
+			// 画像を写す数が尽きたら、画像の付いた告知は次の回に回す（外への要求は 1 度の実行で 50 まで。載せてしまうと、画像を写す機会が無くなる）
+			if (post?.images.length && imagesLeft <= 0) continue;
+			searched.push(t.id);
 			if (!t.upgrade) {
 				const hints = announceHints(candidates, scores);
 				if (!post && hints.length)
