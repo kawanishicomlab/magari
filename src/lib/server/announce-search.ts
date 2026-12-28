@@ -37,7 +37,6 @@ import {
 	optedOut,
 	packSearches,
 	pickAnnounce,
-	ruleScores,
 	THRESHOLD,
 } from "./announce.ts";
 import { warmCard } from "./card.ts";
@@ -106,6 +105,7 @@ export async function searchAnnounces(
 			startsAt: events.startsAt,
 			coverKey: events.coverKey,
 			searchedAt: events.announceSearchedAt,
+			rejected: events.announceRejected,
 			spaceX: actors.xHandle,
 			spaceMisskey: actors.misskey,
 			spaceName: actors.name,
@@ -170,12 +170,14 @@ export async function searchAnnounces(
 	let tokens = 0;
 	let imagesLeft = IMAGES_PER_RUN;
 	let stopped = "";
+	let clefDown = false;
 	// 全期間の検索が使えるか。断られたら、この実行ではもう試さない
 	let archive = true;
 	const searched: string[] = [];
 	for (const b of batches) {
 		const room = DAILY_READS - (today?.posts ?? 0) - reads;
-		if (queries >= QUERIES_PER_RUN || imagesLeft <= 0 || room <= 0) break;
+		if (clefDown || queries >= QUERIES_PER_RUN || imagesLeft <= 0 || room <= 0)
+			break;
 		const max = Math.max(10, Math.min(100, room, 10 * b.targets.length));
 		queries++;
 		const res = await api.search(token, {
@@ -211,7 +213,7 @@ export async function searchAnnounces(
 		}
 		reads += posts.length;
 		for (const t of b.targets) {
-			const candidates = announceCandidates(t, posts);
+			const candidates = announceCandidates(t, posts, t.rejected ?? []);
 			let scores: number[] = [];
 			if (candidates.length) {
 				// 読ませきれない会と、画像を写しきれない会は控えずに、次の回でもう一度
@@ -222,9 +224,11 @@ export async function searchAnnounces(
 					tokens += output.usage?.input_tokens ?? 0;
 					scores = judgeScores(output, candidates);
 				} catch (e) {
-					// Clef に読ませられないとき（無料枠が尽きた、落ちている）は、文字合わせで決める
+					// Clef に読ませられないとき（無料枠が尽きた、落ちている）は、載せない。この回はここで止めて、次の回でもう一度。
+					// 文字合わせで代わりに決めると、違うポストを載せる（2026-12-28 の最初の回）
 					console.error(`announce judge ${t.id}: ${e}`);
-					scores = ruleScores(t, candidates, now);
+					clefDown = true;
+					break;
 				}
 				console.log(
 					`announce judge ${t.id}: ${candidates.map((c, i) => `${c.id}=${scores[i].toFixed(2)}`).join(" ")}`,
@@ -281,6 +285,7 @@ export async function searchAnnounces(
 				.update(events)
 				.set({
 					urlOverride: post.url,
+					announceScore: post.score,
 					flyerUrl: post.url,
 					postFacts: Object.keys(facts).length ? facts : null,
 					urlUnverified: false,
@@ -311,6 +316,6 @@ export async function searchAnnounces(
 			`イベントカレンダー◱の告知の検索: X に断られたので、きょうは止めます（${stopped}）`,
 		);
 	return done(
-		`${searched.length} 件を ${queries} 本の式で探して、${reads} 件を読み（Clef ${tokens} トークン）、${found} 件の告知を載せました${stopped ? `（断られた: ${stopped}）` : ""}`,
+		`${searched.length} 件を ${queries} 本の式で探して、${reads} 件を読み（Clef ${tokens} トークン）、${found} 件の告知を載せました${clefDown ? "（Clef に読ませられず、途中で止めた）" : ""}${stopped ? `（断られた: ${stopped}）` : ""}`,
 	);
 }

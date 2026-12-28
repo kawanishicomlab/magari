@@ -209,6 +209,13 @@ export const events = sqliteTable(
 		// 写した会で、告知のポストを X の API で最後に探した時刻（src/lib/server/announce-search.ts）。
 		// 次に探すのは、ここから先のポストだけ（同じポストに 2 度払わない）
 		announceSearchedAt: timestamp("announce_searched_at"),
+		// url_override が、その検索で機械が載せたものなら、Clef が告知だと読んだ確率（0.5〜1）。
+		// 人が決めたら（差し替えた、合っていると確かめた）消す。運営の画面で、機械が載せたものを見直すのに使う
+		announceScore: real("announce_score"),
+		// 機械が載せて、人に外されたポストの URL。同じポストを、二度と載せない
+		announceRejected: text("announce_rejected", { mode: "json" }).$type<
+			string[]
+		>(),
 		// 自動のビラの型と差し色（開けた人が選んだもの）。無ければ ID から決まる
 		flyerVariant: text("flyer_variant"),
 		flyerColor: text("flyer_color"),

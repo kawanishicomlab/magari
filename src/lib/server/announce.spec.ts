@@ -10,7 +10,6 @@ import {
 	optedOut,
 	packSearches,
 	pickAnnounce,
-	ruleScores,
 	xSearchLinks,
 } from "./announce";
 
@@ -374,6 +373,16 @@ describe("announceCandidates", () => {
 		).toEqual(["3", "4"]);
 	});
 
+	it("前に外されたポストは、二度と候補にしない", () => {
+		expect(
+			announceCandidates(
+				event,
+				[found("1"), found("2")],
+				["https://x.com/Mio_Myullkkr/status/1"],
+			).map((p) => p.id),
+		).toEqual(["2"]);
+	});
+
 	it("読ませるのは 8 件まで（返ってきた順 = 新しい順）", () => {
 		const many = Array.from({ length: 12 }, (_, i) => found(String(i)));
 		expect(announceCandidates(event, many)).toHaveLength(8);
@@ -420,38 +429,15 @@ describe("judgeRequest", () => {
 	});
 });
 
-describe("ruleScores", () => {
-	// 開催（JST 12/26）の 3 日前
-	const now = new Date("2026-12-23T00:00:00Z");
-	const score = (over: object, at = now) =>
-		ruleScores(event, [found("1", over)], at)[0];
-
-	it("主催のポストは、月まで書いた日付か題があれば 1", () => {
-		expect(score({})).toBe(1);
-		expect(score({ text: "漢検忘年会やります" })).toBe(1);
-		expect(score({ text: "きょうは寒い" })).toBe(0);
-	});
-
-	it("ハコのポストは、題か主催の名前が書かれているものだけ（日付だけのポストは、その日のどの会にも当たる）", () => {
-		const space = { author: "EBE_Nippori" };
-		expect(score(space)).toBe(0);
-		expect(score({ ...space, text: "漢検忘年会 やります" })).toBe(1);
-		expect(score({ ...space, text: "12/26 は @mio_myullkkr さん" })).toBe(1);
-	});
-
-	it("「26日」とだけ書いた主催のポストは、開催が 10 日より先なら 0（先月の回の話かもしれない）", () => {
-		expect(score({ text: "26日やります" })).toBe(1);
-		expect(
-			score({ text: "26日やります" }, new Date("2026-12-10T00:00:00Z")),
-		).toBe(0);
-	});
-});
-
 describe("pickAnnounce", () => {
 	it("確率が 0.5 以上のポストだけを選ぶ。URL は投稿した人と ID から作る", () => {
 		expect(
 			pickAnnounce(event, [found("1"), found("2")], [0.3, 0.7]),
-		).toMatchObject({ id: "2", url: "https://x.com/mio_myullkkr/status/2" });
+		).toMatchObject({
+			id: "2",
+			url: "https://x.com/mio_myullkkr/status/2",
+			score: 0.7,
+		});
 		expect(pickAnnounce(event, [found("1")], [0.49])).toBeNull();
 	});
 

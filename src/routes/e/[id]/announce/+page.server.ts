@@ -125,6 +125,7 @@ export const actions: Actions = {
 				flyerUrl: url,
 				postFacts: Object.keys(facts).length ? facts : null,
 				urlUnverified: verdict === "unverified",
+				announceScore: null,
 				// 主催本人が決めたら、外された回数は数え直す
 				...(ev.byHost ? { urlRemovals: 0 } : {}),
 				...(recover ? { coverKey } : {}),

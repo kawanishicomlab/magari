@@ -10,6 +10,7 @@ const PAGES = [
 	{ href: "/admin/users", label: "ページ" },
 	{ href: "/admin/graffiti", label: "落書き" },
 	{ href: "/admin/bot", label: "投稿" },
+	{ href: "/admin/announce", label: "告知" },
 ];
 </script>
 

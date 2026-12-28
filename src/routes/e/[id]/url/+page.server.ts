@@ -24,6 +24,8 @@ async function replaceable(locals: App.Locals, id: string) {
 			url: events.url,
 			urlOverride: events.urlOverride,
 			coverKey: events.coverKey,
+			announceScore: events.announceScore,
+			announceRejected: events.announceRejected,
 		})
 		.from(events)
 		.where(eq(events.id, id))
@@ -90,6 +92,18 @@ export const actions: Actions = {
 				flyerUrl: null,
 				urlUnverified: false,
 				urlRemovals: 0,
+				announceScore: null,
+				// 機械が載せたポストを替えたら、そのポストは二度と載せない
+				...(ev.announceScore !== null &&
+				ev.urlOverride &&
+				ev.urlOverride !== url
+					? {
+							announceRejected: [
+								...(ev.announceRejected ?? []),
+								ev.urlOverride,
+							],
+						}
+					: {}),
 			})
 			.where(eq(events.id, params.id));
 		if (ev.coverKey && ev.coverKey !== coverKey)

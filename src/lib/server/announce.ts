@@ -238,20 +238,25 @@ const authors = (target: AnnounceTarget) => {
 export function announceCandidates<P extends Found>(
 	target: AnnounceTarget,
 	posts: P[],
+	// 前に載せて、人に外されたポストの URL
+	rejected: string[] = [],
 ): P[] {
 	const { space, hosts } = authors(target);
 	return posts
 		.filter((p) => {
 			const author = p.author?.toLowerCase();
 			return (
-				!p.sensitive && !!author && (hosts.includes(author) || author === space)
+				!rejected.some((url) => url.endsWith(`/status/${p.id}`)) &&
+				!p.sensitive &&
+				!!author &&
+				(hosts.includes(author) || author === space)
 			);
 		})
 		.slice(0, JUDGE_POSTS);
 }
 
 // 候補のポストが、その会の告知かを Clef に問う（Workers AI の決定モデル。match.ts と同じ使い方）。答えは 1 件ずつの確率。
-// 文字合わせ（ruleScores）では、「本日やります」を拾えず、同じ日の別の会や別の店の告知、先月の回のお礼を通してしまう。
+// 文字合わせ（日付か題が本文にあるか）では、「本日やります」を拾えず、同じ日の別の会や別の店の告知、先月の回のお礼を通してしまう。
 // 短い問いでも読めるが、告知とそうでないものの確率の開きが小さくなるので、決まりは問いに書く（2026-12-28 に手元で比べた）
 const POST_CHARS = 400;
 const eventState = (target: AnnounceTarget & { spaceName: string | null }) =>
@@ -328,29 +333,6 @@ export function flyerRequest(
 export const flyerScores = (output: ClefOutput, count: number): number[] =>
 	Array.from({ length: count }, (_, i) => output.answers[`i${i}`]?.noul ?? 0);
 
-// Clef に読ませられないとき（無料枠が尽きた、落ちている）の、文字合わせでの判定。1 か 0。人が知らせたときより厳しく見る
-// （人は、そのポストを見て選んでいる。機械は、式に当たったポストを見ずに載せる）:
-//   - ハコのポストは、題か主催の名前が書かれているものだけ（日付だけの「今週の予定」は、その日のどの会にも当たる）
-//   - 「26日」とだけ書いた主催のポストは、開催が近い会だけ（先月の回の話かもしれない）
-const BARE_DAY_MS = 10 * 86_400_000;
-export function ruleScores(
-	target: AnnounceTarget,
-	posts: Found[],
-	now: Date,
-): number[] {
-	const { hosts } = authors(target);
-	return posts.map((p) => {
-		const byHost = hosts.includes(p.author?.toLowerCase() ?? "");
-		const text = `${p.text}\n${p.quoted?.text ?? ""}`;
-		const hit = mentions(target, text);
-		if (hit.name || (byHost && hit.full)) return 1;
-		const sure = byHost
-			? hit.day && target.startsAt.getTime() - now.getTime() < BARE_DAY_MS
-			: hostHandles(text).some((h) => hosts.includes(h));
-		return sure ? 1 : 0;
-	});
-}
-
 // 候補から、告知にするものを選ぶ。確率が THRESHOLD 以上のものだけ。
 // 主催のポストをハコのポストより先に、画像の付いたものを先に。あとは確率の高い順
 export const THRESHOLD = 0.5;
@@ -358,7 +340,7 @@ export function pickAnnounce<P extends Found>(
 	target: AnnounceTarget,
 	posts: P[],
 	scores: number[],
-): (P & { url: string }) | null {
+): (P & { url: string; score: number }) | null {
 	const { hosts } = authors(target);
 	const rank = (p: P) =>
 		(hosts.includes(p.author?.toLowerCase() ?? "") ? 0 : 2) +
@@ -370,6 +352,7 @@ export function pickAnnounce<P extends Found>(
 	return best
 		? {
 				...best.post,
+				score: best.score,
 				url: `https://x.com/${best.post.author}/status/${best.post.id}`,
 			}
 		: null;
