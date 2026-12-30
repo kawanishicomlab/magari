@@ -16,7 +16,7 @@ import {
 	writeUrlFilter,
 } from "./saved-filter.ts";
 import { matchesQuery } from "./search.ts";
-import type { SpaceSort } from "./space-sort.ts";
+import { DEFAULT_SORT, type SpaceSort } from "./space-sort.ts";
 import { isSpaceList } from "./tab-url.ts";
 
 // 選んでいるエリアと検索語。絞り込みはナビのすぐ下（+layout.svelte）に 1 つだけ置き、イベントの各ページとハコで同じ選択を使う。
@@ -24,7 +24,7 @@ import { isSpaceList } from "./tab-url.ts";
 export const areaFilter = $state({ value: [] as string[], query: "" });
 // フライヤーの壁の見せ方と、ハコの並べ替え。ページを移っても残るよう、ここに置く
 export const wallView = $state({ ...WALL_DEFAULT });
-export const spaceSort = $state({ value: "many" as SpaceSort });
+export const spaceSort = $state({ value: DEFAULT_SORT as SpaceSort });
 
 // 言葉で絞る（自由な一言に合う会を Clef が読む。src/lib/server/match.ts）。欄は検索と同じ 1 つ（areaFilter.query）で、
 // 打っている間は語句で絞り、送ったときだけ言葉として読む（読むたびに Workers AI の枠を使うので、打つたびには読まない）。
@@ -140,7 +140,7 @@ export function saveFilters() {
 			JSON.stringify(wallView) !== JSON.stringify(WALL_DEFAULT) &&
 				JSON.stringify(wallView),
 		],
-		[SORT_KEY, spaceSort.value !== "many" && spaceSort.value],
+		[SORT_KEY, spaceSort.value !== DEFAULT_SORT && spaceSort.value],
 	];
 	const wish = wishResult();
 	try {

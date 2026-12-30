@@ -1,4 +1,4 @@
-import { SPACE_SORTS, type SpaceSort } from "./space-sort.ts";
+import { DEFAULT_SORT, SPACE_SORTS, type SpaceSort } from "./space-sort.ts";
 
 // 絞り込みをブラウザに覚える鍵。app.html の script も同じ鍵を見ている（足したらそちらにも足す）
 export const AREA_KEY = "magari-area";
@@ -79,7 +79,7 @@ export function parseWall(raw: string | null): typeof WALL_DEFAULT {
 }
 
 export const parseSort = (raw: string | null): SpaceSort =>
-	SPACE_SORTS.find((o) => o.key === raw)?.key ?? "many";
+	SPACE_SORTS.find((o) => o.key === raw)?.key ?? DEFAULT_SORT;
 
 // URL に載せる絞り込み（?area=東京,大阪&q=カレー&sort=soon）。開いている一覧の URL を渡せば、踏んだ人にも同じ絞り込みで出る。
 // タグ（?group=）は前から URL にある（見せ方はパスに持つ。tab-url.ts）。言葉で絞った文は載せない（保存しない決まり。DESIGN.md）
@@ -116,7 +116,8 @@ export function writeUrlFilter(
 	for (const k of URL_KEYS) next.delete(k);
 	if (filter.areas.length) next.set("area", filter.areas.join(","));
 	if (filter.query.trim()) next.set("q", filter.query.trim());
-	if (filter.sort && filter.sort !== "many") next.set("sort", filter.sort);
+	if (filter.sort && filter.sort !== DEFAULT_SORT)
+		next.set("sort", filter.sort);
 	return next;
 }
 // URL に書く形。エリアを区切る , は %2C にしない（クエリにそのまま書けて、読むときはどちらも同じに読める）

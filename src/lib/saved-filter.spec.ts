@@ -43,12 +43,12 @@ describe("URL に載せた絞り込みを読む", () => {
 		expect(readUrlFilter(params("area=東京"), true)).toEqual({
 			areas: ["東京"],
 			query: "",
-			sort: "many",
+			sort: "new",
 		});
 	});
 	it("並べ替えは、ハコの一覧でだけ読む。知らない値は既定に戻す", () => {
 		expect(readUrlFilter(params("sort=soon"), true)?.sort).toBe("soon");
-		expect(readUrlFilter(params("sort=x"), true)?.sort).toBe("many");
+		expect(readUrlFilter(params("sort=x"), true)?.sort).toBe("new");
 		expect(
 			readUrlFilter(params("area=東京&sort=soon"), false)?.sort,
 		).toBeNull();
@@ -85,16 +85,16 @@ describe("絞り込みを URL に載せる", () => {
 			writeUrlFilter(params("area=東京&q=x&sort=soon&tab=list"), {
 				areas: [],
 				query: "",
-				sort: "many",
+				sort: "new",
 			}).toString(),
 		).toBe("tab=list");
 		expect(
 			writeUrlFilter(params(""), {
 				areas: [],
 				query: "",
-				sort: "new",
+				sort: "many",
 			}).toString(),
-		).toBe("sort=new");
+		).toBe("sort=many");
 	});
 	it("並べ替えの無いページ（sort: null）では、並べ替えを書かない", () => {
 		expect(
@@ -147,8 +147,8 @@ describe("覚えている絞り込みを読む", () => {
 	});
 	it("ハコの並べ替えは、知っているものだけ", () => {
 		expect(parseSort("soon")).toBe("soon");
-		expect(parseSort("なにか")).toBe("many");
-		expect(parseSort(null)).toBe("many");
+		expect(parseSort("なにか")).toBe("new");
+		expect(parseSort(null)).toBe("new");
 	});
 });
 
